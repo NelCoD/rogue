@@ -1,0 +1,43 @@
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            BuildKit is currently disabled; enable it by removing the DOCKER_BUILDKIT=0
+            environment-variable.
+
+Sending build context to Docker daemon  263.7kB
+Step 1/11 : ARG BASE_IMAGE=python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
+Step 2/11 : FROM ${BASE_IMAGE} AS dependencies
+ ---> c5ba3deef00c
+Step 3/11 : COPY requirements.txt /tmp/requirements.txt
+ ---> db51c6db5cb1
+Step 4/11 : COPY wheelhouse /wheelhouse
+ ---> d300aa9e5103
+Step 5/11 : RUN pip install --no-cache-dir --no-index --find-links=/wheelhouse --require-hashes -r /tmp/requirements.txt
+ ---> Running in fbf188cee817
+Looking in links: /wheelhouse
+Processing /wheelhouse/h2-4.4.1-py3-none-any.whl (from -r /tmp/requirements.txt (line 1))
+Processing /wheelhouse/hpack-4.2.0-py3-none-any.whl (from -r /tmp/requirements.txt (line 2))
+Processing /wheelhouse/hyperframe-6.1.0-py3-none-any.whl (from -r /tmp/requirements.txt (line 3))
+Installing collected packages: hyperframe, hpack, h2
+Successfully installed h2-4.4.1 hpack-4.2.0 hyperframe-6.1.0
+[91mWARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+[0m ---> Removed intermediate container fbf188cee817
+ ---> 5c4bdf9c9b1d
+Step 6/11 : FROM ${BASE_IMAGE}
+ ---> c5ba3deef00c
+Step 7/11 : COPY --from=dependencies /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
+ ---> 071e53f595b0
+Step 8/11 : COPY requirements.txt /tmp/requirements.txt
+ ---> 9f63a8d90a12
+Step 9/11 : WORKDIR /lab
+ ---> Running in ce4349716d43
+ ---> Removed intermediate container ce4349716d43
+ ---> 5038786de406
+Step 10/11 : COPY lab /lab
+ ---> 7d4de0d6a82e
+Step 11/11 : CMD ["python", "lab.py"]
+ ---> Running in 9b4d54f4c0fe
+ ---> Removed intermediate container 9b4d54f4c0fe
+ ---> 333d38b3c6b4
+Successfully built 333d38b3c6b4
+Successfully tagged rogue-vpn-stage6-isolated:20261114
+
+exit=0

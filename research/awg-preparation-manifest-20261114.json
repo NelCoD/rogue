@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "date": "2026-11-14",
+  "status": "proposed_not_downloaded_not_built_not_tested",
+  "target": {"os": "linux", "arch": "arm64", "purpose": "isolated laboratory only"},
+  "components": {
+    "amneziawg_go": {
+      "repository": "https://github.com/amnezia-vpn/amneziawg-go",
+      "tag": "v3.1.20260828",
+      "commit": "b5928efb6ca19f0153958460c3d141f04abc5c2e",
+      "release": "https://github.com/amnezia-vpn/amneziawg-go/releases/tag/v3.1.20260828",
+      "binary_sha256": null,
+      "downloaded": false,
+      "built": false,
+      "signature_or_attestation_verified": false
+    },
+    "amneziawg_tools": {
+      "repository": "https://github.com/amnezia-vpn/amneziawg-tools",
+      "tag": "v3.1.20260812",
+      "commit": "ee0f0a9aa34ff0a0da4b3433b9512781cfe02843",
+      "release": "https://github.com/amnezia-vpn/amneziawg-tools/releases/tag/v3.1.20260812",
+      "binary_sha256": null,
+      "downloaded": false,
+      "built": false,
+      "signature_or_attestation_verified": false
+    },
+    "go_toolchain_candidate": {
+      "version": "1.27.4",
+      "archive": "go1.27.4.linux-arm64.tar.gz",
+      "published_sha256": "3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92",
+      "source": "https://go.dev/dl/",
+      "compatibility_with_source_tested": false,
+      "downloaded": false
+    }
+  },
+  "pair_evidence": "https://github.com/amnezia-vpn/amneziawg-go/blob/v3.1.20260828/Dockerfile",
+  "compatibility_note": "Upstream Dockerfile pairs these source tags. That does not prove our proposed ARM64 build, protocols or Windows interoperability.",
+  "runtime_requirements_candidate": {
+    "device": "/dev/net/tun",
+    "device_mode": "rw",
+    "capabilities_peer_only": ["NET_ADMIN"],
+    "runtime_socket_dir": "/var/run/amneziawg",
+    "minimal_permissions_tested": false,
+    "host_tun_passthrough_tested": false
+  },
+  "unresolved": ["trusted source provenance and signing keys", "source/tag integrity verification", "module dependency cache and offline reproducible build", "runtime base and C toolchain", "client/server interoperability", "Docker Desktop TUN and privileges", "network negative controls", "Windows interoperability", "security and vulnerability review"]
+}

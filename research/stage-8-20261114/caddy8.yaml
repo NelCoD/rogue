@@ -1,0 +1,12 @@
+services:
+  caddy_control:
+    image: caddy@sha256:78bd35025c7ba85961dd149ae670315129954e77abe2383ac47c89106b35ade9
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks:
+      appnet: {ipv4_address: 10.240.141.5}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./secrets/client/ca.crt:/ca.crt:ro

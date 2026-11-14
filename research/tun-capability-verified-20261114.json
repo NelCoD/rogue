@@ -1,0 +1,159 @@
+{
+  "schema": 1,
+  "model": "disposable Docker network-none containers; Linux TUN ioctl",
+  "image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "container_prefix": "rogue-tun-0f6521df6dee4d66",
+  "limitations": [
+    "not AmneziaWG, not a packet or throughput test",
+    "no proof of Windows support or general host/internet isolation",
+    "CAP_NET_ADMIN is broad within the isolated network namespace"
+  ],
+  "absent": {
+    "status": "observed",
+    "namespace": "net:[4026537819]",
+    "cap_eff": "0000000000000000",
+    "interfaces_before": [
+      "erspan0",
+      "gre0",
+      "gretap0",
+      "ip6_vti0",
+      "ip6gre0",
+      "ip6tnl0",
+      "ip_vti0",
+      "lo",
+      "sit0",
+      "tunl0"
+    ],
+    "interfaces_up_before": [
+      "lo"
+    ],
+    "default_route": false,
+    "device_exists": false,
+    "stage": "open",
+    "errno": 2,
+    "created": false,
+    "removed_after_close": null
+  },
+  "no_admin": {
+    "status": "observed",
+    "namespace": "net:[4026537819]",
+    "cap_eff": "0000000000000000",
+    "interfaces_before": [
+      "erspan0",
+      "gre0",
+      "gretap0",
+      "ip6_vti0",
+      "ip6gre0",
+      "ip6tnl0",
+      "ip_vti0",
+      "lo",
+      "sit0",
+      "tunl0"
+    ],
+    "interfaces_up_before": [
+      "lo"
+    ],
+    "default_route": false,
+    "device_exists": true,
+    "stage": "ioctl",
+    "errno": 1,
+    "created": false,
+    "removed_after_close": null,
+    "device_char": true,
+    "device_major_minor": [
+      10,
+      200
+    ]
+  },
+  "positive": {
+    "status": "observed",
+    "namespace": "net:[4026537819]",
+    "cap_eff": "0000000000001000",
+    "interfaces_before": [
+      "erspan0",
+      "gre0",
+      "gretap0",
+      "ip6_vti0",
+      "ip6gre0",
+      "ip6tnl0",
+      "ip_vti0",
+      "lo",
+      "sit0",
+      "tunl0"
+    ],
+    "interfaces_up_before": [
+      "lo"
+    ],
+    "default_route": false,
+    "device_exists": true,
+    "stage": "ioctl",
+    "errno": null,
+    "created": true,
+    "removed_after_close": true,
+    "device_char": true,
+    "device_major_minor": [
+      10,
+      200
+    ],
+    "interfaces_open": [
+      "erspan0",
+      "gre0",
+      "gretap0",
+      "ip6_vti0",
+      "ip6gre0",
+      "ip6tnl0",
+      "ip_vti0",
+      "labtun0",
+      "lo",
+      "sit0",
+      "tunl0"
+    ]
+  },
+  "simultaneous_anchor": {
+    "status": "observed",
+    "namespace": "net:[4026537676]",
+    "cap_eff": "0000000000001000",
+    "interfaces_before": [
+      "erspan0",
+      "gre0",
+      "gretap0",
+      "ip6_vti0",
+      "ip6gre0",
+      "ip6tnl0",
+      "ip_vti0",
+      "lo",
+      "sit0",
+      "tunl0"
+    ],
+    "interfaces_up_before": [
+      "lo"
+    ],
+    "default_route": false,
+    "device_exists": true,
+    "stage": "ioctl",
+    "errno": null,
+    "created": true,
+    "removed_after_close": null,
+    "device_char": true,
+    "device_major_minor": [
+      10,
+      200
+    ],
+    "interfaces_open": [
+      "erspan0",
+      "gre0",
+      "gretap0",
+      "ip6_vti0",
+      "ip6gre0",
+      "ip6tnl0",
+      "ip_vti0",
+      "labtun0",
+      "lo",
+      "sit0",
+      "tunl0"
+    ],
+    "alive_when_peer_observed": true
+  },
+  "status": "pass",
+  "cleanup_ok": true
+}

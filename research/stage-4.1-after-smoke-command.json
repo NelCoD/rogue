@@ -1,0 +1,1854 @@
+{
+  "schema": 3,
+  "rule_parameters": {
+    "alpn_no_http11": {
+      "phase": "ClientHello",
+      "parameter": "http/1.1 absent"
+    },
+    "hello_over_1024": {
+      "phase": "ClientHello",
+      "parameter": "first TLS record > 1024 bytes"
+    },
+    "duration_ge_1000ms": {
+      "phase": "connection end",
+      "parameter": "duration >= 1000 ms"
+    },
+    "up_ge_4096": {
+      "phase": "connection end",
+      "parameter": "client-to-server TCP bytes >= 4096"
+    }
+  },
+  "time": "2026-11-14T14:10:22.340678+00:00",
+  "size": "smoke",
+  "seed": 42,
+  "code_sha256": "488a20d9f5657915414a637d8a090becb84070a0754edcb62f4f5af1a55745fc",
+  "h2_tunnel_sha256": "40559337697f25c4a52806280d64efdadc1ea8de08d260acb1b2d6cbd0fc2194",
+  "h2_control_sha256": "a1a014ba59c29d2d06402e06ca834e11b9bb1fa1c0dc3be6d8160984cb3c0eec",
+  "requirements_sha256": "67f00ed8605eaf552a1e5c4aa5caeb0d4745c93e755a3be45f7eb87e09e1a53c",
+  "dependencies": {
+    "h2": "4.4.1",
+    "hpack": "4.2.0",
+    "hyperframe": "6.1.0"
+  },
+  "rule_version": "lab-rules-v4",
+  "mode": "fingerprint_observe",
+  "per_group": 2,
+  "loads": {
+    "short": {
+      "path": "/short",
+      "requests": 1,
+      "pause_seconds": 0
+    },
+    "large": {
+      "path": "/large",
+      "requests": 1,
+      "pause_seconds": 0
+    },
+    "sequential": {
+      "path": "/short",
+      "requests": 3,
+      "pause_seconds": 0
+    },
+    "long": {
+      "path": "/short",
+      "requests": 2,
+      "pause_seconds": 1.0
+    }
+  },
+  "controls": {
+    "https": "Python ssl/OpenSSL, ALPN http/1.1",
+    "https_h2": "Python ssl/OpenSSL, hyper-h2, ALPN h2",
+    "https_no_alpn": "Python ssl/OpenSSL, no ALPN"
+  },
+  "summary": {
+    "vpn/baseline/short": {
+      "sessions": 2,
+      "planned_attempts": 2,
+      "attempts": 2,
+      "attempt_success": 2,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 7.33,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 6.29,
+      "connect_p95_ms": null,
+      "request_n": 2,
+      "request_p50_ms": 1.08,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 7.32,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 118,
+      "useful_down_bytes": 48,
+      "useful_up_bytes_per_second": 8143.55,
+      "useful_down_bytes_per_second": 3312.63,
+      "observed_n": 2,
+      "dpi_up_bytes": 7974,
+      "dpi_down_bytes": 12402,
+      "dpi_duration_seconds": 0.01,
+      "dpi_minus_useful_up_bytes": 7856,
+      "dpi_minus_useful_down_bytes": 12354
+    },
+    "vpn/baseline/large": {
+      "sessions": 2,
+      "planned_attempts": 2,
+      "attempts": 2,
+      "attempt_success": 2,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 10.84,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 6.55,
+      "connect_p95_ms": null,
+      "request_n": 2,
+      "request_p50_ms": 4.31,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 10.84,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 118,
+      "useful_down_bytes": 1572864,
+      "useful_up_bytes_per_second": 5462.96,
+      "useful_down_bytes_per_second": 72817777.78,
+      "observed_n": 2,
+      "dpi_up_bytes": 7974,
+      "dpi_down_bytes": 1587338,
+      "dpi_duration_seconds": 0.016,
+      "dpi_minus_useful_up_bytes": 7856,
+      "dpi_minus_useful_down_bytes": 14474
+    },
+    "vpn/baseline/sequential": {
+      "sessions": 2,
+      "planned_attempts": 6,
+      "attempts": 6,
+      "attempt_success": 6,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 53.41,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 6.16,
+      "connect_p95_ms": null,
+      "request_n": 6,
+      "request_p50_ms": 0.66,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 53.41,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 374,
+      "useful_down_bytes": 144,
+      "useful_up_bytes_per_second": 3640.97,
+      "useful_down_bytes_per_second": 1401.87,
+      "observed_n": 2,
+      "dpi_up_bytes": 8318,
+      "dpi_down_bytes": 12942,
+      "dpi_duration_seconds": 0.098,
+      "dpi_minus_useful_up_bytes": 7944,
+      "dpi_minus_useful_down_bytes": 12798
+    },
+    "vpn/baseline/long": {
+      "sessions": 2,
+      "planned_attempts": 4,
+      "attempts": 4,
+      "attempt_success": 4,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 1064.47,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 6.8,
+      "connect_p95_ms": null,
+      "request_n": 4,
+      "request_p50_ms": 42.06,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 1064.46,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 246,
+      "useful_down_bytes": 96,
+      "useful_up_bytes_per_second": 115.78,
+      "useful_down_bytes_per_second": 45.18,
+      "observed_n": 2,
+      "dpi_up_bytes": 8146,
+      "dpi_down_bytes": 12672,
+      "dpi_duration_seconds": 2.121,
+      "dpi_minus_useful_up_bytes": 7900,
+      "dpi_minus_useful_down_bytes": 12576
+    },
+    "vpn/h2/short": {
+      "sessions": 2,
+      "planned_attempts": 2,
+      "attempts": 2,
+      "attempt_success": 2,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 9.53,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 8.92,
+      "connect_p95_ms": null,
+      "request_n": 2,
+      "request_p50_ms": 0.57,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 9.52,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 118,
+      "useful_down_bytes": 48,
+      "useful_up_bytes_per_second": 6548.28,
+      "useful_down_bytes_per_second": 2663.71,
+      "observed_n": 2,
+      "dpi_up_bytes": 8338,
+      "dpi_down_bytes": 12728,
+      "dpi_duration_seconds": 0.013,
+      "dpi_minus_useful_up_bytes": 8220,
+      "dpi_minus_useful_down_bytes": 12680
+    },
+    "vpn/h2/large": {
+      "sessions": 2,
+      "planned_attempts": 2,
+      "attempts": 2,
+      "attempt_success": 2,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 19.94,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 8.84,
+      "connect_p95_ms": null,
+      "request_n": 2,
+      "request_p50_ms": 11.02,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 19.93,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 118,
+      "useful_down_bytes": 1572864,
+      "useful_up_bytes_per_second": 3211.76,
+      "useful_down_bytes_per_second": 42810669.57,
+      "observed_n": 2,
+      "dpi_up_bytes": 10642,
+      "dpi_down_bytes": 1590694,
+      "dpi_duration_seconds": 0.032,
+      "dpi_minus_useful_up_bytes": 10524,
+      "dpi_minus_useful_down_bytes": 17830
+    },
+    "vpn/h2/sequential": {
+      "sessions": 2,
+      "planned_attempts": 6,
+      "attempts": 6,
+      "attempt_success": 6,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 10.42,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 8.5,
+      "connect_p95_ms": null,
+      "request_n": 6,
+      "request_p50_ms": 0.52,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 10.41,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 374,
+      "useful_down_bytes": 144,
+      "useful_up_bytes_per_second": 19777.9,
+      "useful_down_bytes_per_second": 7615.02,
+      "observed_n": 2,
+      "dpi_up_bytes": 8718,
+      "dpi_down_bytes": 13304,
+      "dpi_duration_seconds": 0.015,
+      "dpi_minus_useful_up_bytes": 8344,
+      "dpi_minus_useful_down_bytes": 13160
+    },
+    "vpn/h2/long": {
+      "sessions": 2,
+      "planned_attempts": 4,
+      "attempts": 4,
+      "attempt_success": 4,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 1031.22,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 7.86,
+      "connect_p95_ms": null,
+      "request_n": 4,
+      "request_p50_ms": 6.33,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 1031.21,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 246,
+      "useful_down_bytes": 96,
+      "useful_up_bytes_per_second": 119.81,
+      "useful_down_bytes_per_second": 46.75,
+      "observed_n": 2,
+      "dpi_up_bytes": 8528,
+      "dpi_down_bytes": 13016,
+      "dpi_duration_seconds": 2.051,
+      "dpi_minus_useful_up_bytes": 8282,
+      "dpi_minus_useful_down_bytes": 12920
+    },
+    "vpn/paced/short": {
+      "sessions": 2,
+      "planned_attempts": 2,
+      "attempts": 2,
+      "attempt_success": 2,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 10.7,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 6.57,
+      "connect_p95_ms": null,
+      "request_n": 2,
+      "request_p50_ms": 4.17,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 10.7,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 118,
+      "useful_down_bytes": 48,
+      "useful_up_bytes_per_second": 5637.84,
+      "useful_down_bytes_per_second": 2293.36,
+      "observed_n": 2,
+      "dpi_up_bytes": 8018,
+      "dpi_down_bytes": 12402,
+      "dpi_duration_seconds": 0.016,
+      "dpi_minus_useful_up_bytes": 7900,
+      "dpi_minus_useful_down_bytes": 12354
+    },
+    "vpn/paced/large": {
+      "sessions": 2,
+      "planned_attempts": 2,
+      "attempts": 2,
+      "attempt_success": 2,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 13.33,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 6.44,
+      "connect_p95_ms": null,
+      "request_n": 2,
+      "request_p50_ms": 6.96,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 13.32,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 118,
+      "useful_down_bytes": 1572864,
+      "useful_up_bytes_per_second": 4529.75,
+      "useful_down_bytes_per_second": 60378656.43,
+      "observed_n": 2,
+      "dpi_up_bytes": 8018,
+      "dpi_down_bytes": 1587338,
+      "dpi_duration_seconds": 0.021,
+      "dpi_minus_useful_up_bytes": 7900,
+      "dpi_minus_useful_down_bytes": 14474
+    },
+    "vpn/paced/sequential": {
+      "sessions": 2,
+      "planned_attempts": 6,
+      "attempts": 6,
+      "attempt_success": 6,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 151.57,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 6.71,
+      "connect_p95_ms": null,
+      "request_n": 6,
+      "request_p50_ms": 45.24,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 151.55,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 374,
+      "useful_down_bytes": 144,
+      "useful_up_bytes_per_second": 1293.54,
+      "useful_down_bytes_per_second": 498.05,
+      "observed_n": 2,
+      "dpi_up_bytes": 8450,
+      "dpi_down_bytes": 12942,
+      "dpi_duration_seconds": 0.284,
+      "dpi_minus_useful_up_bytes": 8076,
+      "dpi_minus_useful_down_bytes": 12798
+    },
+    "vpn/paced/long": {
+      "sessions": 2,
+      "planned_attempts": 4,
+      "attempts": 4,
+      "attempt_success": 4,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            1,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 1098.0,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 8.55,
+      "connect_p95_ms": null,
+      "request_n": 4,
+      "request_p50_ms": 43.95,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 1097.99,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 246,
+      "useful_down_bytes": 96,
+      "useful_up_bytes_per_second": 112.03,
+      "useful_down_bytes_per_second": 43.72,
+      "observed_n": 2,
+      "dpi_up_bytes": 8210,
+      "dpi_down_bytes": 12672,
+      "dpi_duration_seconds": 2.19,
+      "dpi_minus_useful_up_bytes": 7964,
+      "dpi_minus_useful_down_bytes": 12576
+    },
+    "https/baseline/short": {
+      "sessions": 2,
+      "planned_attempts": 2,
+      "attempts": 2,
+      "attempt_success": 2,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        0,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 4.65,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 3.91,
+      "connect_p95_ms": null,
+      "request_n": 2,
+      "request_p50_ms": 0.67,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 4.64,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 118,
+      "useful_down_bytes": 48,
+      "useful_up_bytes_per_second": 13333.33,
+      "useful_down_bytes_per_second": 5423.73,
+      "observed_n": 2,
+      "dpi_up_bytes": 3384,
+      "dpi_down_bytes": 6538,
+      "dpi_duration_seconds": 0.007,
+      "dpi_minus_useful_up_bytes": 3266,
+      "dpi_minus_useful_down_bytes": 6490
+    },
+    "https/baseline/large": {
+      "sessions": 2,
+      "planned_attempts": 2,
+      "attempts": 2,
+      "attempt_success": 2,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        0,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 9.2,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 3.81,
+      "connect_p95_ms": null,
+      "request_n": 2,
+      "request_p50_ms": 5.64,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 9.19,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 118,
+      "useful_down_bytes": 1572864,
+      "useful_up_bytes_per_second": 6479.96,
+      "useful_down_bytes_per_second": 86373640.86,
+      "observed_n": 2,
+      "dpi_up_bytes": 3384,
+      "dpi_down_bytes": 1581474,
+      "dpi_duration_seconds": 0.016,
+      "dpi_minus_useful_up_bytes": 3266,
+      "dpi_minus_useful_down_bytes": 8610
+    },
+    "https/baseline/sequential": {
+      "sessions": 2,
+      "planned_attempts": 6,
+      "attempts": 6,
+      "attempt_success": 6,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        0,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 58.57,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 9.31,
+      "connect_p95_ms": null,
+      "request_n": 6,
+      "request_p50_ms": 0.54,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 58.55,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 374,
+      "useful_down_bytes": 144,
+      "useful_up_bytes_per_second": 3399.07,
+      "useful_down_bytes_per_second": 1308.73,
+      "observed_n": 2,
+      "dpi_up_bytes": 3728,
+      "dpi_down_bytes": 7078,
+      "dpi_duration_seconds": 0.106,
+      "dpi_minus_useful_up_bytes": 3354,
+      "dpi_minus_useful_down_bytes": 6934
+    },
+    "https/baseline/long": {
+      "sessions": 2,
+      "planned_attempts": 4,
+      "attempts": 4,
+      "attempt_success": 4,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        0,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 1057.09,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 3.94,
+      "connect_p95_ms": null,
+      "request_n": 4,
+      "request_p50_ms": 41.72,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 1057.08,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 246,
+      "useful_down_bytes": 96,
+      "useful_up_bytes_per_second": 116.54,
+      "useful_down_bytes_per_second": 45.48,
+      "observed_n": 2,
+      "dpi_up_bytes": 3556,
+      "dpi_down_bytes": 6808,
+      "dpi_duration_seconds": 2.109,
+      "dpi_minus_useful_up_bytes": 3310,
+      "dpi_minus_useful_down_bytes": 6712
+    },
+    "https_h2/baseline/short": {
+      "sessions": 2,
+      "planned_attempts": 2,
+      "attempts": 2,
+      "attempt_success": 2,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 4.8,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 3.8,
+      "connect_p95_ms": null,
+      "request_n": 2,
+      "request_p50_ms": 0.92,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 4.79,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 104,
+      "useful_down_bytes": 48,
+      "useful_up_bytes_per_second": 10958.9,
+      "useful_down_bytes_per_second": 5057.96,
+      "observed_n": 2,
+      "dpi_up_bytes": 3562,
+      "dpi_down_bytes": 6672,
+      "dpi_duration_seconds": 0.008,
+      "dpi_minus_useful_up_bytes": null,
+      "dpi_minus_useful_down_bytes": 6624
+    },
+    "https_h2/baseline/large": {
+      "sessions": 2,
+      "planned_attempts": 2,
+      "attempts": 2,
+      "attempt_success": 2,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 19.8,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 3.89,
+      "connect_p95_ms": null,
+      "request_n": 2,
+      "request_p50_ms": 15.73,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 19.8,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 104,
+      "useful_down_bytes": 1572864,
+      "useful_up_bytes_per_second": 3139.15,
+      "useful_down_bytes_per_second": 47475520.68,
+      "observed_n": 2,
+      "dpi_up_bytes": 5866,
+      "dpi_down_bytes": 1583514,
+      "dpi_duration_seconds": 0.032,
+      "dpi_minus_useful_up_bytes": null,
+      "dpi_minus_useful_down_bytes": 10650
+    },
+    "https_h2/baseline/sequential": {
+      "sessions": 2,
+      "planned_attempts": 6,
+      "attempts": 6,
+      "attempt_success": 6,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 139.77,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 3.64,
+      "connect_p95_ms": null,
+      "request_n": 6,
+      "request_p50_ms": 44.61,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 139.76,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 312,
+      "useful_down_bytes": 144,
+      "useful_up_bytes_per_second": 1325.01,
+      "useful_down_bytes_per_second": 611.54,
+      "observed_n": 2,
+      "dpi_up_bytes": 3702,
+      "dpi_down_bytes": 7040,
+      "dpi_duration_seconds": 0.235,
+      "dpi_minus_useful_up_bytes": null,
+      "dpi_minus_useful_down_bytes": 6896
+    },
+    "https_h2/baseline/long": {
+      "sessions": 2,
+      "planned_attempts": 4,
+      "attempts": 4,
+      "attempt_success": 4,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 1021.93,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 4.83,
+      "connect_p95_ms": null,
+      "request_n": 4,
+      "request_p50_ms": 6.63,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 1021.91,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 208,
+      "useful_down_bytes": 96,
+      "useful_up_bytes_per_second": 102.14,
+      "useful_down_bytes_per_second": 47.14,
+      "observed_n": 2,
+      "dpi_up_bytes": 3632,
+      "dpi_down_bytes": 6832,
+      "dpi_duration_seconds": 2.036,
+      "dpi_minus_useful_up_bytes": null,
+      "dpi_minus_useful_down_bytes": 6736
+    },
+    "https_no_alpn/baseline/short": {
+      "sessions": 2,
+      "planned_attempts": 2,
+      "attempts": 2,
+      "attempt_success": 2,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 4.34,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 3.55,
+      "connect_p95_ms": null,
+      "request_n": 2,
+      "request_p50_ms": 0.7,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 4.33,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 118,
+      "useful_down_bytes": 48,
+      "useful_up_bytes_per_second": 14097.97,
+      "useful_down_bytes_per_second": 5734.77,
+      "observed_n": 2,
+      "dpi_up_bytes": 3354,
+      "dpi_down_bytes": 6444,
+      "dpi_duration_seconds": 0.006,
+      "dpi_minus_useful_up_bytes": 3236,
+      "dpi_minus_useful_down_bytes": 6396
+    },
+    "https_no_alpn/baseline/large": {
+      "sessions": 2,
+      "planned_attempts": 2,
+      "attempts": 2,
+      "attempt_success": 2,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 9.4,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 3.56,
+      "connect_p95_ms": null,
+      "request_n": 2,
+      "request_p50_ms": 5.74,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 9.39,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 118,
+      "useful_down_bytes": 1572864,
+      "useful_up_bytes_per_second": 6323.69,
+      "useful_down_bytes_per_second": 84290675.24,
+      "observed_n": 2,
+      "dpi_up_bytes": 3354,
+      "dpi_down_bytes": 1581380,
+      "dpi_duration_seconds": 0.017,
+      "dpi_minus_useful_up_bytes": 3236,
+      "dpi_minus_useful_down_bytes": 8516
+    },
+    "https_no_alpn/baseline/sequential": {
+      "sessions": 2,
+      "planned_attempts": 6,
+      "attempts": 6,
+      "attempt_success": 6,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 51.25,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 4.42,
+      "connect_p95_ms": null,
+      "request_n": 6,
+      "request_p50_ms": 0.45,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 51.24,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 374,
+      "useful_down_bytes": 144,
+      "useful_up_bytes_per_second": 3651.99,
+      "useful_down_bytes_per_second": 1406.11,
+      "observed_n": 2,
+      "dpi_up_bytes": 3698,
+      "dpi_down_bytes": 6984,
+      "dpi_duration_seconds": 0.1,
+      "dpi_minus_useful_up_bytes": 3324,
+      "dpi_minus_useful_down_bytes": 6840
+    },
+    "https_no_alpn/baseline/long": {
+      "sessions": 2,
+      "planned_attempts": 4,
+      "attempts": 4,
+      "attempt_success": 4,
+      "attempt_blocked": 0,
+      "attempt_errors": 0,
+      "success": 2,
+      "blocked": 0,
+      "errors": 0,
+      "matched": [
+        2,
+        2
+      ],
+      "unknown": 0,
+      "missing": 0,
+      "rules": {
+        "alpn_no_http11": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "hello_over_1024": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "duration_ge_1000ms": {
+          "matched": [
+            2,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        },
+        "up_ge_4096": {
+          "matched": [
+            0,
+            2
+          ],
+          "unknown": 0,
+          "missing": 0
+        }
+      },
+      "session_all_n": 2,
+      "session_all_p50_ms": 1062.23,
+      "session_all_p95_ms": null,
+      "connect_n": 2,
+      "connect_p50_ms": 3.91,
+      "connect_p95_ms": null,
+      "request_n": 4,
+      "request_p50_ms": 41.75,
+      "request_p95_ms": null,
+      "latency_n": 2,
+      "p50_ms": 1062.21,
+      "p95_ms": null,
+      "useful_n": 2,
+      "useful_up_bytes": 246,
+      "useful_down_bytes": 96,
+      "useful_up_bytes_per_second": 115.95,
+      "useful_down_bytes_per_second": 45.25,
+      "observed_n": 2,
+      "dpi_up_bytes": 3526,
+      "dpi_down_bytes": 6714,
+      "dpi_duration_seconds": 2.12,
+      "dpi_minus_useful_up_bytes": 3280,
+      "dpi_minus_useful_down_bytes": 6618
+    }
+  },
+  "unauthenticated_probe": {
+    "authenticated": false,
+    "access_granted": false,
+    "server_responded": true,
+    "note": "Handshake or request rejected without client certificate; no credentials sent."
+  },
+  "bypass": {
+    "dpi": "unreachable",
+    "relay": "unreachable",
+    "exit": "unreachable",
+    "control": "unreachable"
+  },
+  "status": "ok"
+}

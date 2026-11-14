@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "status": "ok",
+  "time": "2026-11-14T18:18:12.737506+00:00",
+  "project": "rogue-awg-39eb7761ff30af04",
+  "prefix": "10.250",
+  "backend": "uapi",
+  "awg_image_id": "sha256:c7e59c4510236fdc7837c3202370700a4399981c53fb5470f21477eb33d70334",
+  "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "source_sha256": {
+    "run.py": "4028b62820a4a45bc162243d6e9be5950d3f60e390c7e82a95e2e12a8d4b0d08",
+    "prepare.py": "795cf693bd06796deb9dd551654d45c638c32caafd8a513586867d11161bbd87",
+    "roles.py": "e48dd05d4b897a4c5256213731274a86552c018d30d8fc225d3d19d18cbd254d",
+    "keys.py": "f056a29804446b257058637ce695f8c35ca26cccef4831a94a65b682265e631c"
+  },
+  "limitations": [
+    "local Docker IPv4 TCP-over-TUN smoke only; no actual internet or Windows",
+    "default AWG headers; obfuscation and resistance not measured",
+    "host routes, host reachability, IPv6 and DNS are not verified",
+    "TUN capability probes are separate no-network containers, not all possible failures",
+    "image provenance and security not verified by this runner"
+  ],
+  "tun_probes": {
+    "without_device": {
+      "device_open": false,
+      "created": false,
+      "errno": 2
+    },
+    "without_net_admin": {
+      "device_open": true,
+      "created": false,
+      "errno": 1
+    },
+    "with_net_admin": {
+      "device_open": true,
+      "created": true,
+      "errno": null
+    }
+  },
+  "app_exit_code": "0",
+  "app_result": {
+    "role": "app",
+    "verified_response": true,
+    "successful_attempt_ms": 18.54,
+    "startup_to_verified_ms": 276.82,
+    "attempts": 2,
+    "direct_tcp": {
+      "control": "unreachable",
+      "server_tun": "unreachable"
+    },
+    "limitations": [
+      "failure does not establish cause",
+      "no IPv6 or DNS checks",
+      "no proof of host or internet isolation"
+    ]
+  },
+  "observer_saw_bidirectional_udp": true,
+  "observer_datagrams": {
+    "client_to_server": 7,
+    "server_to_client": 6,
+    "client_to_server_bytes": 772,
+    "server_to_client_bytes": 652,
+    "ignored": 0
+  },
+  "cleanup_ok": true
+}

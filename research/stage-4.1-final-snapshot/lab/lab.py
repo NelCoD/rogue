@@ -1,0 +1,611 @@
+import hashlib, base64, collections, contextlib, datetime, http.server, json, os, random, select, shutil, socket, ssl, statistics, struct, sys, threading, time, urllib.request, urllib.error
+from pathlib import Path
+import h2_tunnel
+import h2_control
+import h2.exceptions
+import importlib.metadata
+
+HOST='0.0.0.0'
+RULE_VERSION='lab-rules-v4'
+# Fixed, predeclared exploratory thresholds; no fitting to session outcomes.
+RULES={'alpn_no_http11': {'phase':'ClientHello', 'parameter':'http/1.1 absent'},
+       'hello_over_1024': {'phase':'ClientHello', 'parameter':'first TLS record > 1024 bytes'},
+       'duration_ge_1000ms': {'phase':'connection end', 'parameter':'duration >= 1000 ms'},
+       'up_ge_4096': {'phase':'connection end', 'parameter':'client-to-server TCP bytes >= 4096'}}
+DEFAULT={'mode':'pass','blocked':'172.29.143.3','allow':['172.29.143.3'],'delay_ms':0}
+
+def readjson(path, default):
+    try:
+        with open(path) as f: return json.load(f)
+    except (OSError,ValueError): return default
+
+def writejson(path, data):
+    tmp=str(path)+'.tmp.'+str(os.getpid())+'.'+str(threading.get_ident())
+    with open(tmp,'w') as f: json.dump(data,f,ensure_ascii=False)
+    os.replace(tmp,path)
+
+def heartbeat(role):
+    while True:
+        try:
+            rss=None
+            for line in Path('/proc/self/status').read_text().splitlines():
+                if line.startswith('VmRSS:'): rss=int(line.split()[1])*1024
+            t=os.times()
+            writejson('/health/'+role+'.json',{'time':time.time(),'cpu_seconds':round(t.user+t.system,3),'rss_bytes':rss,'processes':1})
+        except OSError: pass
+        time.sleep(2)
+
+def exact(s,n):
+    b=b''
+    while len(b)<n:
+        x=s.recv(n-len(b))
+        if not x: raise EOFError('connection closed')
+        b+=x
+    return b
+
+def listener(port):
+    s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); s.bind((HOST,port)); s.listen(64); return s
+
+def listen(s, handler):
+    while True:
+        c,_=s.accept(); threading.Thread(target=guard,args=(handler,c),daemon=True).start()
+
+def guard(fn,c):
+    try:
+        c.settimeout(5); fn(c)
+    except (OSError,EOFError,ValueError,ssl.SSLError,h2.exceptions.H2Error): pass
+    finally:
+        with contextlib.suppress(OSError): c.close()
+
+def connect(host,port): return socket.create_connection((host,port),timeout=3)
+
+def pump(a,b,counts=None,delay=0,pace=False,observation=None,low_latency=False):
+    counts=counts if counts is not None else [0,0]
+    if low_latency:
+        for sock in (a,b): sock.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
+    a.setblocking(False); b.setblocking(False); active={a:b,b:a}; start=time.monotonic(); last=start; failed=False
+    while active and time.monotonic()-last<5:
+        ready,_,_=select.select(list(active),[],[],0.25)
+        ready=list(set(ready+[x for x in active if isinstance(x,ssl.SSLSocket) and x.pending()]))
+        for src in ready:
+            dst=active[src]
+            try: data=src.recv(65536)
+            except (BlockingIOError,InterruptedError,ssl.SSLWantReadError,ssl.SSLWantWriteError): continue
+            except OSError: failed=True; data=b''
+            if not data:
+                del active[src]
+                with contextlib.suppress(OSError): dst.shutdown(socket.SHUT_WR)
+                continue
+            last=time.monotonic(); counts[0 if src is a else 1]+=len(data)
+            if delay: time.sleep(delay)
+            dst.setblocking(True); dst.settimeout(5)
+            try:
+                if pace and src is a:
+                    for offset in range(0,len(data),32):
+                        dst.sendall(data[offset:offset+32]); time.sleep(.001)
+                else: dst.sendall(data)
+            finally: dst.setblocking(False)
+    if observation is not None: observation['complete']=not active and not failed
+    return counts
+
+# None means incomplete or malformed, [] means a valid hello without ALPN.
+def tls_hello_alpn(handshake):
+    try:
+        if len(handshake)<4 or handshake[0]!=1 or int.from_bytes(handshake[1:4],'big')!=len(handshake)-4: return None
+        body=handshake[4:]; p=0
+        def take(n):
+            nonlocal p
+            if n<0 or p+n>len(body): raise ValueError('truncated')
+            v=body[p:p+n]; p+=n; return v
+        def num(n): return int.from_bytes(take(n),'big')
+        take(34); take(num(1)); suites=num(2)
+        if suites<2 or suites%2: return None
+        take(suites); compression=num(1)
+        if not compression: return None
+        take(compression)
+        if p==len(body): return []
+        extensions=num(2)
+        if p+extensions!=len(body): return None
+        end=p+extensions; found=None; seen=set()
+        while p<end:
+            typ=num(2); n=num(2); ext=take(n)
+            if typ in seen: return None
+            seen.add(typ)
+            if typ==16:
+                if len(ext)<3 or int.from_bytes(ext[:2],'big')!=len(ext)-2: return None
+                q=2; found=[]
+                while q<len(ext):
+                    size=ext[q]; q+=1
+                    if not size or q+size>len(ext): return None
+                    found.append(ext[q:q+size].decode('ascii')); q+=size
+        return found if found is not None else []
+    except (ValueError,UnicodeError): return None
+
+MAX_HELLO=65536
+HELLO_TIMEOUT=3
+
+def read_hello(c):
+    # An absolute deadline prevents slow senders from extending the wait indefinitely.
+    deadline=time.monotonic()+HELLO_TIMEOUT; wire=bytearray(); handshake=bytearray(); first_size=None
+    def read(n):
+        data=bytearray()
+        while len(data)<n:
+            remaining=deadline-time.monotonic()
+            if remaining<=0: raise TimeoutError('ClientHello deadline')
+            c.settimeout(remaining); chunk=c.recv(n-len(data))
+            if not chunk: raise EOFError('incomplete ClientHello')
+            data.extend(chunk)
+        return bytes(data)
+    while True:
+        head=read(5); size=int.from_bytes(head[3:5],'big')
+        if head[0]!=22 or head[1]!=3 or not size or size>18432 or len(wire)+5+size>MAX_HELLO: raise ValueError('invalid TLS record')
+        if first_size is None: first_size=5+size
+        payload=read(size); wire.extend(head); wire.extend(payload); handshake.extend(payload)
+        if len(handshake)>=4:
+            total=4+int.from_bytes(handshake[1:4],'big')
+            if handshake[0]!=1 or total>MAX_HELLO: raise ValueError('invalid ClientHello')
+            if len(handshake)>=total:
+                return bytes(wire),tls_hello_alpn(bytes(handshake[:total])),first_size
+
+def evaluate_rules(alpn, first_size, duration_ms, up_bytes, complete):
+    return {'alpn_no_http11': None if alpn is None else 'http/1.1' not in alpn,
+            'hello_over_1024': None if first_size is None else first_size>1024,
+            'duration_ge_1000ms': duration_ms>=1000 if complete else None,
+            'up_ge_4096': up_bytes>=4096 if complete else None}
+
+event_lock=threading.Lock()
+def append_event(record):
+    with event_lock:
+        path=Path('/dpi/events-h2.jsonl')
+        if path.exists() and path.stat().st_size>1000000:
+            os.replace(path,path.with_name('events.41.'+str(time.time_ns())+'.jsonl'))
+            for old in sorted(path.parent.glob('events.41.*.jsonl'),reverse=True)[5:]: old.unlink()
+        with path.open('a') as f: f.write(json.dumps(record)+'\n')
+
+mapping_lock=threading.Lock()
+def record_mapping(c, upstream):
+    item={'time':time.time(),'in_ip':c.getpeername()[0],'in_port':c.getpeername()[1],'client_port':c.getsockname()[1],'out_port':upstream.getsockname()[1],'dpi_port':upstream.getpeername()[1]}
+    with mapping_lock:
+        path=Path('/client/connections-h2.jsonl')
+        if path.exists() and path.stat().st_size>1000000:
+            os.replace(path,path.with_name('connections.41.'+str(time.time_ns())+'.jsonl'))
+            for old in sorted(path.parent.glob('connections.41.*.jsonl'),reverse=True)[5:]: old.unlink()
+        with path.open('a') as f: f.write(json.dumps(item)+'\n')
+
+
+def dpi_handler(port):
+    def handler(c):
+        began=time.time(); started=time.monotonic(); first_size=None; source_port=c.getpeername()[1]; cfg=readjson('/dpi/config.json',DEFAULT); mode=cfg.get('mode','pass'); counts=[0,0]; action='pass'; reason=''; alpn=None; observation={}
+        target='172.29.143.3'; upstream_port=9000 if port==8000 else 9001
+        try:
+            first,alpn,first_size=read_hello(c); counts[0]+=len(first)
+            match=alpn is not None and 'http/1.1' not in alpn
+            if mode=='block_address' and target==cfg.get('blocked'): action='blocked'; reason='destination rule'
+            elif mode=='allowlist' and target not in cfg.get('allow',[]): action='blocked'; reason='allowlist rule'
+            elif mode=='fingerprint_block' and match: action='blocked'; reason='ALPN rule'
+            elif mode=='hello_size_block' and first_size>int(cfg.get('max_hello_bytes',1024)): action='blocked'; reason='TLS record size rule'
+            elif mode=='reset': action='blocked'; reason='forced disconnect'
+            if action=='pass':
+                with connect(target,upstream_port) as upstream:
+                    delay=max(0,min(int(cfg.get('delay_ms',0)),2000))/1000
+                    if delay: time.sleep(delay)
+                    upstream.sendall(first); pump(c,upstream,counts,delay,observation=observation,low_latency=True)
+        except (OSError,EOFError,ValueError,ssl.SSLError):
+            if action=='pass': action='error'; reason='connection or timeout'
+        finally:
+            duration_ms=round((time.monotonic()-started)*1000,2)
+            complete=action=='pass' and observation.get('complete',False)
+            rules=evaluate_rules(alpn,first_size,duration_ms,counts[0],complete)
+            record={'time':began,'source_port':source_port,'listen_port':port,'duration_ms':duration_ms,'destination':target+':'+str(upstream_port),'mode':mode,'rule_version':RULE_VERSION,'rules':rules,'first_record_bytes':first_size,'alpn':alpn,'matched':None if alpn is None else 'http/1.1' not in alpn,'action':action,'reason':reason,'up_bytes':counts[0],'down_bytes':counts[1]}
+            try:
+                if reason: writejson('/dpi/last_error.json',{'time':began,'reason':reason})
+                append_event(record)
+            except OSError: pass
+    return handler
+
+def relay_handler(port):
+    def handler(c):
+        target=('172.29.144.3',10000) if port==9000 else ('172.29.144.4',10443)
+        with connect(*target) as other: pump(c,other,low_latency=True)
+    return handler
+
+def h2_bridge(secured, local, conn, role):
+    # Optional local-only aggregate timing; neither payload nor workload labels
+    # are sent to the observer. Disabled for normal comparison runs.
+    diagnostics = None
+    if os.environ.get('LAB_H2_DIAGNOSTICS') == '1':
+        diagnostics = {'role':role, 'flow_blocked_select_ns':0,
+                       'flow_blocked_selects':0, 'local_data_bytes':0,
+                       'remote_data_bytes':0}
+        started = time.monotonic_ns()
+    try:
+        h2_tunnel.bridge(secured, local, conn, diagnostics)
+    finally:
+        if diagnostics is not None:
+            diagnostics['bridge_elapsed_ns'] = time.monotonic_ns()-started
+            print('H2_DIAGNOSTIC '+json.dumps(diagnostics), file=sys.stderr, flush=True)
+
+def client_socks(c):
+    if exact(c,2)!=b'\x05\x01' or exact(c,1)!=b'\x00': return
+    c.sendall(b'\x05\x00'); head=exact(c,4)
+    if head[:3]!=b'\x05\x01\x00': return
+    if head[3]==1: host=socket.inet_ntoa(exact(c,4))
+    elif head[3]==3: host=exact(c,exact(c,1)[0]).decode('ascii')
+    else: return
+    port=int.from_bytes(exact(c,2),'big')
+    if host not in ('control','172.29.145.3') or port!=11000:
+        c.sendall(b'\x05\x02\x00\x01'+b'\x00'*6); return
+    config=readjson('/client/config.json',{}); ctx=ssl.create_default_context(cafile='/certs/ca.crt'); ctx.minimum_version=ssl.TLSVersion.TLSv1_2
+    ctx.load_cert_chain('/certs/client.crt','/certs/client.key')
+    if config.get('transport')=='h2': ctx.set_alpn_protocols(['h2'])
+    try:
+        with connect('172.29.142.3',8000) as raw:
+            with contextlib.suppress(OSError): record_mapping(c,raw)
+            with ctx.wrap_socket(raw,server_hostname='localhost') as secured:
+                if config.get('transport')=='h2':
+                    secured.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
+                    h2conn=h2_tunnel.setup(secured,True); h2_tunnel.wait_headers(secured,h2conn,True)
+                    c.sendall(b'\x05\x00\x00\x01'+b'\x00'*6); h2_bridge(secured,c,h2conn,'client')
+                else:
+                    c.sendall(b'\x05\x00\x00\x01'+b'\x00'*6); pump(c,secured,pace=config.get('transport')=='paced')
+    except (OSError,ssl.SSLError,ValueError,EOFError,h2.exceptions.H2Error):
+        with contextlib.suppress(OSError): c.sendall(b'\x05\x01\x00\x01'+b'\x00'*6)
+
+def forward_handler(target):
+    def handler(c):
+        with connect(*target) as s:
+            with contextlib.suppress(OSError): record_mapping(c,s)
+            pump(c,s)
+    return handler
+
+def server_context(client_cert=False, https=False):
+    ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.minimum_version=ssl.TLSVersion.TLSv1_2
+    name='https' if https else 'server'; ctx.load_cert_chain('/certs/'+name+'.crt','/certs/'+name+'.key')
+    if client_cert:
+        ctx.load_verify_locations('/certs/ca.crt'); ctx.verify_mode=ssl.CERT_REQUIRED
+    if https: ctx.set_alpn_protocols(['h2','http/1.1'])
+    if client_cert: ctx.set_alpn_protocols(['h2'])
+    return ctx
+
+def exit_handler(ctx):
+    def handler(c):
+        with ctx.wrap_socket(c,server_side=True) as secured:
+            with connect('172.29.145.3',11000) as dst:
+                if secured.selected_alpn_protocol()=='h2':
+                    secured.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
+                    h2conn=h2_tunnel.setup(secured,False); h2_tunnel.wait_headers(secured,h2conn,False); h2_bridge(secured,dst,h2conn,'exit')
+                else: pump(secured,dst)
+    return handler
+
+BODY=(b'Local control resource.\n'*1024)
+LOADS={'short': {'path':'/short','requests':1,'pause_seconds':0},
+       'large': {'path':'/large','requests':1,'pause_seconds':0},
+       'sequential': {'path':'/short','requests':3,'pause_seconds':0},
+       'long': {'path':'/short','requests':2,'pause_seconds':1.0}}
+BODIES={'/':BODY, '/short':b'Local control resource.\n', '/large':BODY*32}
+def http_reply(c):
+    # A bounded, sequential HTTP/1.1 connection; no request pipelining or user content.
+    c.settimeout(4); pending=b''
+    for _ in range(8):
+        while b'\r\n\r\n' not in pending and len(pending)<8192:
+            part=c.recv(2048)
+            if not part: return
+            pending+=part
+        if b'\r\n\r\n' not in pending: return
+        request,pending=pending.split(b'\r\n\r\n',1)
+        line=request.split(b'\r\n',1)[0].split()
+        if len(line)!=3 or line[0]!=b'GET': return
+        try: body=BODIES[line[1].decode('ascii')]
+        except (KeyError,UnicodeError): return
+        close=b'connection: close' in request.lower()
+        c.sendall(b'HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: '+str(len(body)).encode()+b'\r\nConnection: '+(b'close' if close else b'keep-alive')+b'\r\n\r\n'+body)
+        if close: return
+
+def https_handler(ctx):
+    def handler(c):
+        with ctx.wrap_socket(c,server_side=True) as secured:
+            if secured.selected_alpn_protocol()=='h2': h2_control.serve(secured,BODIES)
+            else: http_reply(secured)
+    return handler
+
+def launch(s,handler): threading.Thread(target=listen,args=(s,handler),daemon=True).start()
+
+def events():
+    try:
+        result=[]
+        for path in sorted(Path('/dpi').glob('events.*.jsonl'))+[Path('/dpi/events.jsonl'),Path('/dpi/events-h2.jsonl')]:
+            try:
+                with path.open() as f: result.extend(json.loads(x) for x in f if x.strip())
+            except FileNotFoundError: continue
+        return result
+    except (OSError,ValueError): return []
+
+def setmode(mode, delay=0, blocked='172.29.143.3', allow=None, max_hello_bytes=1024):
+    if mode not in ('pass','block_address','allowlist','fingerprint_observe','fingerprint_block','hello_size_block','delay','reset'): raise ValueError('invalid mode')
+    cfg={'mode':mode,'blocked':blocked,'allow':['172.29.143.3'] if allow is None else allow,'delay_ms':min(max(int(delay),0),2000),'max_hello_bytes':min(max(int(max_hello_bytes),5),18437),'rule_version':RULE_VERSION}
+    writejson('/dpi/config.json',cfg); return cfg
+
+def request(kind,variant='baseline',load='legacy'):
+    started=time.monotonic(); began=time.time(); s=None
+    spec=LOADS.get(load, {'path':'/','requests':1,'pause_seconds':0})
+    result={'kind':kind,'variant':variant,'load':load,'outcome':'error','latency_ms':None,'connect_ms':None,'useful_down':0,'useful_up':0,'attempts':[]}
+    try:
+        if kind=='vpn':
+            writejson('/client/config.json',{'transport':variant})
+            s=connect('172.29.141.3',1080); result['_port']=s.getsockname()[1]; s.settimeout(8)
+            s.sendall(b'\x05\x01\x00'); assert exact(s,2)==b'\x05\x00'
+            s.sendall(b'\x05\x01\x00\x03\x07control'+(11000).to_bytes(2,'big'))
+            answer=exact(s,10)
+            if answer[1]!=0: raise ConnectionError('tunnel unavailable')
+        else:
+            ctx=ssl.create_default_context(cafile='/ca.crt')
+            if kind=='https': ctx.set_alpn_protocols(['http/1.1'])
+            if kind=='https_h2': ctx.set_alpn_protocols(['h2'])
+            s=connect('172.29.141.3',1081); result['_port']=s.getsockname()[1]; s=ctx.wrap_socket(s,server_hostname='localhost'); s.settimeout(8)
+        result['connect_ms']=round((time.monotonic()-started)*1000,2)
+        with s:
+            h2conn=h2_control.client(s) if kind=='https_h2' else None
+            pending=b''
+            for i in range(spec['requests']):
+                if i and spec['pause_seconds']: time.sleep(spec['pause_seconds'])
+                attempt={'outcome':'error','latency_ms':None}; result['attempts'].append(attempt); t=time.monotonic()
+                if h2conn is not None:
+                    body,logical_up=h2_control.get(s,h2conn,spec['path'])
+                    if body!=BODIES[spec['path']]: raise ValueError('incorrect response body')
+                    result['useful_up']+=logical_up; result['useful_down']+=len(body)
+                    attempt.update(outcome='success',latency_ms=round((time.monotonic()-t)*1000,2))
+                    continue
+                close=i==spec['requests']-1
+                query=('GET '+spec['path']+' HTTP/1.1\r\nHost: localhost\r\nConnection: '+('close' if close else 'keep-alive')+'\r\n\r\n').encode()
+                s.sendall(query)
+                while b'\r\n\r\n' not in pending:
+                    part=s.recv(65536)
+                    if not part: raise EOFError('incomplete header')
+                    pending+=part
+                    if b'\r\n\r\n' not in pending and len(pending)>8192: raise ValueError('header too large')
+                header,pending=pending.split(b'\r\n\r\n',1)
+                if not header.startswith(b'HTTP/1.1 200'): raise ValueError('incorrect response')
+                length=int(next(x.split(b':',1)[1] for x in header.split(b'\r\n') if x.lower().startswith(b'content-length:')))
+                expected=BODIES[spec['path']]
+                if length!=len(expected): raise ValueError('incorrect length')
+                while len(pending)<length:
+                    part=s.recv(min(65536,length-len(pending)))
+                    if not part: raise EOFError('incomplete body')
+                    pending+=part
+                body,pending=pending[:length],pending[length:]
+                if body!=expected: raise ValueError('incorrect response body')
+                result['useful_up']+=len(query); result['useful_down']+=len(body)
+                attempt.update(outcome='success',latency_ms=round((time.monotonic()-t)*1000,2))
+        result.update(outcome='success',latency_ms=round((time.monotonic()-started)*1000,2))
+    except (OSError,ValueError,AssertionError,ssl.SSLError,EOFError,StopIteration,h2.exceptions.H2Error) as e:
+        result['reason']='timeout' if isinstance(e,TimeoutError) else 'connection or authentication failure'
+    finally:
+        if s is not None:
+            with contextlib.suppress(OSError): s.close()
+    result['session_duration_ms']=round((time.monotonic()-started)*1000,2)
+    result['_began']=began
+    return result
+
+def measured(kind,variant,load='legacy'):
+    r=request(kind,variant,load); port=r.pop('_port',None); began=r.pop('_began')
+    limit=time.monotonic()+7; out_port=None
+    while port is not None and time.monotonic()<limit:
+        try:
+            mappings=[]
+            for path in sorted(Path('/client').glob('connections.*.jsonl'))+[Path('/client/connections.jsonl'),Path('/client/connections-h2.jsonl')]:
+                try:
+                    with path.open() as f: mappings.extend(json.loads(line) for line in f if line.strip())
+                except FileNotFoundError: continue
+            candidates=[x for x in mappings if x.get('in_ip')=='172.29.141.2' and x['in_port']==port and x.get('client_port')==(1080 if kind=='vpn' else 1081) and x['time']>=began]
+            if candidates: out_port=candidates[0]['out_port']
+        except (OSError,ValueError): pass
+        if out_port is not None:
+            matches=[e for e in events() if e.get('source_port')==out_port and e.get('listen_port')==candidates[0]['dpi_port'] and e['time']>=began]
+            if matches:
+                e=matches[0]; r['observer']=e
+                if e['action']=='blocked':
+                    r['outcome']='blocked'; r['reason']=e['reason']
+                    if r['attempts'] and r['attempts'][-1]['outcome']=='error': r['attempts'][-1]['outcome']='blocked'
+                break
+        time.sleep(.05)
+    return r
+
+def auth_probe():
+    ctx=ssl.create_default_context(cafile='/ca.crt'); response=b''; handshake=False
+    try:
+        with ctx.wrap_socket(connect('172.29.141.3',1082),server_hostname='localhost') as s:
+            handshake=True; s.settimeout(4); s.sendall(b'GET / HTTP/1.1\r\nHost: localhost\r\n\r\n'); response=s.recv(1024)
+    except (OSError,ssl.SSLError): pass
+    return {'authenticated':False,'access_granted':response.startswith(b'HTTP/1.1 200'),'server_responded':handshake or bool(response),'note':'Handshake or request rejected without client certificate; no credentials sent.'}
+
+def restricted_destination():
+    try:
+        with connect('172.29.141.3',1080) as s:
+            s.sendall(b'\x05\x01\x00'); exact(s,2)
+            s.sendall(b'\x05\x01\x00\x01'+socket.inet_aton('1.1.1.1')+(80).to_bytes(2,'big'))
+            return {'rejected':exact(s,10)[1]==2}
+    except (OSError,EOFError): return {'rejected':False}
+
+def bad_server_name():
+    ctx=ssl.create_default_context(cafile='/ca.crt')
+    try:
+        with ctx.wrap_socket(connect('172.29.141.3',1082),server_hostname='wrong.invalid'): pass
+    except ssl.SSLCertVerificationError: return {'rejected':True}
+    except (OSError,ssl.SSLError): pass
+    return {'rejected':False}
+
+def bypass():
+    checks={}
+    for name,ip,port in [('dpi','172.29.142.3',8000),('relay','172.29.143.3',9000),('exit','172.29.144.3',10000),('control','172.29.145.3',11000)]:
+        try:
+            with socket.create_connection((ip,port),timeout=1): checks[name]='reachable'
+        except OSError: checks[name]='unreachable'
+    return checks
+
+def percentile(vals,p):
+    if len(vals)<2: return None
+    a=sorted(vals); return round(a[min(len(a)-1, max(0, int((len(a)-1)*p+0.5)))],2)
+
+def summarize(rows):
+    result={}
+    for kind,variant in [('vpn','baseline'),('vpn','h2'),('vpn','paced'),('https','baseline'),('https_h2','baseline'),('https_no_alpn','baseline')]:
+        for load in LOADS:
+            part=[r for r in rows if (r['kind'],r['variant'],r['load'])==(kind,variant,load)]
+            if not part: continue
+            attempts=[a for r in part for a in r['attempts']]
+            lat=[r['latency_ms'] for r in part if r['latency_ms'] is not None]
+            observed=[r['observer'] for r in part if 'observer' in r]
+            req_lat=[a['latency_ms'] for a in attempts if a['latency_ms'] is not None]
+            conn_lat=[r['connect_ms'] for r in part if r.get('connect_ms') is not None]
+            session_lat=[r['session_duration_ms'] for r in part if r.get('session_duration_ms') is not None]
+            duration=sum(o['duration_ms'] for o in observed)/1000
+            successes=[r for r in part if r['outcome']=='success']
+            elapsed=sum(r['latency_ms'] for r in successes)/1000
+            result[kind+'/'+variant+'/'+load]={
+              'sessions':len(part),'planned_attempts':len(part)*LOADS[load]['requests'],'attempts':len(attempts),
+              'attempt_success':sum(a['outcome']=='success' for a in attempts),'attempt_blocked':sum(a['outcome']=='blocked' for a in attempts),'attempt_errors':sum(a['outcome']=='error' for a in attempts),
+              'success':len(successes),'blocked':sum(r['outcome']=='blocked' for r in part),'errors':sum(r['outcome']=='error' for r in part),
+              'matched':[sum(o.get('matched') is True for o in observed),len(part)],
+              'unknown':sum(o.get('matched') is None for o in observed),'missing':len(part)-len(observed),
+              'rules':{name:{'matched':[sum(o.get('rules',{}).get(name) is True for o in observed),len(part)],
+                             'unknown':sum(o.get('rules',{}).get(name) is None for o in observed),
+                             'missing':len(part)-len(observed)} for name in RULES},
+              'session_all_n':len(session_lat),'session_all_p50_ms':percentile(session_lat,.5),'session_all_p95_ms':percentile(session_lat,.95) if len(session_lat)>=20 else None,
+              'connect_n':len(conn_lat),'connect_p50_ms':percentile(conn_lat,.5),'connect_p95_ms':percentile(conn_lat,.95) if len(conn_lat)>=20 else None,
+              'request_n':len(req_lat),'request_p50_ms':percentile(req_lat,.5),'request_p95_ms':percentile(req_lat,.95) if len(req_lat)>=20 else None,
+              'latency_n':len(lat),'p50_ms':percentile(lat,.5),'p95_ms':percentile(lat,.95) if len(lat)>=20 else None,
+              'useful_n':len(successes),'useful_up_bytes':sum(r['useful_up'] for r in successes) if successes else None,
+              'useful_down_bytes':sum(r['useful_down'] for r in successes) if successes else None,
+              'useful_up_bytes_per_second':round(sum(r['useful_up'] for r in successes)/elapsed,2) if elapsed else None,
+              'useful_down_bytes_per_second':round(sum(r['useful_down'] for r in successes)/elapsed,2) if elapsed else None,
+              'observed_n':len(observed),'dpi_up_bytes':sum(o['up_bytes'] for o in observed) if observed else None,
+              'dpi_down_bytes':sum(o['down_bytes'] for o in observed) if observed else None,
+              'dpi_duration_seconds':round(duration,3) if observed else None,
+              'dpi_minus_useful_up_bytes':sum(o['up_bytes'] for o in observed)-sum(r['useful_up'] for r in successes) if kind!='https_h2' and len(observed)==len(successes)==len(part) else None,
+              'dpi_minus_useful_down_bytes':sum(o['down_bytes'] for o in observed)-sum(r['useful_down'] for r in successes) if len(observed)==len(successes)==len(part) else None}
+    return result
+
+run_lock=threading.Lock()
+def run_experiment(size='smoke',seed=20261114,per_group=None):
+    if not run_lock.acquire(blocking=False): return {'error':'test already running'}
+    try:
+        if size not in ('smoke','full'): raise ValueError('invalid size')
+        n=int(per_group) if per_group is not None else (2 if size=='smoke' else 5)
+        if not 1<=n<=20: raise ValueError('invalid sessions per group')
+        dpi_path=Path('/dpi/config.json')
+        original_dpi=dpi_path.read_bytes() if dpi_path.exists() else None
+        client_path=Path('/client/config.json')
+        original_client=client_path.read_bytes() if client_path.exists() else None
+        setmode('fingerprint_observe')
+        tasks=[(kind,variant,load) for kind,variant in [('vpn','baseline'),('vpn','h2'),('vpn','paced'),('https','baseline'),('https_h2','baseline'),('https_no_alpn','baseline')] for load in LOADS for _ in range(n)]
+        random.Random(int(seed)).shuffle(tasks)
+        rows=[measured(kind,variant,load) for kind,variant,load in tasks]
+        setmode('pass'); probe=auth_probe(); isolation=bypass()
+        report={'schema':3,'rule_parameters':RULES,'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'size':size,'seed':int(seed),'code_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'h2_tunnel_sha256':hashlib.sha256(Path('/lab/h2_tunnel.py').read_bytes()).hexdigest(),'h2_control_sha256':hashlib.sha256(Path('/lab/h2_control.py').read_bytes()).hexdigest(),'requirements_sha256':hashlib.sha256(Path('/tmp/requirements.txt').read_bytes()).hexdigest(),'dependencies':{name:importlib.metadata.version(name) for name in ('h2','hpack','hyperframe')},'rule_version':RULE_VERSION,'mode':'fingerprint_observe','per_group':n,'loads':LOADS,'controls':{'https':'Python ssl/OpenSSL, ALPN http/1.1','https_h2':'Python ssl/OpenSSL, hyper-h2, ALPN h2','https_no_alpn':'Python ssl/OpenSSL, no ALPN'},'summary':summarize(rows),'sessions':rows,'unauthenticated_probe':probe,'bypass':isolation,'status':'ok' if all(r['outcome']=='success' and 'observer' in r and all(r['observer'].get('rules',{}).get(name) is not None for name in RULES) for r in rows) and probe['server_responded'] and not probe['access_granted'] and all(x=='unreachable' for x in isolation.values()) else 'fail'}
+        previous=Path('/results/latest.json')
+        if previous.exists() and readjson(previous,{}).get('schema') not in (2,3): shutil.copy2(previous,previous.with_name('report.'+str(time.time_ns())+'.json'))
+        writejson(previous,report)
+        # Retain the existing archive; only files created under the new bounded prefix are pruned.
+        history=Path('/results')/('run-41.'+str(time.time_ns())+'.json'); writejson(history,report)
+        for old in sorted(Path('/results').glob('run-41.*.json'),reverse=True)[10:]: old.unlink()
+        return report
+    finally:
+        try:
+            if 'original_dpi' in locals():
+                if original_dpi is None:
+                    with contextlib.suppress(FileNotFoundError): dpi_path.unlink()
+                else:
+                    tmp=dpi_path.with_name('config.restore.'+str(os.getpid()))
+                    tmp.write_bytes(original_dpi); os.replace(tmp,dpi_path)
+            if 'original_client' in locals():
+                if original_client is None:
+                    with contextlib.suppress(FileNotFoundError): client_path.unlink()
+                else:
+                    tmp=client_path.with_name('config.restore.'+str(os.getpid()))
+                    tmp.write_bytes(original_client); os.replace(tmp,client_path)
+        finally: run_lock.release()
+
+def api_response(handler,data,status=200):
+    raw=json.dumps(data,ensure_ascii=False).encode(); handler.send_response(status); handler.send_header('Content-Type','application/json; charset=utf-8'); handler.send_header('Cache-Control','no-store'); handler.send_header('Content-Length',str(len(raw))); handler.end_headers(); handler.wfile.write(raw)
+
+class AppHandler(http.server.BaseHTTPRequestHandler):
+    def log_message(self,*a): pass
+    def do_POST(self):
+        locked=False
+        try:
+            data=json.loads(self.rfile.read(min(int(self.headers.get('Content-Length','0')),4096)) or b'{}')
+            if self.path!='/run':
+                locked=run_lock.acquire(blocking=False)
+                if not locked: return api_response(self,{'error':'test already running'},409)
+            if self.path=='/run': result=run_experiment(data.get('size','smoke'),int(data.get('seed',20261114)),data.get('per_group'))
+            elif self.path=='/mode': result=setmode(data.get('mode','pass'),data.get('delay_ms',0),data.get('blocked','172.29.143.3'),data.get('allow'),data.get('max_hello_bytes',1024))
+            elif self.path=='/single':
+                if data.get('kind','vpn') not in ('vpn','https','https_h2','https_no_alpn') or data.get('variant','baseline') not in ('baseline','paced','h2'): raise ValueError('invalid request')
+                result=measured(data.get('kind','vpn'),data.get('variant','baseline'))
+            elif self.path=='/probe': result=auth_probe()
+            elif self.path=='/bypass': result=bypass()
+            elif self.path=='/restricted': result=restricted_destination()
+            elif self.path=='/badname': result=bad_server_name()
+            else: return api_response(self,{'error':'unknown'},404)
+            api_response(self,result,409 if result.get('error')=='test already running' else 200)
+        except (ValueError,TypeError): api_response(self,{'error':'invalid input'},400)
+        finally:
+            if locked: run_lock.release()
+
+class ThreadHTTP(http.server.ThreadingHTTPServer): daemon_threads=True
+
+def post_app(path,body):
+    req=urllib.request.Request('http://app:8081'+path,data=json.dumps(body).encode(),headers={'Content-Type':'application/json'})
+    with urllib.request.urlopen(req,timeout=240) as response: return json.load(response)
+
+def dashboard_data():
+    health={}
+    for name in ('app','client','dpi','relay','exit','control','https','dashboard'):
+        x=readjson('/health/'+name+'.json',{}); 
+        if time.time()-x.get('time',0)>=6: x={'status':'нет данных'}
+        else: x['status']='слушает локальный порт'
+        health[name]=x
+    return {'rule_version':RULE_VERSION,'health':health,'config':readjson('/state/dpi/config.json',None),'transport':readjson('/state/client/config.json',None),'report':readjson('/state/results/latest.json',None),'recent_events':events_dashboard(),'last_failure':readjson('/state/dpi/last_error.json',None)}
+
+def events_dashboard():
+    try:
+        with open('/state/dpi/events-h2.jsonl') as f: return list(collections.deque((json.loads(x) for x in f),maxlen=20))
+    except (OSError,ValueError): return []
+
+class Dashboard(http.server.BaseHTTPRequestHandler):
+    def log_message(self,*a): pass
+    def trusted(self): return self.headers.get('Host') in ('127.0.0.1:8765','localhost:8765')
+    def do_GET(self):
+        if not self.trusted(): return self.send_error(403)
+        if self.path=='/api': return api_response(self,dashboard_data())
+        if self.path!='/': return self.send_error(404)
+        raw=Path('/lab/index.html').read_bytes(); self.send_response(200); self.send_header('Content-Type','text/html; charset=utf-8'); self.send_header('Content-Length',str(len(raw))); self.end_headers(); self.wfile.write(raw)
+    def do_POST(self):
+        if not self.trusted() or self.headers.get('Origin') not in ('http://127.0.0.1:8765','http://localhost:8765') or self.headers.get('Content-Type')!='application/json': return self.send_error(403)
+        if self.path not in ('/run','/mode','/single','/probe','/bypass','/restricted','/badname'): return self.send_error(404)
+        try:
+            body=json.loads(self.rfile.read(min(int(self.headers.get('Content-Length','0')),4096)) or b'{}')
+            api_response(self,post_app(self.path,body))
+        except urllib.error.HTTPError as e:
+            api_response(self,json.load(e),e.code)
+        except (OSError,ValueError): api_response(self,{'error':'service unavailable'},503)
+
+def main():
+    role=sys.argv[1] if len(sys.argv)>1 else ''
+    with contextlib.suppress(OSError): Path('/health/'+role+'.json').unlink()
+    # Bind every listener before publishing readiness; no network probe enters DPI statistics.
+    if role in ('app','dashboard'):
+        server=ThreadHTTP((HOST,8081 if role=='app' else 8080),AppHandler if role=='app' else Dashboard)
+        threading.Thread(target=heartbeat,args=(role,),daemon=True).start(); server.serve_forever(); return
+    if role=='client': specs=[(1080,client_socks),(1081,forward_handler(('172.29.142.3',8001))),(1082,forward_handler(('172.29.142.3',8000)))]
+    elif role=='dpi': specs=[(8000,dpi_handler(8000)),(8001,dpi_handler(8001))]
+    elif role=='relay': specs=[(9000,relay_handler(9000)),(9001,relay_handler(9001))]
+    elif role=='exit': specs=[(10000,exit_handler(server_context(True)))]
+    elif role=='control': specs=[(11000,http_reply)]
+    elif role=='https': specs=[(10443,https_handler(server_context(https=True)))]
+    else: raise SystemExit('unknown role')
+    sockets=[(listener(port),handler) for port,handler in specs]
+    for sock,handler in sockets[:-1]: launch(sock,handler)
+    threading.Thread(target=heartbeat,args=(role,),daemon=True).start()
+    listen(*sockets[-1])
+if __name__=='__main__': main()

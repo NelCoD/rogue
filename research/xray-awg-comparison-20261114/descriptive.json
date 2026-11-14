@@ -1,0 +1,674 @@
+{
+  "schema": 1,
+  "status": "descriptive_only",
+  "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+  "analyzer_sha256": "dbc56b7deb87e76f46ee32b9589d321ba42be5d7f946b9bd27c616267cc02a95",
+  "measurement_modes": {
+    "xray": "cold_transport_tcp_session",
+    "awg": "warm_tunnel_tcp_session"
+  },
+  "tunnel_state_mismatch": true,
+  "warnings": [
+    "tunnel_state_mismatch: Xray includes a new TLS tunnel; AWG uses an already established TUN.",
+    "Separate Docker projects and time periods; paths, ports, authentication and adapters differ.",
+    "Only overall ok reports are accepted; excluded failed runs prevent inference about overall reliability.",
+    "A common workload hash is a recorded contract, not independent proof of the executed binaries.",
+    "AWG sessions sharing one tunnel are correlated; tunnel attempts are reported separately.",
+    "The HTTPS control is HTTP/1.1 only and is not representative of normal web traffic.",
+    "TCP ClientHello rules are not applicable to the AWG UDP outer transport.",
+    "No direct causal ranking, real-network inference or p95 claim for small samples."
+  ],
+  "sources": {
+    "xray": [
+      {
+        "project": "rogue-xray-510b6cb426253347",
+        "seed": 20261114,
+        "time": "2026-11-14T18:51:51.290440+00:00",
+        "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+        "xray_image_id": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75",
+        "awg_image_id": null,
+        "xray_version": "Xray 26.11.9 (Xray, Penetrates Everything.) Custom (go1.27.4 linux/arm64)",
+        "awg_profile": null,
+        "backend": null,
+        "prefix": "10.249"
+      },
+      {
+        "project": "rogue-xray-ad91cab7c53e423b",
+        "seed": 42,
+        "time": "2026-11-14T18:54:05.897717+00:00",
+        "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+        "xray_image_id": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75",
+        "awg_image_id": null,
+        "xray_version": "Xray 26.11.9 (Xray, Penetrates Everything.) Custom (go1.27.4 linux/arm64)",
+        "awg_profile": null,
+        "backend": null,
+        "prefix": "10.249"
+      }
+    ],
+    "awg": [
+      {
+        "project": "rogue-awg-78512e217ae81d43",
+        "seed": 20261114,
+        "time": "2026-11-14T18:53:14.201513+00:00",
+        "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+        "xray_image_id": null,
+        "awg_image_id": "sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613",
+        "xray_version": null,
+        "awg_profile": "junk3",
+        "backend": "uapi",
+        "prefix": "10.251"
+      },
+      {
+        "project": "rogue-awg-10ef36f9d9660604",
+        "seed": 42,
+        "time": "2026-11-14T18:53:40.085123+00:00",
+        "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+        "xray_image_id": null,
+        "awg_image_id": "sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613",
+        "xray_version": null,
+        "awg_profile": "junk3",
+        "backend": "uapi",
+        "prefix": "10.251"
+      }
+    ]
+  },
+  "participant_signatures": {
+    "xray": {
+      "xray_image_id": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75",
+      "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+      "app_sha256": "f62ef9b4d3a0046af46b96e79b29c13c126db4492b0ffa21a60eb83e7db90886",
+      "runner_sha256": "876729a4a9b8a26d0559f521f73e9d69942631d1d4be46594984a0a07ca0f9cd",
+      "xray_version": "Xray 26.11.9 (Xray, Penetrates Everything.) Custom (go1.27.4 linux/arm64)"
+    },
+    "awg": {
+      "awg_image_id": "sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613",
+      "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+      "awg_profile": "junk3",
+      "backend": "uapi",
+      "source_sha256": {
+        "run.py": "99f9ad0f47f496a042428f5b957371658dc493edab968cadd77e8e455f970a5a",
+        "prepare.py": "a451e381475482193574098bb65bd012f77d0cda2f97733ab7bdea60b5dc041a",
+        "roles.py": "4707675f2d88dc9c251eb1ce76c7f4db7c214f248806a0643ab24143a852d52a",
+        "keys.py": "f056a29804446b257058637ce695f8c35ca26cccef4831a94a65b682265e631c",
+        "udp_impair.py": "e5c912f40222dc8ed44e12859ffda0f812180563f263e08486916c66560a11bf",
+        "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+      }
+    }
+  },
+  "independent_tunnel_attempts_all_loads": {
+    "xray": 24,
+    "awg": 2
+  },
+  "summary": {
+    "xray": {
+      "short": {
+        "sessions": 6,
+        "independent_tunnel_attempts": 6,
+        "successful": 6,
+        "blocked": 0,
+        "errors": 0,
+        "attempts_started": 6,
+        "attempts_successful": 6,
+        "first_verified_n": 6,
+        "first_verified_p50_ms": 10.546874982537702,
+        "first_verified_p95_ms": null,
+        "successful_first_verified_n": 6,
+        "successful_first_verified_p50_ms": 10.546874982537702,
+        "useful_down_bytes_successful": 144,
+        "successful_session_duration_ms": 63.37,
+        "useful_down_bytes_per_second": 2272.37,
+        "rules": {
+          "alpn_no_http11": {
+            "true": 0,
+            "false": 6,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          },
+          "hello_over_1024": {
+            "true": 6,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          },
+          "duration_ge_1000ms": {
+            "true": 0,
+            "false": 6,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          },
+          "up_ge_4096": {
+            "true": 0,
+            "false": 6,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          }
+        }
+      },
+      "large": {
+        "sessions": 6,
+        "independent_tunnel_attempts": 6,
+        "successful": 6,
+        "blocked": 0,
+        "errors": 0,
+        "attempts_started": 6,
+        "attempts_successful": 6,
+        "first_verified_n": 6,
+        "first_verified_p50_ms": 13.138500013155863,
+        "first_verified_p95_ms": null,
+        "successful_first_verified_n": 6,
+        "successful_first_verified_p50_ms": 13.138500013155863,
+        "useful_down_bytes_successful": 4718592,
+        "successful_session_duration_ms": 79.86,
+        "useful_down_bytes_per_second": 59085800.15,
+        "rules": {
+          "alpn_no_http11": {
+            "true": 0,
+            "false": 6,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          },
+          "hello_over_1024": {
+            "true": 6,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          },
+          "duration_ge_1000ms": {
+            "true": 0,
+            "false": 6,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          },
+          "up_ge_4096": {
+            "true": 0,
+            "false": 6,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          }
+        }
+      },
+      "sequential": {
+        "sessions": 6,
+        "independent_tunnel_attempts": 6,
+        "successful": 6,
+        "blocked": 0,
+        "errors": 0,
+        "attempts_started": 18,
+        "attempts_successful": 18,
+        "first_verified_n": 6,
+        "first_verified_p50_ms": 10.655082995072007,
+        "first_verified_p95_ms": null,
+        "successful_first_verified_n": 6,
+        "successful_first_verified_p50_ms": 10.655082995072007,
+        "useful_down_bytes_successful": 432,
+        "successful_session_duration_ms": 71.47,
+        "useful_down_bytes_per_second": 6044.49,
+        "rules": {
+          "alpn_no_http11": {
+            "true": 0,
+            "false": 6,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          },
+          "hello_over_1024": {
+            "true": 6,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          },
+          "duration_ge_1000ms": {
+            "true": 0,
+            "false": 6,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          },
+          "up_ge_4096": {
+            "true": 0,
+            "false": 6,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          }
+        }
+      },
+      "long": {
+        "sessions": 6,
+        "independent_tunnel_attempts": 6,
+        "successful": 6,
+        "blocked": 0,
+        "errors": 0,
+        "attempts_started": 12,
+        "attempts_successful": 12,
+        "first_verified_n": 6,
+        "first_verified_p50_ms": 11.22756299446337,
+        "first_verified_p95_ms": null,
+        "successful_first_verified_n": 6,
+        "successful_first_verified_p50_ms": 11.22756299446337,
+        "useful_down_bytes_successful": 288,
+        "successful_session_duration_ms": 6112.57,
+        "useful_down_bytes_per_second": 47.12,
+        "rules": {
+          "alpn_no_http11": {
+            "true": 0,
+            "false": 6,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          },
+          "hello_over_1024": {
+            "true": 6,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          },
+          "duration_ge_1000ms": {
+            "true": 6,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          },
+          "up_ge_4096": {
+            "true": 0,
+            "false": 6,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 0
+          }
+        }
+      }
+    },
+    "awg": {
+      "short": {
+        "sessions": 6,
+        "independent_tunnel_attempts": 2,
+        "successful": 6,
+        "blocked": 0,
+        "errors": 0,
+        "attempts_started": 6,
+        "attempts_successful": 6,
+        "first_verified_n": 6,
+        "first_verified_p50_ms": 1.323625008808449,
+        "first_verified_p95_ms": null,
+        "successful_first_verified_n": 6,
+        "successful_first_verified_p50_ms": 1.323625008808449,
+        "useful_down_bytes_successful": 144,
+        "successful_session_duration_ms": 8.16,
+        "useful_down_bytes_per_second": 17647.06,
+        "rules": {
+          "alpn_no_http11": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          },
+          "hello_over_1024": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          },
+          "duration_ge_1000ms": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          },
+          "up_ge_4096": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          }
+        }
+      },
+      "large": {
+        "sessions": 6,
+        "independent_tunnel_attempts": 2,
+        "successful": 6,
+        "blocked": 0,
+        "errors": 0,
+        "attempts_started": 6,
+        "attempts_successful": 6,
+        "first_verified_n": 6,
+        "first_verified_p50_ms": 19.411729008425027,
+        "first_verified_p95_ms": null,
+        "successful_first_verified_n": 6,
+        "successful_first_verified_p50_ms": 19.411729008425027,
+        "useful_down_bytes_successful": 4718592,
+        "successful_session_duration_ms": 126.23,
+        "useful_down_bytes_per_second": 37380907.87,
+        "rules": {
+          "alpn_no_http11": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          },
+          "hello_over_1024": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          },
+          "duration_ge_1000ms": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          },
+          "up_ge_4096": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          }
+        }
+      },
+      "sequential": {
+        "sessions": 6,
+        "independent_tunnel_attempts": 2,
+        "successful": 6,
+        "blocked": 0,
+        "errors": 0,
+        "attempts_started": 18,
+        "attempts_successful": 18,
+        "first_verified_n": 6,
+        "first_verified_p50_ms": 1.8547080107964575,
+        "first_verified_p95_ms": null,
+        "successful_first_verified_n": 6,
+        "successful_first_verified_p50_ms": 1.8547080107964575,
+        "useful_down_bytes_successful": 432,
+        "successful_session_duration_ms": 23.28,
+        "useful_down_bytes_per_second": 18556.7,
+        "rules": {
+          "alpn_no_http11": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          },
+          "hello_over_1024": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          },
+          "duration_ge_1000ms": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          },
+          "up_ge_4096": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          }
+        }
+      },
+      "long": {
+        "sessions": 6,
+        "independent_tunnel_attempts": 2,
+        "successful": 6,
+        "blocked": 0,
+        "errors": 0,
+        "attempts_started": 12,
+        "attempts_successful": 12,
+        "first_verified_n": 6,
+        "first_verified_p50_ms": 1.3078119955025613,
+        "first_verified_p95_ms": null,
+        "successful_first_verified_n": 6,
+        "successful_first_verified_p50_ms": 1.3078119955025613,
+        "useful_down_bytes_successful": 288,
+        "successful_session_duration_ms": 6021.28,
+        "useful_down_bytes_per_second": 47.83,
+        "rules": {
+          "alpn_no_http11": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          },
+          "hello_over_1024": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          },
+          "duration_ge_1000ms": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          },
+          "up_ge_4096": {
+            "true": 0,
+            "false": 0,
+            "unknown": 0,
+            "missing": 0,
+            "not_applicable": 6
+          }
+        }
+      }
+    }
+  },
+  "https_control_summary": {
+    "short": {
+      "sessions": 6,
+      "independent_tunnel_attempts": 6,
+      "successful": 6,
+      "blocked": 0,
+      "errors": 0,
+      "attempts_started": 6,
+      "attempts_successful": 6,
+      "first_verified_n": 6,
+      "first_verified_p50_ms": 12.45822900091298,
+      "first_verified_p95_ms": null,
+      "successful_first_verified_n": 6,
+      "successful_first_verified_p50_ms": 12.45822900091298,
+      "useful_down_bytes_successful": 144,
+      "successful_session_duration_ms": 75.18,
+      "useful_down_bytes_per_second": 1915.4,
+      "rules": {
+        "alpn_no_http11": {
+          "true": 0,
+          "false": 6,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        },
+        "hello_over_1024": {
+          "true": 6,
+          "false": 0,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        },
+        "duration_ge_1000ms": {
+          "true": 0,
+          "false": 6,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        },
+        "up_ge_4096": {
+          "true": 0,
+          "false": 6,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        }
+      }
+    },
+    "large": {
+      "sessions": 6,
+      "independent_tunnel_attempts": 6,
+      "successful": 6,
+      "blocked": 0,
+      "errors": 0,
+      "attempts_started": 6,
+      "attempts_successful": 6,
+      "first_verified_n": 6,
+      "first_verified_p50_ms": 18.141270498745143,
+      "first_verified_p95_ms": null,
+      "successful_first_verified_n": 6,
+      "successful_first_verified_p50_ms": 18.141270498745143,
+      "useful_down_bytes_successful": 4718592,
+      "successful_session_duration_ms": 113.88,
+      "useful_down_bytes_per_second": 41434773.45,
+      "rules": {
+        "alpn_no_http11": {
+          "true": 0,
+          "false": 6,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        },
+        "hello_over_1024": {
+          "true": 6,
+          "false": 0,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        },
+        "duration_ge_1000ms": {
+          "true": 0,
+          "false": 6,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        },
+        "up_ge_4096": {
+          "true": 0,
+          "false": 6,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        }
+      }
+    },
+    "sequential": {
+      "sessions": 6,
+      "independent_tunnel_attempts": 6,
+      "successful": 6,
+      "blocked": 0,
+      "errors": 0,
+      "attempts_started": 18,
+      "attempts_successful": 18,
+      "first_verified_n": 6,
+      "first_verified_p50_ms": 56.17720852023922,
+      "first_verified_p95_ms": null,
+      "successful_first_verified_n": 6,
+      "successful_first_verified_p50_ms": 56.17720852023922,
+      "useful_down_bytes_successful": 432,
+      "successful_session_duration_ms": 367.01,
+      "useful_down_bytes_per_second": 1177.08,
+      "rules": {
+        "alpn_no_http11": {
+          "true": 0,
+          "false": 6,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        },
+        "hello_over_1024": {
+          "true": 6,
+          "false": 0,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        },
+        "duration_ge_1000ms": {
+          "true": 0,
+          "false": 6,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        },
+        "up_ge_4096": {
+          "true": 0,
+          "false": 6,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        }
+      }
+    },
+    "long": {
+      "sessions": 6,
+      "independent_tunnel_attempts": 6,
+      "successful": 6,
+      "blocked": 0,
+      "errors": 0,
+      "attempts_started": 12,
+      "attempts_successful": 12,
+      "first_verified_n": 6,
+      "first_verified_p50_ms": 54.18462501256727,
+      "first_verified_p95_ms": null,
+      "successful_first_verified_n": 6,
+      "successful_first_verified_p50_ms": 54.18462501256727,
+      "useful_down_bytes_successful": 288,
+      "successful_session_duration_ms": 6362.22,
+      "useful_down_bytes_per_second": 45.27,
+      "rules": {
+        "alpn_no_http11": {
+          "true": 0,
+          "false": 6,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        },
+        "hello_over_1024": {
+          "true": 6,
+          "false": 0,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        },
+        "duration_ge_1000ms": {
+          "true": 6,
+          "false": 0,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        },
+        "up_ge_4096": {
+          "true": 0,
+          "false": 6,
+          "unknown": 0,
+          "missing": 0,
+          "not_applicable": 0
+        }
+      }
+    }
+  }
+}

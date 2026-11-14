@@ -1,0 +1,301 @@
+name: rogue-vpn-lab
+services:
+  app:
+    build:
+      context: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn
+      dockerfile: Dockerfile
+    cap_drop:
+      - ALL
+    command:
+      - python
+      - lab.py
+      - app
+    networks:
+      appnet:
+        ipv4_address: 172.29.141.2
+      management: {}
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/state/health
+        target: /health
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/state/dpi
+        target: /dpi
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/state/client
+        target: /client
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/state/results
+        target: /results
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/secrets/client/ca.crt
+        target: /ca.crt
+        read_only: true
+        bind:
+          create_host_path: true
+  client:
+    build:
+      context: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn
+      dockerfile: Dockerfile
+    cap_drop:
+      - ALL
+    command:
+      - python
+      - lab.py
+      - client
+    networks:
+      appnet:
+        ipv4_address: 172.29.141.3
+      entry:
+        ipv4_address: 172.29.142.2
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/secrets/client
+        target: /certs
+        read_only: true
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/state/client
+        target: /client
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/state/health
+        target: /health
+        bind:
+          create_host_path: true
+  control:
+    build:
+      context: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn
+      dockerfile: Dockerfile
+    cap_drop:
+      - ALL
+    command:
+      - python
+      - lab.py
+      - control
+    networks:
+      resource:
+        ipv4_address: 172.29.145.3
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/state/health
+        target: /health
+        bind:
+          create_host_path: true
+  dashboard:
+    build:
+      context: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn
+      dockerfile: Dockerfile
+    cap_drop:
+      - ALL
+    command:
+      - python
+      - lab.py
+      - dashboard
+    networks:
+      management: null
+      ui: null
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 8080
+        published: "8765"
+        protocol: tcp
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/state
+        target: /state
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/state/health
+        target: /health
+        bind:
+          create_host_path: true
+  dpi:
+    build:
+      context: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn
+      dockerfile: Dockerfile
+    cap_drop:
+      - ALL
+    command:
+      - python
+      - lab.py
+      - dpi
+    networks:
+      entry:
+        ipv4_address: 172.29.142.3
+      transit:
+        ipv4_address: 172.29.143.2
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/state/dpi
+        target: /dpi
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/state/health
+        target: /health
+        bind:
+          create_host_path: true
+  exit:
+    build:
+      context: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn
+      dockerfile: Dockerfile
+    cap_drop:
+      - ALL
+    command:
+      - python
+      - lab.py
+      - exit
+    networks:
+      exitnet:
+        ipv4_address: 172.29.144.3
+      resource:
+        ipv4_address: 172.29.145.2
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/secrets/server
+        target: /certs
+        read_only: true
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/state/health
+        target: /health
+        bind:
+          create_host_path: true
+  https:
+    build:
+      context: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn
+      dockerfile: Dockerfile
+    cap_drop:
+      - ALL
+    command:
+      - python
+      - lab.py
+      - https
+    networks:
+      exitnet:
+        ipv4_address: 172.29.144.4
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/secrets/https
+        target: /certs
+        read_only: true
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/state/health
+        target: /health
+        bind:
+          create_host_path: true
+  relay:
+    build:
+      context: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn
+      dockerfile: Dockerfile
+    cap_drop:
+      - ALL
+    command:
+      - python
+      - lab.py
+      - relay
+    networks:
+      exitnet:
+        ipv4_address: 172.29.144.2
+      transit:
+        ipv4_address: 172.29.143.3
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - type: bind
+        source: /Users/nikitaelistratov/Documents/ChatGPT/rogue vpn/state/health
+        target: /health
+        bind:
+          create_host_path: true
+networks:
+  appnet:
+    name: rogue-vpn-lab_appnet
+    ipam:
+      config:
+        - subnet: 172.29.141.0/24
+    internal: true
+  entry:
+    name: rogue-vpn-lab_entry
+    ipam:
+      config:
+        - subnet: 172.29.142.0/24
+    internal: true
+  exitnet:
+    name: rogue-vpn-lab_exitnet
+    ipam:
+      config:
+        - subnet: 172.29.144.0/24
+    internal: true
+  management:
+    name: rogue-vpn-lab_management
+    internal: true
+  resource:
+    name: rogue-vpn-lab_resource
+    ipam:
+      config:
+        - subnet: 172.29.145.0/24
+    internal: true
+  transit:
+    name: rogue-vpn-lab_transit
+    ipam:
+      config:
+        - subnet: 172.29.143.0/24
+    internal: true
+  ui:
+    name: rogue-vpn-lab_ui
+x-common:
+  build: .
+  cap_drop:
+    - ALL
+  read_only: true
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  volumes:
+    - ./state/health:/health

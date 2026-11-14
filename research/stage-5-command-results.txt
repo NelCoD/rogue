@@ -1,0 +1,8 @@
+Stage 4.1 immutable baseline: ./lab.sh full 20261114; exit 0; 120/120 sessions; status ok.
+Final code regression: ./lab.sh test; exit 0; 11/11 unit tests.
+Final code regression: ./lab.sh verify; exit 0; 25/25 and 20/20 integration checks.
+Final code regression: ./lab.sh smoke 20261114; exit 0; 48/48 sessions, status ok.
+Final code regression: ./lab.sh full 20261114; exit 0; 120/120 sessions, status ok.
+Failover: ./lab.sh failover 5; exit 0; 19/19 checks, status ok; stage-5-failover-full.json.
+python3 lab/check_path_destinations.py: valid control CONNECT accepted and external CONNECT rejected on both DPI ports 8000 and 8002; exit 0.
+The previous full failover experiment completed 19/19 checks and reported ok, but its shell wrapper exited 2 because lab.sh was edited during execution; stage-5-first-full.json preserves it. The full command was repeated successfully, above.

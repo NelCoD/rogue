@@ -1,0 +1,14 @@
+{
+    auto_https off
+    admin off
+}
+:8088 {
+    reverse_proxy https://10.240.141.3:1081 {
+        transport http {
+            tls_server_name localhost
+            tls_trust_pool file /ca.crt
+            versions 1.1
+            keepalive off
+        }
+    }
+}

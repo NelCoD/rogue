@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "status": "ok",
+  "time": "2026-11-14T18:29:42.314236+00:00",
+  "project": "rogue-awg-dcb5b605496d3b66",
+  "prefix": "10.250",
+  "backend": "cli",
+  "profile": "baseline",
+  "seed": 20261114,
+  "impairment_parameters": {
+    "loss": 0.0,
+    "delay_ms": 0.0,
+    "hold_probability": 0.0,
+    "hold_ms": 0.0
+  },
+  "awg_image_id": "sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613",
+  "awg_profile": "junk3",
+  "awg_profile_parameters": {
+    "client": {
+      "jc": 3,
+      "jmin": 40,
+      "jmax": 80
+    },
+    "server": {}
+  },
+  "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "source_sha256": {
+    "run.py": "a84f8b167aa055b0abc3fbbd30a34b59bfe92905115c68cc4c71b823a7cc2940",
+    "prepare.py": "3e5b341a940fed873a9734da1c1c2848601740a3a417ad9c0549aa488debeaaf",
+    "roles.py": "3505566d30be6d718b91af1994dc74e6bafe75ecb4cecdb92cf57babca28f874",
+    "keys.py": "f056a29804446b257058637ce695f8c35ca26cccef4831a94a65b682265e631c",
+    "udp_impair.py": "e5c912f40222dc8ed44e12859ffda0f812180563f263e08486916c66560a11bf"
+  },
+  "limitations": [
+    "local Docker IPv4 TCP-over-TUN smoke only; no actual internet or Windows",
+    "fixed experimental AWG profile; resistance not measured",
+    "host routes, host reachability, IPv6 and DNS are not verified",
+    "TUN capability probes are separate no-network containers, not all possible failures",
+    "image provenance and security not verified by this runner",
+    "seed controls random decisions only for an identical datagram arrival order"
+  ],
+  "tun_probes": {
+    "without_device": {
+      "device_open": false,
+      "created": false,
+      "errno": 2
+    },
+    "without_net_admin": {
+      "device_open": true,
+      "created": false,
+      "errno": 1
+    },
+    "with_net_admin": {
+      "device_open": true,
+      "created": true,
+      "errno": null
+    }
+  },
+  "app_exit_code": "0",
+  "app_result": {
+    "role": "app",
+    "verified_response": true,
+    "successful_attempt_ms": 19.34,
+    "startup_to_verified_ms": 277.9,
+    "attempts": 2,
+    "direct_tcp": {
+      "control": "unreachable",
+      "server_tun": "unreachable"
+    },
+    "limitations": [
+      "failure does not establish cause",
+      "no IPv6 or DNS checks",
+      "no proof of host or internet isolation"
+    ]
+  },
+  "observer_saw_bidirectional_udp": true,
+  "observer": {
+    "role": "observer",
+    "status": "stopped",
+    "profile": "baseline",
+    "seed": 20261114,
+    "parameters": {
+      "loss": 0.0,
+      "delay_ms": 0.0,
+      "hold_probability": 0.0,
+      "hold_ms": 0.0
+    },
+    "ignored": 0,
+    "reordered": {
+      "client_to_server": 0,
+      "server_to_client": 0
+    },
+    "directions": {
+      "client_to_server": {
+        "received": 9,
+        "received_bytes": 827,
+        "simulated_drops": 0,
+        "queue_drops": 0,
+        "forwarded": 9,
+        "forwarded_bytes": 827,
+        "send_errors": 0
+      },
+      "server_to_client": {
+        "received": 6,
+        "received_bytes": 652,
+        "simulated_drops": 0,
+        "queue_drops": 0,
+        "forwarded": 6,
+        "forwarded_bytes": 652,
+        "send_errors": 0
+      }
+    },
+    "pending_at_stop": {
+      "client_to_server": 0,
+      "server_to_client": 0
+    },
+    "pending_bytes_at_stop": 0
+  },
+  "client_profile_readback": {
+    "role": "client",
+    "status": "profile_verified",
+    "backend": "cli",
+    "profile": "junk3",
+    "junk": {
+      "jc": 3,
+      "jmin": 40,
+      "jmax": 80
+    }
+  },
+  "server_profile_readback": {
+    "role": "server",
+    "status": "profile_verified",
+    "backend": "cli",
+    "profile": "default",
+    "junk": {
+      "jc": 0,
+      "jmin": 0,
+      "jmax": 0
+    }
+  },
+  "cleanup_ok": true
+}
