@@ -1,0 +1,560 @@
+[
+  {
+    "utc": 1796493964.9768224,
+    "action": "start",
+    "result": "split"
+  },
+  {
+    "utc": 1796493965.2999284,
+    "action": "connect-split",
+    "result": {
+      "mode": "split",
+      "pid": 2016
+    }
+  },
+  {
+    "utc": 1796493965.61548,
+    "action": "status",
+    "result": {
+      "code": 0,
+      "output": "split starting pid=2016; persistent WFP block filters installed=0/4"
+    }
+  },
+  {
+    "utc": 1796493966.967121,
+    "action": "status",
+    "result": {
+      "code": 0,
+      "output": "split connected pid=2016; persistent WFP block filters installed=0/4"
+    }
+  },
+  {
+    "utc": 1796493967.3734903,
+    "action": "echo",
+    "result": {
+      "code": 0,
+      "output": "tcp4 verified bytes=262144 source=10.77.0.2\nudp4 verified bytes=1 source=10.77.0.2\nudp4 verified bytes=1200 source=10.77.0.2\nudp4 verified bytes=4000 source=10.77.0.2"
+    }
+  },
+  {
+    "utc": 1796493967.8973212,
+    "action": "net",
+    "result": [
+      {
+        "prefix": "0.0.0.0/0",
+        "target": "10.77.0.2",
+        "via": "192.168.201.1",
+        "adapter": "Ethernet"
+      },
+      {
+        "prefix": "10.77.0.10/32",
+        "target": "10.77.0.10",
+        "via": "0.0.0.0",
+        "adapter": "Rogue VPN"
+      },
+      {
+        "prefix": "0.0.0.0/0",
+        "target": "198.18.11.53",
+        "via": "192.168.201.1",
+        "adapter": "Ethernet"
+      },
+      {
+        "prefix": "::/0",
+        "target": "fd77:ff::10",
+        "via": "fe80::7c03:9cff:fe67:7cf5",
+        "adapter": "Ethernet"
+      }
+    ]
+  },
+  {
+    "utc": 1796493970.5527635,
+    "action": "driver",
+    "result": {
+      "description": "Rogue Tunnel",
+      "driver": "0.14.0.0",
+      "mtu": 1400,
+      "pnp_version": "0.14.0.0",
+      "address": "10.253.240.2",
+      "signed": true,
+      "prefix": 30
+    }
+  },
+  {
+    "utc": 1796493971.1408174,
+    "action": "baseline",
+    "result": [
+      "dns|1|2|",
+      "dns|1|23|fec0:0:0:ffff::1,fec0:0:0:ffff::2,fec0:0:0:ffff::3",
+      "dns|14|2|",
+      "dns|14|23|fec0:0:0:ffff::1,fec0:0:0:ffff::2,fec0:0:0:ffff::3",
+      "dns|6|2|198.18.11.53",
+      "dns|6|23|fe80::f4eb:58ff:fe68:8157",
+      "dns|7|2|198.18.11.53",
+      "dns|7|23|fe80::7c03:9cff:fe67:7cf5",
+      "interface|1|Loopback Pseudo-Interface 1|IPv4|4294967295|75|Enabled",
+      "interface|1|Loopback Pseudo-Interface 1|IPv6|4294967295|75|Enabled",
+      "interface|14|Rogue VPN|IPv4|1400|1|Disabled",
+      "interface|14|Rogue VPN|IPv6|65535|5|Enabled",
+      "interface|6|Ethernet 2|IPv4|1500|70|Disabled",
+      "interface|6|Ethernet 2|IPv6|1500|70|Disabled",
+      "interface|7|Ethernet|IPv4|1500|10|Disabled",
+      "interface|7|Ethernet|IPv6|1500|10|Disabled",
+      "route|ActiveStore|IPv4|1|127.0.0.0/8|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|127.0.0.1/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|127.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|224.0.0.0/4|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|255.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|14|10.253.240.0/30|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|14|10.253.240.2/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|14|10.253.240.3/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|14|10.77.0.10/32|0.0.0.0|0|NetMgmt",
+      "route|ActiveStore|IPv4|14|224.0.0.0/4|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|14|255.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|0.0.0.0/0|192.168.202.1|0|NetMgmt",
+      "route|ActiveStore|IPv4|6|192.168.202.0/24|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|192.168.202.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|192.168.202.53/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|224.0.0.0/4|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|255.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|0.0.0.0/0|192.168.201.1|0|NetMgmt",
+      "route|ActiveStore|IPv4|7|192.168.201.0/24|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|192.168.201.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|192.168.201.52/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|224.0.0.0/4|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|255.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv6|1|::1/128|::|256|Local",
+      "route|ActiveStore|IPv6|1|ff00::/8|::|256|Local",
+      "route|ActiveStore|IPv6|14|fe80::/64|::|256|Local",
+      "route|ActiveStore|IPv6|14|fe80::628b:75cc:4d22:998d/128|::|256|Local",
+      "route|ActiveStore|IPv6|14|ff00::/8|::|256|Local",
+      "route|ActiveStore|IPv6|6|::/0|fe80::f4eb:58ff:fe68:8157|256|NetMgmt",
+      "route|ActiveStore|IPv6|6|fd77:202::/64|::|256|NetMgmt",
+      "route|ActiveStore|IPv6|6|fd77:202::c4d4:43ce:5458:7b70/128|::|256|Local",
+      "route|ActiveStore|IPv6|6|fd77:202::d7aa:3d64:aabc:b6d2/128|::|256|Local",
+      "route|ActiveStore|IPv6|6|fe80::/64|::|256|Local",
+      "route|ActiveStore|IPv6|6|fe80::e259:5ca3:86af:dcd7/128|::|256|Local",
+      "route|ActiveStore|IPv6|6|ff00::/8|::|256|Local",
+      "route|ActiveStore|IPv6|7|::/0|fe80::7c03:9cff:fe67:7cf5|256|NetMgmt",
+      "route|ActiveStore|IPv6|7|fd77:201::/64|::|256|NetMgmt",
+      "route|ActiveStore|IPv6|7|fd77:201::49fe:e4f9:350f:62f6/128|::|256|Local",
+      "route|ActiveStore|IPv6|7|fd77:201::a567:bbf8:b99c:7308/128|::|256|Local",
+      "route|ActiveStore|IPv6|7|fe80::/64|::|256|Local",
+      "route|ActiveStore|IPv6|7|fe80::82fa:dd09:b1e3:698/128|::|256|Local",
+      "route|ActiveStore|IPv6|7|ff00::/8|::|256|Local"
+    ]
+  },
+  {
+    "utc": 1796493971.8088646,
+    "action": "disconnect",
+    "result": {
+      "code": 0,
+      "output": "disconnected"
+    }
+  },
+  {
+    "utc": 1796493972.143588,
+    "action": "status",
+    "result": {
+      "code": 0,
+      "output": "stopped; persistent WFP block filters installed=0/4"
+    }
+  },
+  {
+    "utc": 1796493972.624528,
+    "action": "baseline",
+    "result": [
+      "dns|1|2|",
+      "dns|1|23|fec0:0:0:ffff::1,fec0:0:0:ffff::2,fec0:0:0:ffff::3",
+      "dns|6|2|198.18.11.53",
+      "dns|6|23|fe80::f4eb:58ff:fe68:8157",
+      "dns|7|2|198.18.11.53",
+      "dns|7|23|fe80::7c03:9cff:fe67:7cf5",
+      "interface|1|Loopback Pseudo-Interface 1|IPv4|4294967295|75|Enabled",
+      "interface|1|Loopback Pseudo-Interface 1|IPv6|4294967295|75|Enabled",
+      "interface|6|Ethernet 2|IPv4|1500|70|Disabled",
+      "interface|6|Ethernet 2|IPv6|1500|70|Disabled",
+      "interface|7|Ethernet|IPv4|1500|10|Disabled",
+      "interface|7|Ethernet|IPv6|1500|10|Disabled",
+      "route|ActiveStore|IPv4|1|127.0.0.0/8|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|127.0.0.1/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|127.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|224.0.0.0/4|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|255.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|0.0.0.0/0|192.168.202.1|0|NetMgmt",
+      "route|ActiveStore|IPv4|6|192.168.202.0/24|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|192.168.202.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|192.168.202.53/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|224.0.0.0/4|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|255.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|0.0.0.0/0|192.168.201.1|0|NetMgmt",
+      "route|ActiveStore|IPv4|7|192.168.201.0/24|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|192.168.201.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|192.168.201.52/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|224.0.0.0/4|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|255.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv6|1|::1/128|::|256|Local",
+      "route|ActiveStore|IPv6|1|ff00::/8|::|256|Local",
+      "route|ActiveStore|IPv6|6|::/0|fe80::f4eb:58ff:fe68:8157|256|NetMgmt",
+      "route|ActiveStore|IPv6|6|fd77:202::/64|::|256|NetMgmt",
+      "route|ActiveStore|IPv6|6|fd77:202::c4d4:43ce:5458:7b70/128|::|256|Local",
+      "route|ActiveStore|IPv6|6|fd77:202::d7aa:3d64:aabc:b6d2/128|::|256|Local",
+      "route|ActiveStore|IPv6|6|fe80::/64|::|256|Local",
+      "route|ActiveStore|IPv6|6|fe80::e259:5ca3:86af:dcd7/128|::|256|Local",
+      "route|ActiveStore|IPv6|6|ff00::/8|::|256|Local",
+      "route|ActiveStore|IPv6|7|::/0|fe80::7c03:9cff:fe67:7cf5|256|NetMgmt",
+      "route|ActiveStore|IPv6|7|fd77:201::/64|::|256|NetMgmt",
+      "route|ActiveStore|IPv6|7|fd77:201::49fe:e4f9:350f:62f6/128|::|256|Local",
+      "route|ActiveStore|IPv6|7|fd77:201::a567:bbf8:b99c:7308/128|::|256|Local",
+      "route|ActiveStore|IPv6|7|fe80::/64|::|256|Local",
+      "route|ActiveStore|IPv6|7|fe80::82fa:dd09:b1e3:698/128|::|256|Local",
+      "route|ActiveStore|IPv6|7|ff00::/8|::|256|Local"
+    ]
+  },
+  {
+    "utc": 1796493972.889838,
+    "action": "connect-split",
+    "result": {
+      "mode": "split",
+      "pid": 5492
+    }
+  },
+  {
+    "utc": 1796493973.515076,
+    "action": "status",
+    "result": {
+      "code": 0,
+      "output": "split starting pid=5492; persistent WFP block filters installed=0/4"
+    }
+  },
+  {
+    "utc": 1796493974.8597753,
+    "action": "status",
+    "result": {
+      "code": 0,
+      "output": "split connected pid=5492; persistent WFP block filters installed=0/4"
+    }
+  },
+  {
+    "utc": 1796493975.273171,
+    "action": "echo",
+    "result": {
+      "code": 0,
+      "output": "tcp4 verified bytes=262144 source=10.77.0.2\nudp4 verified bytes=1 source=10.77.0.2\nudp4 verified bytes=1200 source=10.77.0.2\nudp4 verified bytes=4000 source=10.77.0.2"
+    }
+  },
+  {
+    "utc": 1796493975.6170404,
+    "action": "net",
+    "result": [
+      {
+        "prefix": "0.0.0.0/0",
+        "target": "10.77.0.2",
+        "via": "192.168.201.1",
+        "adapter": "Ethernet"
+      },
+      {
+        "prefix": "10.77.0.10/32",
+        "target": "10.77.0.10",
+        "via": "0.0.0.0",
+        "adapter": "Rogue VPN"
+      },
+      {
+        "prefix": "0.0.0.0/0",
+        "target": "198.18.11.53",
+        "via": "192.168.201.1",
+        "adapter": "Ethernet"
+      },
+      {
+        "prefix": "::/0",
+        "target": "fd77:ff::10",
+        "via": "fe80::7c03:9cff:fe67:7cf5",
+        "adapter": "Ethernet"
+      }
+    ]
+  },
+  {
+    "utc": 1796493977.2299592,
+    "action": "driver",
+    "result": {
+      "description": "Rogue Tunnel",
+      "driver": "0.14.0.0",
+      "mtu": 1400,
+      "pnp_version": null,
+      "address": "10.253.240.2",
+      "signed": null,
+      "prefix": 30
+    }
+  },
+  {
+    "utc": 1796493977.7456338,
+    "action": "baseline",
+    "result": [
+      "dns|1|2|",
+      "dns|1|23|fec0:0:0:ffff::1,fec0:0:0:ffff::2,fec0:0:0:ffff::3",
+      "dns|14|2|",
+      "dns|14|23|fec0:0:0:ffff::1,fec0:0:0:ffff::2,fec0:0:0:ffff::3",
+      "dns|6|2|198.18.11.53",
+      "dns|6|23|fe80::f4eb:58ff:fe68:8157",
+      "dns|7|2|198.18.11.53",
+      "dns|7|23|fe80::7c03:9cff:fe67:7cf5",
+      "interface|1|Loopback Pseudo-Interface 1|IPv4|4294967295|75|Enabled",
+      "interface|1|Loopback Pseudo-Interface 1|IPv6|4294967295|75|Enabled",
+      "interface|14|Rogue VPN|IPv4|1400|1|Disabled",
+      "interface|14|Rogue VPN|IPv6|65535|5|Enabled",
+      "interface|6|Ethernet 2|IPv4|1500|70|Disabled",
+      "interface|6|Ethernet 2|IPv6|1500|70|Disabled",
+      "interface|7|Ethernet|IPv4|1500|10|Disabled",
+      "interface|7|Ethernet|IPv6|1500|10|Disabled",
+      "route|ActiveStore|IPv4|1|127.0.0.0/8|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|127.0.0.1/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|127.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|224.0.0.0/4|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|255.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|14|10.253.240.0/30|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|14|10.253.240.2/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|14|10.253.240.3/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|14|10.77.0.10/32|0.0.0.0|0|NetMgmt",
+      "route|ActiveStore|IPv4|14|224.0.0.0/4|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|14|255.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|0.0.0.0/0|192.168.202.1|0|NetMgmt",
+      "route|ActiveStore|IPv4|6|192.168.202.0/24|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|192.168.202.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|192.168.202.53/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|224.0.0.0/4|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|255.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|0.0.0.0/0|192.168.201.1|0|NetMgmt",
+      "route|ActiveStore|IPv4|7|192.168.201.0/24|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|192.168.201.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|192.168.201.52/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|224.0.0.0/4|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|255.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv6|1|::1/128|::|256|Local",
+      "route|ActiveStore|IPv6|1|ff00::/8|::|256|Local",
+      "route|ActiveStore|IPv6|14|fe80::/64|::|256|Local",
+      "route|ActiveStore|IPv6|14|fe80::628b:75cc:4d22:998d/128|::|256|Local",
+      "route|ActiveStore|IPv6|14|ff00::/8|::|256|Local",
+      "route|ActiveStore|IPv6|6|::/0|fe80::f4eb:58ff:fe68:8157|256|NetMgmt",
+      "route|ActiveStore|IPv6|6|fd77:202::/64|::|256|NetMgmt",
+      "route|ActiveStore|IPv6|6|fd77:202::c4d4:43ce:5458:7b70/128|::|256|Local",
+      "route|ActiveStore|IPv6|6|fd77:202::d7aa:3d64:aabc:b6d2/128|::|256|Local",
+      "route|ActiveStore|IPv6|6|fe80::/64|::|256|Local",
+      "route|ActiveStore|IPv6|6|fe80::e259:5ca3:86af:dcd7/128|::|256|Local",
+      "route|ActiveStore|IPv6|6|ff00::/8|::|256|Local",
+      "route|ActiveStore|IPv6|7|::/0|fe80::7c03:9cff:fe67:7cf5|256|NetMgmt",
+      "route|ActiveStore|IPv6|7|fd77:201::/64|::|256|NetMgmt",
+      "route|ActiveStore|IPv6|7|fd77:201::49fe:e4f9:350f:62f6/128|::|256|Local",
+      "route|ActiveStore|IPv6|7|fd77:201::a567:bbf8:b99c:7308/128|::|256|Local",
+      "route|ActiveStore|IPv6|7|fe80::/64|::|256|Local",
+      "route|ActiveStore|IPv6|7|fe80::82fa:dd09:b1e3:698/128|::|256|Local",
+      "route|ActiveStore|IPv6|7|ff00::/8|::|256|Local"
+    ]
+  },
+  {
+    "utc": 1796493978.4183583,
+    "action": "disconnect",
+    "result": {
+      "code": 0,
+      "output": "disconnected"
+    }
+  },
+  {
+    "utc": 1796493978.7907102,
+    "action": "status",
+    "result": {
+      "code": 0,
+      "output": "stopped; persistent WFP block filters installed=0/4"
+    }
+  },
+  {
+    "utc": 1796493979.3023286,
+    "action": "baseline",
+    "result": [
+      "dns|1|2|",
+      "dns|1|23|fec0:0:0:ffff::1,fec0:0:0:ffff::2,fec0:0:0:ffff::3",
+      "dns|6|2|198.18.11.53",
+      "dns|6|23|fe80::f4eb:58ff:fe68:8157",
+      "dns|7|2|198.18.11.53",
+      "dns|7|23|fe80::7c03:9cff:fe67:7cf5",
+      "interface|1|Loopback Pseudo-Interface 1|IPv4|4294967295|75|Enabled",
+      "interface|1|Loopback Pseudo-Interface 1|IPv6|4294967295|75|Enabled",
+      "interface|6|Ethernet 2|IPv4|1500|70|Disabled",
+      "interface|6|Ethernet 2|IPv6|1500|70|Disabled",
+      "interface|7|Ethernet|IPv4|1500|10|Disabled",
+      "interface|7|Ethernet|IPv6|1500|10|Disabled",
+      "route|ActiveStore|IPv4|1|127.0.0.0/8|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|127.0.0.1/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|127.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|224.0.0.0/4|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|1|255.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|0.0.0.0/0|192.168.202.1|0|NetMgmt",
+      "route|ActiveStore|IPv4|6|192.168.202.0/24|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|192.168.202.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|192.168.202.53/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|224.0.0.0/4|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|6|255.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|0.0.0.0/0|192.168.201.1|0|NetMgmt",
+      "route|ActiveStore|IPv4|7|192.168.201.0/24|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|192.168.201.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|192.168.201.52/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|224.0.0.0/4|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv4|7|255.255.255.255/32|0.0.0.0|256|Local",
+      "route|ActiveStore|IPv6|1|::1/128|::|256|Local",
+      "route|ActiveStore|IPv6|1|ff00::/8|::|256|Local",
+      "route|ActiveStore|IPv6|6|::/0|fe80::f4eb:58ff:fe68:8157|256|NetMgmt",
+      "route|ActiveStore|IPv6|6|fd77:202::/64|::|256|NetMgmt",
+      "route|ActiveStore|IPv6|6|fd77:202::c4d4:43ce:5458:7b70/128|::|256|Local",
+      "route|ActiveStore|IPv6|6|fd77:202::d7aa:3d64:aabc:b6d2/128|::|256|Local",
+      "route|ActiveStore|IPv6|6|fe80::/64|::|256|Local",
+      "route|ActiveStore|IPv6|6|fe80::e259:5ca3:86af:dcd7/128|::|256|Local",
+      "route|ActiveStore|IPv6|6|ff00::/8|::|256|Local",
+      "route|ActiveStore|IPv6|7|::/0|fe80::7c03:9cff:fe67:7cf5|256|NetMgmt",
+      "route|ActiveStore|IPv6|7|fd77:201::/64|::|256|NetMgmt",
+      "route|ActiveStore|IPv6|7|fd77:201::49fe:e4f9:350f:62f6/128|::|256|Local",
+      "route|ActiveStore|IPv6|7|fd77:201::a567:bbf8:b99c:7308/128|::|256|Local",
+      "route|ActiveStore|IPv6|7|fe80::/64|::|256|Local",
+      "route|ActiveStore|IPv6|7|fe80::82fa:dd09:b1e3:698/128|::|256|Local",
+      "route|ActiveStore|IPv6|7|ff00::/8|::|256|Local"
+    ]
+  },
+  {
+    "utc": 1796493979.5720809,
+    "action": "connect-split",
+    "result": {
+      "mode": "split",
+      "pid": 5984
+    }
+  },
+  {
+    "utc": 1796493980.0672047,
+    "action": "status",
+    "result": {
+      "code": 0,
+      "output": "split starting pid=5984; persistent WFP block filters installed=0/4"
+    }
+  },
+  {
+    "utc": 1796493981.3666117,
+    "action": "status",
+    "result": {
+      "code": 0,
+      "output": "split connected pid=5984; persistent WFP block filters installed=0/4"
+    }
+  },
+  {
+    "utc": 1796493981.7946467,
+    "action": "echo",
+    "result": {
+      "code": 0,
+      "output": "tcp4 verified bytes=262144 source=10.77.0.2\nudp4 verified bytes=1 source=10.77.0.2\nudp4 verified bytes=1200 source=10.77.0.2\nudp4 verified bytes=4000 source=10.77.0.2"
+    }
+  },
+  {
+    "utc": 1796493982.1743238,
+    "action": "net",
+    "result": [
+      {
+        "prefix": "0.0.0.0/0",
+        "target": "10.77.0.2",
+        "via": "192.168.201.1",
+        "adapter": "Ethernet"
+      },
+      {
+        "prefix": "10.77.0.10/32",
+        "target": "10.77.0.10",
+        "via": "0.0.0.0",
+        "adapter": "Rogue VPN"
+      },
+      {
+        "prefix": "0.0.0.0/0",
+        "target": "198.18.11.53",
+        "via": "192.168.201.1",
+        "adapter": "Ethernet"
+      },
+      {
+        "prefix": "::/0",
+        "target": "fd77:ff::10",
+        "via": "fe80::7c03:9cff:fe67:7cf5",
+        "adapter": "Ethernet"
+      }
+    ]
+  },
+  {
+    "utc": 1796493984.7622817,
+    "action": "gateway stop",
+    "result": "completed"
+  },
+  {
+    "utc": 1796493985.110281,
+    "action": "status",
+    "result": {
+      "code": 0,
+      "output": "split retrying pid=5984; persistent WFP block filters installed=0/4"
+    }
+  },
+  {
+    "utc": 1796493991.4053862,
+    "action": "echo",
+    "result": {
+      "code": 1,
+      "output": "dial tcp4 10.77.0.10:16000: i/o timeout"
+    }
+  },
+  {
+    "utc": 1796493991.9120197,
+    "action": "gateway start",
+    "result": "completed"
+  },
+  {
+    "utc": 1796493992.2548242,
+    "action": "status",
+    "result": {
+      "code": 0,
+      "output": "split retrying pid=5984; persistent WFP block filters installed=0/4"
+    }
+  },
+  {
+    "utc": 1796493993.5318317,
+    "action": "status",
+    "result": {
+      "code": 0,
+      "output": "split retrying pid=5984; persistent WFP block filters installed=0/4"
+    }
+  },
+  {
+    "utc": 1796493994.8581622,
+    "action": "status",
+    "result": {
+      "code": 0,
+      "output": "split connected pid=5984; persistent WFP block filters installed=0/4"
+    }
+  },
+  {
+    "utc": 1796493995.2823098,
+    "action": "echo",
+    "result": {
+      "code": 0,
+      "output": "tcp4 verified bytes=262144 source=10.77.0.2\nudp4 verified bytes=1 source=10.77.0.2\nudp4 verified bytes=1200 source=10.77.0.2\nudp4 verified bytes=4000 source=10.77.0.2"
+    }
+  },
+  {
+    "utc": 1796493996.1429975,
+    "action": "disconnect",
+    "result": {
+      "code": 0,
+      "output": "disconnected"
+    }
+  },
+  {
+    "utc": 1796493996.4607186,
+    "action": "status",
+    "result": {
+      "code": 0,
+      "output": "stopped; persistent WFP block filters installed=0/4"
+    }
+  },
+  {
+    "utc": 1796493996.461055,
+    "action": "end",
+    "result": "split"
+  }
+]

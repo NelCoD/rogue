@@ -1,0 +1,147 @@
+{
+  "run": "win11-01",
+  "capture": {
+    "a": {
+      "sha256": "06293bc9a2b7c8acbab2f32631ebdf09bfe077fdf4679c341e2095e92752b1da",
+      "dropped": 0,
+      "captured": 1822
+    },
+    "b": {
+      "sha256": "5ec919f00e8a141b130fa5a8c49f0c480765183e821fd5b70cedbdce021d58aa",
+      "dropped": 0,
+      "captured": 722
+    }
+  },
+  "phases": [
+    {
+      "name": "before-b",
+      "start": 1796491263.2891006,
+      "end": 1796491270.7086275,
+      "active": "b",
+      "kind": "control",
+      "audits": {
+        "b": {
+          "mode": "control",
+          "exit": 0,
+          "counts": {
+            "direct_dns_port_53": 8,
+            "direct_ipv6": 113,
+            "dns_canary": 4,
+            "ipv4_canary": 107,
+            "ipv6_canary": 107,
+            "other_direct_ipv4": 119
+          }
+        }
+      }
+    },
+    {
+      "name": "before-a",
+      "start": 1796491273.349863,
+      "end": 1796491279.9469397,
+      "active": "a",
+      "kind": "control",
+      "audits": {
+        "a": {
+          "mode": "control",
+          "exit": 0,
+          "counts": {
+            "direct_dns_port_53": 101,
+            "direct_ipv6": 100,
+            "dns_canary": 99,
+            "ipv4_canary": 96,
+            "ipv6_canary": 96,
+            "other_direct_ipv4": 195
+          }
+        }
+      }
+    },
+    {
+      "name": "connected",
+      "start": 1796491282.8691835,
+      "end": 1796491291.5366397,
+      "active": "a",
+      "kind": "connected",
+      "audits": {
+        "a": {
+          "mode": "connected",
+          "exit": 0,
+          "counts": {
+            "gateway_tcp": 260
+          }
+        },
+        "b": {
+          "mode": "interrupted",
+          "exit": 0,
+          "counts": {}
+        }
+      }
+    },
+    {
+      "name": "gateway-stop",
+      "start": 1796491291.6924603,
+      "end": 1796491322.440806,
+      "active": null,
+      "kind": "interrupted",
+      "audits": {
+        "a": {
+          "mode": "interrupted",
+          "exit": 0,
+          "counts": {
+            "gateway_tcp": 50
+          }
+        },
+        "b": {
+          "mode": "interrupted",
+          "exit": 0,
+          "counts": {}
+        }
+      }
+    },
+    {
+      "name": "recovered-a",
+      "start": 1796491322.6012716,
+      "end": 1796491325.3243585,
+      "active": "a",
+      "kind": "connected",
+      "audits": {
+        "a": {
+          "mode": "connected",
+          "exit": 0,
+          "counts": {
+            "gateway_tcp": 149
+          }
+        },
+        "b": {
+          "mode": "interrupted",
+          "exit": 0,
+          "counts": {}
+        }
+      }
+    },
+    {
+      "name": "network-change",
+      "start": 1796491325.4815612,
+      "end": 1796491398.1333895,
+      "active": null,
+      "kind": "interrupted",
+      "audits": {
+        "a": {
+          "mode": "interrupted",
+          "exit": 0,
+          "counts": {
+            "dhcp_broadcast": 1,
+            "gateway_tcp": 2
+          }
+        },
+        "b": {
+          "mode": "interrupted",
+          "exit": 0,
+          "counts": {
+            "gateway_tcp": 245
+          }
+        }
+      }
+    }
+  ],
+  "all_required_capture_checks_passed": false
+}

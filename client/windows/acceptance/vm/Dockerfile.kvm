@@ -1,0 +1,9 @@
+FROM fedora:43
+RUN dnf -y --setopt=install_weak_deps=False install \
+      qemu-system-x86-core qemu-device-uefi-vars qemu-device-display-virtio-vga qemu-img edk2-ovmf virt-firmware swtpm dnsmasq iproute nftables \
+      tcpdump wireshark-cli xorriso socat python3 procps-ng \
+    && qemu-system-x86_64 -device uefi-vars-x64,help | grep -q jsonfile
+RUN virt-fw-vars --secure-boot --enroll-redhat \
+      --set-dbx /usr/share/edk2/ovmf/DBXUpdate-*.x64.bin --output-json /usr/share/edk2/ovmf/lab-vars.json \
+    && test -s /usr/share/edk2/ovmf/OVMF.qemuvars.fd \
+    && dnf clean all

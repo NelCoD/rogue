@@ -1,0 +1,86 @@
+{
+  "first_build": "f40af357a249c70940d818dd8102afca6b3a18fd",
+  "fixed_build": "1346bc7c349ffb3a63bad6c02697513077f33946",
+  "guest_run": "win11-04",
+  "observations": [
+    {
+      "utc": 1796493577.7251043,
+      "action": "link a down",
+      "result": "completed"
+    },
+    {
+      "utc": 1796493584.2803893,
+      "action": "status",
+      "result": {
+        "code": 0,
+        "output": "full retrying pid=3464; persistent WFP block filters installed=4/4"
+      }
+    },
+    {
+      "utc": 1796493647.3733459,
+      "action": "status",
+      "result": {
+        "code": 0,
+        "output": "stopped; persistent WFP block filters installed=4/4"
+      }
+    },
+    {
+      "utc": 1796493731.8657339,
+      "action": "operator observation",
+      "result": "PID 3464 stopped during A-to-B switch without an intentional kill; collect error and stop failed trial"
+    },
+    {
+      "utc": 1796493732.1177163,
+      "action": "error",
+      "result": [
+        "gateway did not admit device: EOF",
+        "gateway did not admit device: EOF",
+        "gateway did not admit device: EOF",
+        "gateway did not admit device: EOF",
+        "gateway did not admit device: EOF",
+        "rename C:\\Program Files\\RogueVPN\\state\\.pending-1593608586 C:\\Program Files\\RogueVPN\\state\\status: Access is denied."
+      ]
+    },
+    {
+      "utc": 1796493732.772758,
+      "action": "link a up",
+      "result": "completed"
+    },
+    {
+      "utc": 1796493733.1228492,
+      "action": "disconnect",
+      "result": {
+        "code": 0,
+        "output": "disconnected"
+      }
+    },
+    {
+      "utc": 1796493733.450115,
+      "action": "status",
+      "result": {
+        "code": 0,
+        "output": "stopped; persistent WFP block filters installed=0/4"
+      }
+    },
+    {
+      "utc": 1796493733.787531,
+      "action": "shutdown",
+      "result": {
+        "code": 0,
+        "output": ""
+      }
+    }
+  ],
+  "regression": {
+    "test": "TestConcurrentWorkerStatus",
+    "before": "rename .../.pending-1341501151 .../status: Access is denied.",
+    "before_exit": 1,
+    "after": "go test -race -count=10 -run ^TestConcurrentWorkerStatus$ .",
+    "after_exit": 0,
+    "after_package": "ok rogue.local/windows-client 6.060s",
+    "full_tests": "go test -race -count=1 ./...",
+    "full_tests_exit": 0,
+    "vet": "go vet ./...",
+    "vet_exit": 0
+  }
+}

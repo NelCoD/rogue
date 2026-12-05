@@ -1,0 +1,85 @@
+name: rogue-winvm-lab
+services:
+  vm: &vm
+    image: ${ROGUE_WINVM_IMAGE:-rogue-winvm-kvm:local}
+    pull_policy: never
+    entrypoint: ["/bin/sh", "/lab/router.sh"]
+    init: true
+    devices: ["/dev/kvm", "/dev/net/tun"]
+    cap_add: [NET_ADMIN]
+    security_opt: ["no-new-privileges:true"]
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv6.conf.all.disable_ipv6: "0"
+      net.ipv6.conf.all.forwarding: "1"
+    networks:
+      fabric: {ipv4_address: 10.77.0.3}
+    volumes:
+      - .:/lab:ro
+      - ../../../../state/windows-vm:/media/lab
+      - disk:/disk
+  standby:
+    <<: *vm
+    profiles: [standby]
+    devices: [/dev/net/tun]
+    mem_limit: 5500m
+    cpus: 2
+    environment: {ROGUE_STANDBY_COPY: "1"}
+    networks:
+      fabric: {ipv4_address: 10.77.0.4}
+    volumes:
+      - .:/lab:ro
+      - ../../../../state/windows-vm:/media/lab
+      - disk:/disk:ro
+      - standby:/standby
+  issuer:
+    image: rogue-windows-vm:local
+    pull_policy: never
+    entrypoint: ["/bin/sh", "/lab/issuer.sh"]
+    network_mode: none
+    volumes:
+      - .:/lab:ro
+      - ../../../../server/provision.py:/provision.py:ro
+      - issuer:/issuer
+      - runtime:/runtime
+      - peer:/peer
+    healthcheck:
+      test: ["CMD", "test", "-s", "/peer/profile.json"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+  gateway:
+    image: rogue-win-acceptance:c64665a
+    pull_policy: never
+    depends_on:
+      issuer: {condition: service_healthy}
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    devices: ["/dev/net/tun"]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    sysctls: {net.ipv4.ip_forward: "1"}
+    environment:
+      ROGUE_ALLOWED_NETWORK: "10.77.0.10/32"
+      ROGUE_BLOCKED_NETWORKS: "10.77.0.2/32"
+    volumes: [runtime:/etc/rogue:ro]
+    networks:
+      fabric: {ipv4_address: 10.77.0.2}
+  resource:
+    image: rogue-windows-vm:local
+    pull_policy: never
+    entrypoint: ["/bin/sh", "-ec", "dnsmasq --no-resolv --no-hosts --bind-interfaces --interface=eth0 --address=/check.rogue.test/10.77.0.10 --log-queries --log-facility=/proc/1/fd/1; exec python3 /fixture.py serve"]
+    volumes:
+      - ../../../../lab/vps_server/fixture.py:/fixture.py:ro
+    networks:
+      fabric: {ipv4_address: 10.77.0.10}
+networks:
+  fabric:
+    internal: true
+    ipam: {config: [{subnet: 10.77.0.0/24}]}
+volumes:
+  disk: {}
+  standby: {}
+  issuer: {}
+  runtime: {}
+  peer: {}
