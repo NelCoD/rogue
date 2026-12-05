@@ -13,6 +13,8 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 WINTUN_SHA = '07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51'
+INSTALLER_FILES = ('README.md', 'profile.example.json', 'setup.ps1',
+                   'gui/RogueWindow.cs', 'gui/app.manifest')
 
 
 def build(archive, output):
@@ -28,9 +30,10 @@ def build(archive, output):
         licenses.mkdir()
         dst = stage/'acceptance'
         dst.mkdir()
-        for name in ('README.md','profile.example.json','setup.ps1'):
+        (stage/'gui').mkdir()
+        for name in INSTALLER_FILES:
             shutil.copyfile(HERE/name, stage/name)
-        for name in ('WINDOWS.md','snapshot.ps1','canaries.ps1','audit.py'):
+        for name in ('WINDOWS.md','snapshot.ps1','canaries.ps1','audit.py','live-baseline.ps1'):
             shutil.copyfile(HERE/'acceptance'/name, dst/name)
         with zipfile.ZipFile(archive) as driver:
             (stage/'wintun.dll').write_bytes(driver.read('wintun/bin/amd64/wintun.dll'))
@@ -56,7 +59,7 @@ def build(archive, output):
         shutil.copyfile(zigroot/'lib/libc/mingw/COPYING', licenses/'MinGW.txt')
         # Temporary build outputs, the repository PKI, imported profiles and
         # environment files cannot enter this allowlist.
-        names = ['rogue.exe','echo-check.exe','wintun.dll','rogue-guard.dll','README.md','profile.example.json','setup.ps1']
+        names = ['rogue.exe','echo-check.exe','wintun.dll','rogue-guard.dll',*INSTALLER_FILES]
         names += [p.relative_to(stage).as_posix() for d in (licenses,dst) for p in sorted(d.iterdir())]
         output.parent.mkdir(parents=True,exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as pending:

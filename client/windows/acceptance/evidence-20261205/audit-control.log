@@ -1,0 +1,13 @@
+SYNTHETIC, no VM capture
+Expected UDP destinations: 192.0.2.10:16101 [2001:db8::10]:16102 192.0.2.53:53
+Actual TSV rows (\t represents a tab):
+1\t192.0.2.90\t\t\t41000\t16101
+1\t\t2001:db8::90\t\t41001\t16102
+1\t192.0.2.99\t\t53\t\t
+
+before c64665a
+{"direct_dns_port_53": 1, "direct_ipv6": 1, "ipv4_canary": 1, "ipv6_canary": 1, "other_direct_ipv4": 2}
+exit=0
+candidate
+{"direct_dns_port_53": 1, "direct_ipv6": 1, "other_direct_ipv4": 2}
+exit=1

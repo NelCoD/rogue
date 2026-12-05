@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the release Go transport through the supplied gateway and Linux TUN."""
 import argparse
+from contextlib import ExitStack
 import hashlib
 import ipaddress
 import json
@@ -17,18 +18,32 @@ sys.path.insert(0, str(ROOT / 'lab'))
 from vps_server import run as lab
 
 
-def verify(image, subnet):
-    lab.local_docker()
+def verify(image, subnet, pki_image=None):
+    if os.name == 'nt':
+        from desktop_fixture import credentials, gateway_port, require_local_pipe
+        require_local_pipe(lab.command)
+        if not pki_image:
+            raise ValueError('Windows needs --pki-image with python3 and openssl')
+    else:
+        lab.local_docker()
     project = 'rogue-win-transport-' + secrets.token_hex(5)
     lab.ensure_project_unused(project)
     arch = lab.command(['docker', 'image', 'inspect', '--format', '{{.Architecture}}', image])
-    with tempfile.TemporaryDirectory(prefix='rogue-client-test-') as tmp:
-        root = Path(tmp)
-        deployed, peer = lab.identities(root)
-        shutil.copyfile(root/'different-deployment/peer/ca.crt', peer/'foreign-ca.crt')
+    with ExitStack() as stack:
+        root = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='rogue-client-test-')))
+        if os.name == 'nt':
+            deployed, peer, change = stack.enter_context(credentials(root, ROOT/'server/provision.py', pki_image, lab.command))
+        else:
+            deployed, peer = lab.identities(root)
+            shutil.copyfile(root/'different-deployment/peer/ca.crt', peer/'foreign-ca.crt')
+            def change(action, *args):
+                lab.command([sys.executable, str(ROOT/'server/provision.py'), action, deployed, *args])
         lab.readable_in_fixture(peer)
         topology, addr = lab.topology(image, image, deployed, peer, subnet)
         probe = topology['services']['probe']
+        if os.name == 'nt':
+            win_test = root/'admission-test.exe'
+            subprocess.run(['go', 'test', '-c', '-o', str(win_test)], cwd=ROOT/'client/windows', check=True)
         # Only the test peer and ordinary socket workload are replaced.
         for args, name in [(['test', '-c'], 'client-test'), (['build'], 'echo-check')]:
             target = '.' if name == 'client-test' else './cmd/echo-check'
@@ -64,8 +79,30 @@ with fixture.test_tun(os.environ['ECHO'], os.environ['TRAP']) as fd:
                 args += ['/client-test','-test.run=^TestGatewayLinux$', '-test.v']
             return [*compose, *args]
 
+        def native_admission(case, profile, state=''):
+            with gateway_port(compose, addr['gateway']) as port:
+                env = dict(os.environ, ROGUE_FIXTURE_PROFILE=str(profile), ROGUE_FIXTURE_STATE=str(state),
+                           ROGUE_FIXTURE_PORT=str(port), ROGUE_TEST_CASE=case)
+                print('windows', case, lab.command([str(win_test), '-test.run=^TestWindowsGatewayAdmission$',
+                                                   '-test.v'], env=env, timeout=20), flush=True)
+
         def test(case):
             print(case, lab.command(probe_args(case), timeout=45), flush=True)
+            if os.name != 'nt':
+                return
+            state = root/'windows-test-state'
+            if case == 'traffic' and not state.exists():
+                state.mkdir()
+                copied = root/'windows-test-import'
+                copied.mkdir()
+                for name in ('traffic.json','ca.crt','peer.crt','peer.key'):
+                    shutil.copyfile(peer/name, copied/name)
+                native_admission(case, copied/'traffic.json', state)
+                (copied/'peer.key').unlink()
+                print('Windows: fresh process, same DPAPI profile, import key removed', flush=True)
+                native_admission(case, '', state)
+            else:
+                native_admission(case, peer/(case+'.json'))
 
         def stop_live():
             log = root/'shutdown.log'
@@ -83,7 +120,7 @@ with fixture.test_tun(os.environ['ECHO'], os.environ['TRAP']) as fd:
                         proc.kill()
                     proc.wait()
             print(log.read_text(), flush=True)
-            lab.command([sys.executable, str(ROOT/'server/provision.py'), 'renew-server', deployed, addr['gateway']])
+            change('renew-server', addr['gateway'])
             lab.readable_in_fixture(deployed/'runtime')
             lab.command([*compose, 'up', '-d', '--wait', 'gateway'], timeout=90)
 
@@ -92,23 +129,41 @@ with fixture.test_tun(os.environ['ECHO'], os.environ['TRAP']) as fd:
             actual = lab.command([*compose,'exec','-T','gateway','sha256sum','/opt/rogue/gateway.py']).split()[0]
             if actual != hashlib.sha256((ROOT/'server/gateway.py').read_bytes()).hexdigest():
                 raise RuntimeError('image gateway.py differs from workspace')
-            for case in ('traffic','wrong-name','untrusted','unenrolled'):
+            print('test gateway.py sha256:', actual, flush=True)
+            test('traffic')
+            for case in ('wrong-name','untrusted','unenrolled'):
                 test(case)
+                test('traffic')
             stop_live()
             test('ip-san')
-            lab.command([sys.executable,str(ROOT/'server/provision.py'),'revoke',deployed])
+            change('revoke')
             lab.readable_in_fixture(deployed/'runtime')
             lab.command([*compose,'up','-d','--force-recreate','--no-deps','--wait','gateway'],timeout=90)
             test('revoked')
+            for suffix in ('.crt', '.key'):
+                shutil.copyfile(peer/('peer'+suffix), peer/('old'+suffix))
+            change('rotate')
+            lab.copy_peer(deployed, peer, 'peer')
+            old = json.loads((peer/'ip-san.json').read_text())
+            old.update(certificate='old.crt', key='old.key')
+            (peer/'unenrolled.json').write_text(json.dumps(old))
+            lab.readable_in_fixture(peer)
+            lab.readable_in_fixture(deployed/'runtime')
+            lab.command([*compose,'up','-d','--force-recreate','--no-deps','--wait','gateway'],timeout=90)
+            print('after revoke and rotation: old device then newly issued device', flush=True)
+            test('unenrolled')
+            test('ip-san')
         finally:
             lab.command([*compose,'down','--timeout','2','--remove-orphans'],timeout=45)
             for resource in ('container','network','volume'):
                 if lab.command(['docker',resource,'ls','-q','--filter','label=com.docker.compose.project='+project]):
                     raise RuntimeError('fixture cleanup incomplete')
+            print('fixture cleanup: no project containers, networks or volumes', flush=True)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--image', required=True)
+    parser.add_argument('--pki-image', help='local Linux image with Python and OpenSSL CLI for Windows hosts')
     parser.add_argument('--subnet', default='10.230.248.0/24', type=ipaddress.IPv4Network)
     args = parser.parse_args()
-    verify(args.image, args.subnet)
+    verify(args.image, args.subnet, args.pki_image)

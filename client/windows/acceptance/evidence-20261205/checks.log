@@ -1,0 +1,81 @@
+2026-12-05T15:11:23.588945+00:00
+Compiler
+go version go1.27.4 windows/amd64
+exit=0
+
+Pinned module integrity
+all modules verified
+exit=0
+
+BEFORE c64665a, disposable loopback TLS, cancel after handshake
+=== RUN   TestLoopbackAdmission
+=== RUN   TestLoopbackAdmission/cancel-before-greeting
+    admission_test.go:118: client still waiting for admission
+--- FAIL: TestLoopbackAdmission (2.00s)
+    --- FAIL: TestLoopbackAdmission/cancel-before-greeting (2.00s)
+FAIL
+FAIL	command-line-arguments	2.507s
+FAIL
+exit=1
+
+AFTER Windows unit and local integration tests
+=== RUN   TestLoopbackAdmission
+=== RUN   TestLoopbackAdmission/wrong-name
+=== RUN   TestLoopbackAdmission/foreign-ca
+=== RUN   TestLoopbackAdmission/cancel-before-greeting
+=== RUN   TestLoopbackAdmission/good
+--- PASS: TestLoopbackAdmission (0.02s)
+    --- PASS: TestLoopbackAdmission/wrong-name (0.01s)
+    --- PASS: TestLoopbackAdmission/foreign-ca (0.00s)
+    --- PASS: TestLoopbackAdmission/cancel-before-greeting (0.00s)
+    --- PASS: TestLoopbackAdmission/good (0.00s)
+=== RUN   TestReopenDPAPIProfileWithoutPEM
+--- PASS: TestReopenDPAPIProfileWithoutPEM (0.03s)
+=== RUN   TestWindowsGatewayAdmission
+    profile_windows_test.go:58: requires disposable gateway
+--- SKIP: TestWindowsGatewayAdmission (0.00s)
+=== RUN   TestWireStream
+--- PASS: TestWireStream (0.00s)
+=== RUN   TestGatewayPacketPolicy
+--- PASS: TestGatewayPacketPolicy (0.00s)
+=== RUN   TestImmediateOrderedBatches
+--- PASS: TestImmediateOrderedBatches (0.00s)
+=== RUN   TestFullRoutesKeepOnlyEndpoint
+--- PASS: TestFullRoutesKeepOnlyEndpoint (0.00s)
+=== RUN   TestProfileDefaultsAndConflicts
+--- PASS: TestProfileDefaultsAndConflicts (0.00s)
+PASS
+ok  	rogue.local/windows-client	1.566s
+?   	rogue.local/windows-client/cmd/echo-check	[no test files]
+exit=0
+
+AFTER Windows static checks
+
+exit=0
+
+Observer classifier, synthetic inputs
+test_control_requires_all_three_destinations (__main__.AuditTest.test_control_requires_all_three_destinations) ... ok
+test_protected_intervals (__main__.AuditTest.test_protected_intervals) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.926s
+
+OK
+exit=0
+
+Released and rebuilt Windows echo checks and canaries on loopback only
+tcp4 verified bytes=262144 source=127.0.0.1
+udp4 verified bytes=1 source=127.0.0.1
+udp4 verified bytes=1200 source=127.0.0.1
+udp4 verified bytes=4000 source=127.0.0.1
+wrong expected source rejected
+tcp4 verified bytes=262144 source=127.0.0.1
+udp4 verified bytes=1 source=127.0.0.1
+udp4 verified bytes=1200 source=127.0.0.1
+udp4 verified bytes=4000 source=127.0.0.1
+wrong expected source rejected
+Attempted 9 datagrams per target. Verify delivery on the external observer.
+loopback UDP 16101: payload verified
+loopback UDP 16102: payload verified
+loopback UDP 53: payload verified
+exit=0

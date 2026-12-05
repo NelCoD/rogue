@@ -44,11 +44,17 @@ func dialGateway(ctx context.Context, address string, config *tls.Config) (*tls.
 	}
 	c := tls.Client(raw, config)
 	raw.SetDeadline(time.Now().Add(10 * time.Second))
+	// HandshakeContext stops watching ctx after TLS completes. Keep the
+	// admission read interruptible during a disconnect or route change.
+	stopCancel := context.AfterFunc(ctx, func() { raw.Close() })
 	if err = c.HandshakeContext(ctx); err == nil {
 		err = readGreeting(c)
 		if err != nil {
 			err = fmt.Errorf("%w: %w", errNotAdmitted, err)
 		}
+	}
+	if !stopCancel() {
+		return nil, ctx.Err()
 	}
 	if err != nil {
 		raw.Close()

@@ -1,10 +1,40 @@
 #Requires -RunAsAdministrator
 [CmdletBinding()]
-param([ValidateSet("Install", "Remove")][string]$Action = "Install")
+param([ValidateSet("Install", "InstallGui", "Remove")][string]$Action = "Install")
 $ErrorActionPreference = "Stop"
 if (-not [Environment]::Is64BitProcess) { throw "Use 64-bit PowerShell." }
 $dest = Join-Path ([Environment]::GetFolderPath("ProgramFiles")) "RogueVPN"
 $files = @("rogue.exe", "rogue-guard.dll", "wintun.dll", "echo-check.exe", "licenses")
+$guiExe = Join-Path $dest "RogueVPN.exe"
+$shortcut = Join-Path ([Environment]::GetFolderPath("CommonPrograms")) "Rogue VPN.lnk"
+
+function Install-Gui {
+    if (-not (Test-Path -LiteralPath (Join-Path $dest "rogue.exe") -PathType Leaf)) {
+        throw "Install the Rogue VPN CLI first."
+    }
+    $compiler = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) "csc.exe"
+    $source = Join-Path $PSScriptRoot "gui\RogueWindow.cs"
+    $manifest = Join-Path $PSScriptRoot "gui\app.manifest"
+    $pending = Join-Path $dest ("RogueVPN-" + [Guid]::NewGuid().ToString("N") + ".exe")
+    try {
+        & $compiler /noconfig /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/win32manifest:$manifest" "/out:$pending" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll $source
+        if ($LASTEXITCODE -ne 0) { throw "Could not build RogueVPN.exe." }
+        if (Test-Path -LiteralPath $guiExe) {
+            # The previous executable stays intact if the user still has it open.
+            [IO.File]::Replace($pending, $guiExe, [NullString]::Value)
+        } else {
+            [IO.File]::Move($pending, $guiExe)
+        }
+    } finally {
+        if (Test-Path -LiteralPath $pending) { Remove-Item -LiteralPath $pending }
+    }
+    $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
+    $link.TargetPath = $guiExe
+    $link.WorkingDirectory = $dest
+    $link.Save()
+    Write-Output "Installed GUI: $guiExe"
+}
+
 if ($Action -eq "Install") {
     if (Test-Path -LiteralPath $dest) { throw "Installation directory already exists: $dest" }
     $driver = Join-Path $PSScriptRoot "wintun.dll"
@@ -16,19 +46,26 @@ if ($Action -eq "Install") {
         foreach ($file in $files) {
             Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $dest -Recurse
         }
+        Install-Gui
     } catch {
         Remove-Item -LiteralPath $dest -Recurse -Force
         throw
     }
     Write-Output "Installed in $dest"
+} elseif ($Action -eq "InstallGui") {
+    Install-Gui
 } else {
+    if (Get-Process -Name RogueVPN -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $guiExe }) {
+        throw "Close the Rogue VPN window before removing it."
+    }
     $exe = Join-Path $dest "rogue.exe"
     & $exe disconnect
     if ($LASTEXITCODE -ne 0) { throw "Disconnect failed. Keep the installation for recovery." }
-    foreach ($file in ($files + "state")) {
+    foreach ($file in ($files + "state" + "RogueVPN.exe")) {
         $path = Join-Path $dest $file
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
     }
+    if (Test-Path -LiteralPath $shortcut) { Remove-Item -LiteralPath $shortcut }
     # Preserve unrelated files an administrator may have put here.
     if (-not (Get-ChildItem -LiteralPath $dest -Force)) { Remove-Item -LiteralPath $dest }
     Write-Output "Removed Rogue VPN and its stored profile."

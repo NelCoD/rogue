@@ -1,0 +1,107 @@
+test gateway.py sha256: 6b6a13daf665d0ef4c7ec4d4497802914f055e5ca7c1a659482225613001bc9d
+traffic === RUN   TestGatewayLinux
+tcp4 verified bytes=262144 source=10.230.248.2
+udp4 verified bytes=1 source=10.230.248.2
+udp4 verified bytes=1200 source=10.230.248.2
+udp4 verified bytes=4000 source=10.230.248.2
+--- PASS: TestGatewayLinux (0.20s)
+PASS
+windows traffic === RUN   TestWindowsGatewayAdmission
+--- PASS: TestWindowsGatewayAdmission (1.48s)
+PASS
+Windows: fresh process, same DPAPI profile, import key removed
+windows traffic === RUN   TestWindowsGatewayAdmission
+--- PASS: TestWindowsGatewayAdmission (0.52s)
+PASS
+wrong-name === RUN   TestGatewayLinux
+--- PASS: TestGatewayLinux (0.01s)
+PASS
+windows wrong-name === RUN   TestWindowsGatewayAdmission
+--- PASS: TestWindowsGatewayAdmission (1.06s)
+PASS
+traffic === RUN   TestGatewayLinux
+tcp4 verified bytes=262144 source=10.230.248.2
+udp4 verified bytes=1 source=10.230.248.2
+udp4 verified bytes=1200 source=10.230.248.2
+udp4 verified bytes=4000 source=10.230.248.2
+--- PASS: TestGatewayLinux (0.16s)
+PASS
+windows traffic === RUN   TestWindowsGatewayAdmission
+--- PASS: TestWindowsGatewayAdmission (0.99s)
+PASS
+untrusted === RUN   TestGatewayLinux
+--- PASS: TestGatewayLinux (0.01s)
+PASS
+windows untrusted === RUN   TestWindowsGatewayAdmission
+--- PASS: TestWindowsGatewayAdmission (0.87s)
+PASS
+traffic === RUN   TestGatewayLinux
+tcp4 verified bytes=262144 source=10.230.248.2
+udp4 verified bytes=1 source=10.230.248.2
+udp4 verified bytes=1200 source=10.230.248.2
+udp4 verified bytes=4000 source=10.230.248.2
+--- PASS: TestGatewayLinux (0.15s)
+PASS
+windows traffic === RUN   TestWindowsGatewayAdmission
+--- PASS: TestWindowsGatewayAdmission (0.93s)
+PASS
+unenrolled === RUN   TestGatewayLinux
+--- PASS: TestGatewayLinux (0.02s)
+PASS
+windows unenrolled === RUN   TestWindowsGatewayAdmission
+--- PASS: TestWindowsGatewayAdmission (2.27s)
+PASS
+traffic === RUN   TestGatewayLinux
+tcp4 verified bytes=262144 source=10.230.248.2
+udp4 verified bytes=1 source=10.230.248.2
+udp4 verified bytes=1200 source=10.230.248.2
+udp4 verified bytes=4000 source=10.230.248.2
+--- PASS: TestGatewayLinux (0.16s)
+PASS
+windows traffic === RUN   TestWindowsGatewayAdmission
+--- PASS: TestWindowsGatewayAdmission (0.81s)
+PASS
+=== RUN   TestGatewayLinux
+tcp4 verified bytes=262144 source=10.230.248.2
+udp4 verified bytes=1 source=10.230.248.2
+udp4 verified bytes=1200 source=10.230.248.2
+udp4 verified bytes=4000 source=10.230.248.2
+ready for gateway stop
+transport observed gateway stop
+--- PASS: TestGatewayLinux (1.36s)
+PASS
+
+ip-san === RUN   TestGatewayLinux
+tcp4 verified bytes=262144 source=10.230.248.2
+udp4 verified bytes=1 source=10.230.248.2
+udp4 verified bytes=1200 source=10.230.248.2
+udp4 verified bytes=4000 source=10.230.248.2
+--- PASS: TestGatewayLinux (0.16s)
+PASS
+windows ip-san === RUN   TestWindowsGatewayAdmission
+--- PASS: TestWindowsGatewayAdmission (0.70s)
+PASS
+revoked === RUN   TestGatewayLinux
+--- PASS: TestGatewayLinux (0.01s)
+PASS
+windows revoked === RUN   TestWindowsGatewayAdmission
+--- PASS: TestWindowsGatewayAdmission (0.60s)
+PASS
+after revoke and rotation: old device then newly issued device
+unenrolled === RUN   TestGatewayLinux
+--- PASS: TestGatewayLinux (0.01s)
+PASS
+windows unenrolled === RUN   TestWindowsGatewayAdmission
+--- PASS: TestWindowsGatewayAdmission (0.73s)
+PASS
+ip-san === RUN   TestGatewayLinux
+tcp4 verified bytes=262144 source=10.230.248.2
+udp4 verified bytes=1 source=10.230.248.2
+udp4 verified bytes=1200 source=10.230.248.2
+udp4 verified bytes=4000 source=10.230.248.2
+--- PASS: TestGatewayLinux (0.17s)
+PASS
+windows ip-san === RUN   TestWindowsGatewayAdmission
+--- PASS: TestWindowsGatewayAdmission (0.77s)
+PASS
+fixture cleanup: no project containers, networks or volumes
