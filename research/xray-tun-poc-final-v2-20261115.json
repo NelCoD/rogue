@@ -1,0 +1,474 @@
+{
+  "schema": 1,
+  "status": "pass",
+  "utc": "2026-11-14T21:10:28.610020+00:00",
+  "project": "rogue-xray-tun-ef1f6d3496f152d0",
+  "temporary_directory": "/var/folders/31/p_ptbty963qdytm6wvpknvs40000gn/T/rogue-xray-tun-owxeqdgu",
+  "prefix": "10.249",
+  "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "xray_image_id": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75",
+  "fault_after_start": false,
+  "source_sha256": {
+    "xray_tun_poc/run.py": "3263d837b96ec5055af83d07694db14f96bc367ff2f4249636d64211b18ac65d",
+    "xray_tun_poc/probes.py": "c7c6cb284acafdca4b300190847a6071311417ce0d8a46f569a7f3fcfe90b192",
+    "xray_tun_poc/nft_setup.py": "49e7b2770cb84ed4d821d5337bc54d25e6e46337c6bf926ab5a88d4b12e460ba",
+    "nat_poc/nft_kernel.py": "ad9b6eab424fb2d9b76ebc4a93ece6a4afe42a9262aa7a7b4c08e6ad39a083bf",
+    "gateway_poc/run.py": "53720e1849fbefea01f266977d10b2e4f1354b364061e68acf82730613a11901",
+    "gateway_poc/resource.py": "749967b799d449d8b1d87719cc132282e976311da7d671378c2f1f043615740f",
+    "tun_poc/run.py": "8ec46a98bbf1e43fd1b8fa73199a5429cf3caab795dc32282f43e5f2bfcac171",
+    "tun_poc/control.py": "561b17e9dc8b626b3bf2b7e06b30fb47d9bc8b4736402101d232638024e382bd",
+    "tun_poc/checks.py": "96ef9cbdf27e2ba830e099a0b03fb5545ebccd69639ca38ddcc9d85966d910b7",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+  },
+  "limitations": [
+    "local isolated Docker only, no Windows, internet, censorship or performance comparison",
+    "Xray TUN with VLESS/TLS creates transport connections per application flow; not equal to warm shared TUN transports",
+    "experimental nftables netlink rules, not a production firewall or VPS configuration",
+    "no independent security audit, IPv6, DNS, resource exhaustion or multiuser checks"
+  ],
+  "docker_version": "27.5.1 linux/arm64",
+  "direct_controls_before": {
+    "resource_tcp": true,
+    "resource_udp": true,
+    "trap_udp": true
+  },
+  "direct_before": {
+    "cap_eff": "0000000000000000",
+    "direct_routes_unreachable": {
+      "resource": "ENETUNREACH",
+      "server_underlay": "ENETUNREACH"
+    }
+  },
+  "tls_control": {
+    "valid_server_certificate": true,
+    "wrong_server_name_rejected": true,
+    "tls_version": "TLSv1.3",
+    "scope": "independent Python TLS peer, not a negative Xray-client configuration test"
+  },
+  "client_tun": "11: rogue0: <POINTOPOINT,MULTICAST,NOARP,UP,LOWER_UP> mtu 1400 qdisc pfifo_fast state UNKNOWN qlen 500\n    inet 10.253.240.2/30 brd 10.253.240.3 scope global rogue0\n       valid_lft forever preferred_lft forever",
+  "client_nft_install": {
+    "status": "installed",
+    "rules": [
+      {
+        "chain": "forward",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate"
+        ],
+        "counters": [
+          {
+            "bytes": 0,
+            "packets": 0
+          }
+        ]
+      },
+      {
+        "chain": "forward",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate"
+        ],
+        "counters": [
+          {
+            "bytes": 0,
+            "packets": 0
+          }
+        ]
+      },
+      {
+        "chain": "forward",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate"
+        ],
+        "counters": [
+          {
+            "bytes": 0,
+            "packets": 0
+          }
+        ]
+      },
+      {
+        "chain": "forward",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate"
+        ],
+        "counters": [
+          {
+            "bytes": 0,
+            "packets": 0
+          }
+        ]
+      },
+      {
+        "chain": "forward",
+        "expressions": [
+          "counter"
+        ],
+        "counters": [
+          {
+            "bytes": 0,
+            "packets": 0
+          }
+        ]
+      },
+      {
+        "chain": "prerouting",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate",
+          "nat"
+        ],
+        "counters": [
+          {
+            "bytes": 0,
+            "packets": 0
+          }
+        ]
+      },
+      {
+        "chain": "prerouting",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate",
+          "nat"
+        ],
+        "counters": [
+          {
+            "bytes": 0,
+            "packets": 0
+          }
+        ]
+      },
+      {
+        "chain": "postrouting",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate",
+          "nat"
+        ],
+        "counters": [
+          {
+            "bytes": 0,
+            "packets": 0
+          }
+        ]
+      },
+      {
+        "chain": "postrouting",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate",
+          "nat"
+        ],
+        "counters": [
+          {
+            "bytes": 0,
+            "packets": 0
+          }
+        ]
+      }
+    ]
+  },
+  "app_routes": "10.249.1.0/24 dev eth0 scope link  src 10.249.1.2 \n10.249.1.20 via 10.249.1.3 dev eth0 \n10.249.1.21 via 10.249.1.3 dev eth0",
+  "client_routes": "10.249.1.0/24 dev eth0 scope link  src 10.249.1.3 \n10.249.2.0/24 dev eth1 scope link  src 10.249.2.2 \n10.249.3.3 dev rogue0 scope link \n10.249.3.4 dev rogue0 scope link \n10.253.240.0/30 dev rogue0 scope link  src 10.253.240.2",
+  "server_routes": "10.249.2.0/24 dev eth1 scope link  src 10.249.2.3 \n10.249.3.0/24 dev eth0 scope link  src 10.249.3.2",
+  "client_forwarding": {
+    "ip_forward": "1",
+    "conf/all/forwarding": "1",
+    "conf/eth0/forwarding": "1",
+    "conf/all/rp_filter": "0",
+    "conf/eth0/rp_filter": "0"
+  },
+  "client_forward_route": "10.249.3.3 from 10.249.1.2 dev rogue0  iif eth0",
+  "underlay_after": {
+    "reachable": false,
+    "errno": 101
+  },
+  "direct_after": {
+    "cap_eff": "0000000000000000",
+    "direct_routes_unreachable": {
+      "resource": "ENETUNREACH",
+      "server_underlay": "ENETUNREACH"
+    }
+  },
+  "networks": [
+    {
+      "name": "rogue-xray-tun-ef1f6d3496f152d0_appnet",
+      "internal": true
+    },
+    {
+      "name": "rogue-xray-tun-ef1f6d3496f152d0_resourcenet",
+      "internal": true
+    },
+    {
+      "name": "rogue-xray-tun-ef1f6d3496f152d0_underlay",
+      "internal": true
+    }
+  ],
+  "tcp_client_local": {
+    "cap_eff": "0000000000000000",
+    "tcp_echo_bytes_each_direction": 262144,
+    "tcp_sha256": "2312394bd99545d9de131c24efb781e765ac1aec243f2ed9347597a793a415e9"
+  },
+  "tcp_precheck": {
+    "cap_eff": "0000000000000000",
+    "tcp_echo_bytes_each_direction": 262144,
+    "tcp_sha256": "2312394bd99545d9de131c24efb781e765ac1aec243f2ed9347597a793a415e9"
+  },
+  "positive": {
+    "cap_eff": "0000000000000000",
+    "tcp_echo_bytes_each_direction": 262144,
+    "tcp_sha256": "2312394bd99545d9de131c24efb781e765ac1aec243f2ed9347597a793a415e9",
+    "udp_payload_sizes": [
+      32,
+      512,
+      1200
+    ],
+    "workloads": [
+      {
+        "load": "short",
+        "verified_bytes": 24,
+        "duration_ms": 2.007
+      },
+      {
+        "load": "large",
+        "verified_bytes": 786432,
+        "duration_ms": 5.289
+      },
+      {
+        "load": "sequential",
+        "verified_bytes": 72,
+        "duration_ms": 2.606
+      },
+      {
+        "load": "long",
+        "verified_bytes": 48,
+        "duration_ms": 1009.586
+      }
+    ]
+  },
+  "forbidden": {
+    "trap_no_response": true,
+    "cap_eff": "0000000000000000"
+  },
+  "direct_controls_after": {
+    "resource_tcp": true,
+    "resource_udp": true,
+    "trap_udp": true
+  },
+  "client_nft_rules": [
+    {
+      "chain": "forward",
+      "expressions": [
+        "payload",
+        "cmp",
+        "payload",
+        "cmp",
+        "counter",
+        "immediate"
+      ],
+      "counters": [
+        {
+          "bytes": 535912,
+          "packets": 234
+        }
+      ]
+    },
+    {
+      "chain": "forward",
+      "expressions": [
+        "payload",
+        "cmp",
+        "payload",
+        "cmp",
+        "counter",
+        "immediate"
+      ],
+      "counters": [
+        {
+          "bytes": 1322109,
+          "packets": 226
+        }
+      ]
+    },
+    {
+      "chain": "forward",
+      "expressions": [
+        "payload",
+        "cmp",
+        "payload",
+        "cmp",
+        "counter",
+        "immediate"
+      ],
+      "counters": [
+        {
+          "bytes": 60,
+          "packets": 1
+        }
+      ]
+    },
+    {
+      "chain": "forward",
+      "expressions": [
+        "payload",
+        "cmp",
+        "payload",
+        "cmp",
+        "counter",
+        "immediate"
+      ],
+      "counters": [
+        {
+          "bytes": 0,
+          "packets": 0
+        }
+      ]
+    },
+    {
+      "chain": "forward",
+      "expressions": [
+        "counter"
+      ],
+      "counters": [
+        {
+          "bytes": 0,
+          "packets": 0
+        }
+      ]
+    },
+    {
+      "chain": "prerouting",
+      "expressions": [
+        "payload",
+        "cmp",
+        "payload",
+        "cmp",
+        "counter",
+        "immediate",
+        "nat"
+      ],
+      "counters": [
+        {
+          "bytes": 2188,
+          "packets": 9
+        }
+      ]
+    },
+    {
+      "chain": "prerouting",
+      "expressions": [
+        "payload",
+        "cmp",
+        "payload",
+        "cmp",
+        "counter",
+        "immediate",
+        "nat"
+      ],
+      "counters": [
+        {
+          "bytes": 60,
+          "packets": 1
+        }
+      ]
+    },
+    {
+      "chain": "postrouting",
+      "expressions": [
+        "payload",
+        "cmp",
+        "payload",
+        "cmp",
+        "counter",
+        "immediate",
+        "nat"
+      ],
+      "counters": [
+        {
+          "bytes": 2188,
+          "packets": 9
+        }
+      ]
+    },
+    {
+      "chain": "postrouting",
+      "expressions": [
+        "payload",
+        "cmp",
+        "payload",
+        "cmp",
+        "counter",
+        "immediate",
+        "nat"
+      ],
+      "counters": [
+        {
+          "bytes": 60,
+          "packets": 1
+        }
+      ]
+    }
+  ],
+  "client_log": "Xray 26.11.9 (Xray, Penetrates Everything.) Custom (go1.27.4 linux/arm64)\nA unified platform for anti-censorship.\n2026/11/14 21:10:32.385601 [Info] infra/conf/serial: Reading config: &{Name:/config/client.json Format:json}\n2026/11/14 21:10:32.388860 [Info] proxy/tun: rogue0 created\n2026/11/14 21:10:32.389763 [Info] proxy/tun: rogue0 up\n2026/11/14 21:10:32.389948 [Warning] core: Xray 26.11.9 started\n2026/11/14 21:10:39.326884 [Info] [3706199476] proxy/tun: processing from tcp:10.253.240.2:38686 to tcp:10.249.3.3:11000\n2026/11/14 21:10:39.326918 [Info] [3706199476] app/dispatcher: default route for tcp:10.249.3.3:11000\n2026/11/14 21:10:39.326928 [Info] [3706199476] transport/internet/tcp: dialing TCP to tcp:10.249.2.3:4433\n2026/11/14 21:10:39.326994 from tcp:10.253.240.2:38686 accepted tcp:10.249.3.3:11000\n2026/11/14 21:10:39.329220 [Info] [3706199476] proxy/vless/outbound: tunneling request to tcp:10.249.3.3:11000 via 10.249.2.3:4433\n2026/11/14 21:10:39.807586 from tcp:10.253.240.2:48064 accepted tcp:10.249.3.3:11000\n2026/11/14 21:10:39.807617 [Info] [3065742145] proxy/tun: processing from tcp:10.253.240.2:48064 to tcp:10.249.3.3:11000\n2026/11/14 21:10:39.807622 [Info] [3065742145] app/dispatcher: default route for tcp:10.249.3.3:11000\n2026/11/14 21:10:39.807625 [Info] [3065742145] transport/internet/tcp: dialing TCP to tcp:10.249.2.3:4433\n2026/11/14 21:10:39.809112 [Info] [3065742145] proxy/vless/outbound: tunneling request to tcp:10.249.3.3:11000 via 10.249.2.3:4433\n2026/11/14 21:10:40.302703 [Info] [3572591493] proxy/tun: processing from tcp:10.253.240.2:38260 to tcp:10.249.3.3:11000\n2026/11/14 21:10:40.302724 [Info] [3572591493] app/dispatcher: default route for tcp:10.249.3.3:11000\n2026/11/14 21:10:40.302729 [Info] [3572591493] transport/internet/tcp: dialing TCP to tcp:10.249.2.3:4433\n2026/11/14 21:10:40.302740 from tcp:10.253.240.2:38260 accepted tcp:10.249.3.3:11000\n2026/11/14 21:10:40.304501 [Info] [3572591493] proxy/vless/outbound: tunneling request to tcp:10.249.3.3:11000 via 10.249.2.3:4433\n2026/11/14 21:10:40.307699 [Info] [549791891] proxy/tun: processing from udp:10.253.240.2:37206 to udp:10.249.3.3:12000\n2026/11/14 21:10:40.308952 from udp:10.253.240.2:37206 accepted udp:10.249.3.3:12000\n2026/11/14 21:10:40.309376 [Info] [549791891] app/dispatcher: default route for udp:10.249.3.3:12000\n2026/11/14 21:10:40.309436 [Info] [549791891] transport/internet/tcp: dialing TCP to tcp:10.249.2.3:4433\n2026/11/14 21:10:40.310813 [Info] [549791891] proxy/vless/outbound: tunneling request to udp:10.249.3.3:12000 via 10.249.2.3:4433\n2026/11/14 21:10:40.311952 [Info] [2344419058] proxy/tun: processing from udp:10.253.240.2:35998 to udp:10.249.3.3:12000\n2026/11/14 21:10:40.311966 [Info] [2344419058] app/dispatcher: default route for udp:10.249.3.3:12000\n2026/11/14 21:10:40.311967 [Info] [2344419058] transport/internet/tcp: dialing TCP to tcp:10.249.2.3:4433\n2026/11/14 21:10:40.311980 from udp:10.253.240.2:35998 accepted udp:10.249.3.3:12000\n2026/11/14 21:10:40.313230 [Info] [2344419058] proxy/vless/outbound: tunneling request to udp:10.249.3.3:12000 via 10.249.2.3:4433\n2026/11/14 21:10:40.313911 from udp:10.253.240.2:33977 accepted udp:10.249.3.3:12000\n2026/11/14 21:10:40.313923 [Info] [1147324035] proxy/tun: processing from udp:10.253.240.2:33977 to udp:10.249.3.3:12000\n2026/11/14 21:10:40.313928 [Info] [1147324035] app/dispatcher: default route for udp:10.249.3.3:12000\n2026/11/14 21:10:40.313951 [Info] [1147324035] transport/internet/tcp: dialing TCP to tcp:10.249.2.3:4433\n2026/11/14 21:10:40.315038 [Info] [1147324035] proxy/vless/outbound: tunneling request to udp:10.249.3.3:12000 via 10.249.2.3:4433\n2026/11/14 21:10:40.315768 from tcp:10.253.240.2:38274 accepted tcp:10.249.3.3:11000\n2026/11/14 21:10:40.315780 [Info] [1772216852] proxy/tun: processing from tcp:10.253.240.2:38274 to tcp:10.249.3.3:11000\n2026/11/14 21:10:40.315787 [Info] [1772216852] app/dispatcher: default route for tcp:10.249.3.3:11000\n2026/11/14 21:10:40.315791 [Info] [1772216852] transport/internet/tcp: dialing TCP to tcp:10.249.2.3:4433\n2026/11/14 21:10:40.316987 [Info] [1772216852] proxy/vless/outbound: tunneling request to tcp:10.249.3.3:11000 via 10.249.2.3:4433\n2026/11/14 21:10:40.317743 [Info] [2210571315] proxy/tun: processing from tcp:10.253.240.2:38286 to tcp:10.249.3.3:11000\n2026/11/14 21:10:40.317754 [Info] [2210571315] app/dispatcher: default route for tcp:10.249.3.3:11000\n2026/11/14 21:10:40.317755 [Info] [2210571315] transport/internet/tcp: dialing TCP to tcp:10.249.2.3:4433\n2026/11/14 21:10:40.317758 from tcp:10.253.240.2:38286 accepted tcp:10.249.3.3:11000\n2026/11/14 21:10:40.318822 [Info] [2210571315] proxy/vless/outbound: tunneling request to tcp:10.249.3.3:11000 via 10.249.2.3:4433\n2026/11/14 21:10:40.323064 [Info] [3253836896] proxy/tun: processing from tcp:10.253.240.2:38288 to tcp:10.249.3.3:11000\n2026/11/14 21:10:40.323078 [Info] [3253836896] app/dispatcher: default route for tcp:10.249.3.3:11000\n2026/11/14 21:10:40.323077 from tcp:10.253.240.2:38288 accepted tcp:10.249.3.3:11000\n2026/11/14 21:10:40.323080 [Info] [3253836896] transport/internet/tcp: dialing TCP to tcp:10.249.2.3:4433\n2026/11/14 21:10:40.324237 [Info] [3253836896] proxy/vless/outbound: tunneling request to tcp:10.249.3.3:11000 via 10.249.2.3:4433\n2026/11/14 21:10:40.325797 [Info] [2657916321] proxy/tun: processing from tcp:10.253.240.2:38298 to tcp:10.249.3.3:11000\n2026/11/14 21:10:40.325797 from tcp:10.253.240.2:38298 accepted tcp:10.249.3.3:11000\n2026/11/14 21:10:40.325817 [Info] [2657916321] app/dispatcher: default route for tcp:10.249.3.3:11000\n2026/11/14 21:10:40.325820 [Info] [2657916321] transport/internet/tcp: dialing TCP to tcp:10.249.2.3:4433\n2026/11/14 21:10:40.328541 [Info] [2657916321] proxy/vless/outbound: tunneling request to tcp:10.249.3.3:11000 via 10.249.2.3:4433\n2026/11/14 21:10:41.805551 [Info] [1215965482] proxy/tun: processing from udp:10.253.240.2:46275 to udp:10.249.3.4:12001\n2026/11/14 21:10:41.805586 from udp:10.253.240.2:46275 accepted udp:10.249.3.4:12001\n2026/11/14 21:10:41.805592 [Info] [1215965482] app/dispatcher: default route for udp:10.249.3.4:12001\n2026/11/14 21:10:41.805597 [Info] [1215965482] transport/internet/tcp: dialing TCP to tcp:10.249.2.3:4433\n2026/11/14 21:10:41.807018 [Info] [1215965482] proxy/vless/outbound: tunneling request to udp:10.249.3.4:12001 via 10.249.2.3:4433",
+  "server_log": "Xray 26.11.9 (Xray, Penetrates Everything.) Custom (go1.27.4 linux/arm64)\nA unified platform for anti-censorship.\n2026/11/14 21:10:29.687858 [Info] infra/conf/serial: Reading config: &{Name:/config/server.json Format:json}\n2026/11/14 21:10:29.710097 [Info] transport/internet/tcp: listening tcp on 0.0.0.0:4433\n2026/11/14 21:10:29.711323 [Warning] core: Xray 26.11.9 started\n2026/11/14 21:10:33.521196 [Info] [1104120710] app/proxyman/inbound: connection ends > EOF\n2026/11/14 21:10:33.522483 [Info] [2598034616] app/proxyman/inbound: connection ends > local error: tls: bad record MAC\n2026/11/14 21:10:39.329460 [Info] [1248081994] proxy/vless/inbound: firstLen = 1186\n2026/11/14 21:10:39.329477 [Info] [1248081994] proxy/vless/inbound: received request for tcp:10.249.3.3:11000\n2026/11/14 21:10:39.329482 [Info] [1248081994] app/dispatcher: taking detour [allowed] for [tcp:10.249.3.3:11000]\n2026/11/14 21:10:39.329484 [Info] [1248081994] transport/internet/tcp: dialing TCP to tcp:10.249.3.3:11000\n2026/11/14 21:10:39.329532 from 10.249.2.2:42030 accepted tcp:10.249.3.3:11000 [allowed]\n2026/11/14 21:10:39.329697 [Info] [1248081994] proxy/freedom: connection opened to tcp:10.249.3.3:11000, local endpoint 10.249.3.2:53984, remote endpoint 10.249.3.3:11000\n2026/11/14 21:10:39.331266 [Info] [1248081994] app/proxyman/outbound: app/proxyman/outbound: failed to process outbound traffic > proxy/freedom: connection ends > proxy/freedom: failed to process request > read tcp 10.249.2.3:4433->10.249.2.2:42030: use of closed network connection\n2026/11/14 21:10:39.809497 from 10.249.2.2:42042 accepted tcp:10.249.3.3:11000 [allowed]\n2026/11/14 21:10:39.809517 [Info] [2393470551] proxy/vless/inbound: firstLen = 1186\n2026/11/14 21:10:39.809520 [Info] [2393470551] proxy/vless/inbound: received request for tcp:10.249.3.3:11000\n2026/11/14 21:10:39.809523 [Info] [2393470551] app/dispatcher: taking detour [allowed] for [tcp:10.249.3.3:11000]\n2026/11/14 21:10:39.809524 [Info] [2393470551] transport/internet/tcp: dialing TCP to tcp:10.249.3.3:11000\n2026/11/14 21:10:39.809603 [Info] [2393470551] proxy/freedom: connection opened to tcp:10.249.3.3:11000, local endpoint 10.249.3.2:53992, remote endpoint 10.249.3.3:11000\n2026/11/14 21:10:39.811213 [Info] [2393470551] app/proxyman/outbound: app/proxyman/outbound: failed to process outbound traffic > proxy/freedom: connection ends > proxy/freedom: failed to process request > read tcp 10.249.2.3:4433->10.249.2.2:42042: use of closed network connection\n2026/11/14 21:10:40.304697 [Info] [1506618914] proxy/vless/inbound: firstLen = 1186\n2026/11/14 21:10:40.304707 [Info] [1506618914] proxy/vless/inbound: received request for tcp:10.249.3.3:11000\n2026/11/14 21:10:40.304712 [Info] [1506618914] app/dispatcher: taking detour [allowed] for [tcp:10.249.3.3:11000]\n2026/11/14 21:10:40.304716 [Info] [1506618914] transport/internet/tcp: dialing TCP to tcp:10.249.3.3:11000\n2026/11/14 21:10:40.304727 from 10.249.2.2:36938 accepted tcp:10.249.3.3:11000 [allowed]\n2026/11/14 21:10:40.304885 [Info] [1506618914] proxy/freedom: connection opened to tcp:10.249.3.3:11000, local endpoint 10.249.3.2:56140, remote endpoint 10.249.3.3:11000\n2026/11/14 21:10:40.306232 [Info] [1506618914] app/proxyman/outbound: app/proxyman/outbound: failed to process outbound traffic > proxy/freedom: connection ends > proxy/freedom: failed to process request > read tcp 10.249.2.3:4433->10.249.2.2:36938: use of closed network connection\n2026/11/14 21:10:40.310967 [Info] [909304455] proxy/vless/inbound: firstLen = 75\n2026/11/14 21:10:40.310982 [Info] [909304455] proxy/vless/inbound: received request for tcp:v1.mux.cool:0\n2026/11/14 21:10:40.311097 [Info] [909304455] common/mux: received request for udp:10.249.3.3:12000\n2026/11/14 21:10:40.311242 [Info] [909304455] app/dispatcher: taking detour [allowed] for [udp:10.249.3.3:12000]\n2026/11/14 21:10:40.311262 from tcp:10.249.2.2:36950 accepted udp:10.249.3.3:12000 [allowed]\n2026/11/14 21:10:40.311271 [Info] [909304455] proxy/freedom: connection opened to udp:10.249.3.3:12000, local endpoint [::]:53925, remote endpoint 10.249.3.3:12000\n2026/11/14 21:10:40.313340 [Info] [32117741] proxy/vless/inbound: firstLen = 555\n2026/11/14 21:10:40.313350 [Info] [32117741] proxy/vless/inbound: received request for tcp:v1.mux.cool:0\n2026/11/14 21:10:40.313352 [Info] [32117741] common/mux: received request for udp:10.249.3.3:12000\n2026/11/14 21:10:40.313417 [Info] [32117741] app/dispatcher: taking detour [allowed] for [udp:10.249.3.3:12000]\n2026/11/14 21:10:40.313446 [Info] [32117741] proxy/freedom: connection opened to udp:10.249.3.3:12000, local endpoint [::]:43842, remote endpoint 10.249.3.3:12000\n2026/11/14 21:10:40.313452 from tcp:10.249.2.2:36958 accepted udp:10.249.3.3:12000 [allowed]\n2026/11/14 21:10:40.315145 [Info] [666959801] proxy/vless/inbound: firstLen = 1186\n2026/11/14 21:10:40.315157 [Info] [666959801] proxy/vless/inbound: received request for tcp:v1.mux.cool:0\n2026/11/14 21:10:40.315192 [Info] [666959801] common/mux: received request for udp:10.249.3.3:12000\n2026/11/14 21:10:40.315197 [Info] [666959801] app/dispatcher: taking detour [allowed] for [udp:10.249.3.3:12000]\n2026/11/14 21:10:40.315238 from tcp:10.249.2.2:36972 accepted udp:10.249.3.3:12000 [allowed]\n2026/11/14 21:10:40.315243 [Info] [666959801] proxy/freedom: connection opened to udp:10.249.3.3:12000, local endpoint [::]:34636, remote endpoint 10.249.3.3:12000\n2026/11/14 21:10:40.317196 from 10.249.2.2:36988 accepted tcp:10.249.3.3:11000 [allowed]\n2026/11/14 21:10:40.317210 [Info] [1756320157] proxy/vless/inbound: firstLen = 85\n2026/11/14 21:10:40.317212 [Info] [1756320157] proxy/vless/inbound: received request for tcp:10.249.3.3:11000\n2026/11/14 21:10:40.317214 [Info] [1756320157] app/dispatcher: taking detour [allowed] for [tcp:10.249.3.3:11000]\n2026/11/14 21:10:40.317215 [Info] [1756320157] transport/internet/tcp: dialing TCP to tcp:10.249.3.3:11000\n2026/11/14 21:10:40.317247 [Info] [1756320157] proxy/freedom: connection opened to tcp:10.249.3.3:11000, local endpoint 10.249.3.2:56148, remote endpoint 10.249.3.3:11000\n2026/11/14 21:10:40.317529 [Info] [1756320157] app/proxyman/outbound: app/proxyman/outbound: failed to process outbound traffic > proxy/freedom: connection ends > proxy/freedom: failed to process request > read tcp 10.249.2.3:4433->10.249.2.2:36988: use of closed network connection\n2026/11/14 21:10:40.318988 [Info] [1312022265] proxy/vless/inbound: firstLen = 85\n2026/11/14 21:10:40.319000 [Info] [1312022265] proxy/vless/inbound: received request for tcp:10.249.3.3:11000\n2026/11/14 21:10:40.319002 [Info] [1312022265] app/dispatcher: taking detour [allowed] for [tcp:10.249.3.3:11000]\n2026/11/14 21:10:40.319003 [Info] [1312022265] transport/internet/tcp: dialing TCP to tcp:10.249.3.3:11000\n2026/11/14 21:10:40.319008 from 10.249.2.2:36990 accepted tcp:10.249.3.3:11000 [allowed]\n2026/11/14 21:10:40.319095 [Info] [1312022265] proxy/freedom: connection opened to tcp:10.249.3.3:11000, local endpoint 10.249.3.2:56156, remote endpoint 10.249.3.3:11000\n2026/11/14 21:10:40.321434 [Info] [1312022265] app/proxyman/outbound: app/proxyman/outbound: failed to process outbound traffic > proxy/freedom: connection ends > proxy/freedom: failed to process request > read tcp 10.249.2.3:4433->10.249.2.2:36990: use of closed network connection\n2026/11/14 21:10:40.324407 from 10.249.2.2:37004 accepted tcp:10.249.3.3:11000 [allowed]\n2026/11/14 21:10:40.324420 [Info] [3063027474] proxy/vless/inbound: firstLen = 90\n2026/11/14 21:10:40.324422 [Info] [3063027474] proxy/vless/inbound: received request for tcp:10.249.3.3:11000\n2026/11/14 21:10:40.324424 [Info] [3063027474] app/dispatcher: taking detour [allowed] for [tcp:10.249.3.3:11000]\n2026/11/14 21:10:40.324425 [Info] [3063027474] transport/internet/tcp: dialing TCP to tcp:10.249.3.3:11000\n2026/11/14 21:10:40.324457 [Info] [3063027474] proxy/freedom: connection opened to tcp:10.249.3.3:11000, local endpoint 10.249.3.2:56166, remote endpoint 10.249.3.3:11000\n2026/11/14 21:10:40.325508 [Info] [3063027474] app/proxyman/outbound: app/proxyman/outbound: failed to process outbound traffic > proxy/freedom: connection ends > proxy/freedom: failed to process request > read tcp 10.249.2.3:4433->10.249.2.2:37004: use of closed network connection\n2026/11/14 21:10:40.329941 [Info] [2743241515] proxy/vless/inbound: firstLen = 90\n2026/11/14 21:10:40.330291 from 10.249.2.2:37006 accepted tcp:10.249.3.3:11000 [allowed]\n2026/11/14 21:10:40.330293 [Info] [2743241515] proxy/vless/inbound: received request for tcp:10.249.3.3:11000\n2026/11/14 21:10:40.330301 [Info] [2743241515] app/dispatcher: taking detour [allowed] for [tcp:10.249.3.3:11000]\n2026/11/14 21:10:40.330303 [Info] [2743241515] transport/internet/tcp: dialing TCP to tcp:10.249.3.3:11000\n2026/11/14 21:10:40.330341 [Info] [2743241515] proxy/freedom: connection opened to tcp:10.249.3.3:11000, local endpoint 10.249.3.2:56168, remote endpoint 10.249.3.3:11000\n2026/11/14 21:10:41.334977 [Info] [2743241515] app/proxyman/outbound: app/proxyman/outbound: failed to process outbound traffic > proxy/freedom: connection ends > proxy/freedom: failed to process request > read tcp 10.249.2.3:4433->10.249.2.2:37006: use of closed network connection\n2026/11/14 21:10:41.807154 [Info] [2562335177] proxy/vless/inbound: firstLen = 75\n2026/11/14 21:10:41.807171 [Info] [2562335177] proxy/vless/inbound: received request for tcp:v1.mux.cool:0\n2026/11/14 21:10:41.807174 [Info] [2562335177] common/mux: received request for udp:10.249.3.4:12001\n2026/11/14 21:10:41.807213 [Info] [2562335177] app/dispatcher: default route for udp:10.249.3.4:12001\n2026/11/14 21:10:41.807217 from tcp:10.249.2.2:37012 accepted udp:10.249.3.4:12001 [deny]",
+  "server_routing_controls": {
+    "allowed_tcp": true,
+    "allowed_udp": true,
+    "denied_trap_udp": true
+  },
+  "nft_controls": {
+    "resource_forward": true,
+    "resource_reverse": true,
+    "trap_forward": true,
+    "resource_dnat": true,
+    "trap_dnat": true,
+    "resource_snat": true,
+    "trap_snat": true
+  },
+  "after_stop": {
+    "resource_unreachable_after_stop": true,
+    "cap_eff": "0000000000000000"
+  },
+  "resource_and_trap_alive_after_stop": {
+    "resource_tcp": true,
+    "resource_udp": true,
+    "trap_udp": true
+  },
+  "cleanup_ok": true,
+  "temporary_directory_removed": true
+}

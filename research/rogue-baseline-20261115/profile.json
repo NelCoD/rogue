@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "created_utc": "2026-11-15T10:51:02.377634+00:00",
+  "purpose": "local Rogue baseline before iterative DPI and masking work",
+  "git_head": "a4f8b66550d8cd4b5097df18c6197f5acf410889",
+  "worktree_was_dirty": true,
+  "git_status_scoped": [
+    " M LAB_ROADMAP.md",
+    " M README.md",
+    " M RESEARCH_BACKLOG.md",
+    " M lab.sh",
+    " M lab/awg_lab/run.py",
+    " M lab/test_awg_lab.py",
+    " M lab/test_xray_compare.py",
+    " M lab/xray_compare/run.py",
+    "?? lab/dpi_compare/",
+    "?? lab/dpi_tcp_poc/",
+    "?? lab/dpi_udp_awg/",
+    "?? lab/gateway_poc/",
+    "?? lab/nat_poc/",
+    "?? lab/resource_metrics.py",
+    "?? lab/shared_compare/",
+    "?? lab/test_resource_metrics.py",
+    "?? lab/triad_compare/",
+    "?? lab/tun_poc/",
+    "?? lab/xray_compare/DPI.md",
+    "?? lab/xray_tun_poc/"
+  ],
+  "source_scope": [
+    "lab excluding __pycache__ and pyc",
+    "wheelhouse",
+    "root code, configs and project docs"
+  ],
+  "excluded": [
+    ".git",
+    "research except cited evidence",
+    "secrets",
+    "state",
+    "generated Python bytecode"
+  ],
+  "platform": {
+    "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "python": "3.14.2",
+    "openssl": "OpenSSL 3.6.0 1 Oct 2025 (Library: OpenSSL 3.6.0 1 Oct 2025)",
+    "docker_engine": "27.5.1 linux/arm64 1.47",
+    "docker_compose": "2.32.4-desktop.1",
+    "lab_runtime": [
+      "3.12.16",
+      "OpenSSL 3.5.9 29 Sep 2026",
+      "aarch64"
+    ],
+    "xray_version": "Xray 26.11.9 (Xray, Penetrates Everything.) Custom (go1.27.4 linux/arm64)",
+    "awg_version": "amneziawg-go 0.0.20250522"
+  },
+  "images": {
+    "lab": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+    "xray": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75",
+    "awg": "sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613"
+  },
+  "rogue_selective_scenario": {
+    "script": "lab/dpi_tcp_poc/run.py",
+    "transport": "IPv4 TUN over mTLS/TCP; Linux nftables NAT",
+    "profiles": {
+      "nonmatch": {
+        "policy": "unconditional pass in the current implementation",
+        "expected": "pass"
+      },
+      "block": {
+        "policy": "block SNI rogue-server and matching subdomains",
+        "expected": "blocked"
+      }
+    },
+    "client_server_name": "rogue-server",
+    "control_sni": [
+      "control.local",
+      "web.local"
+    ],
+    "workload": "HTTP short, 24 fully verified response bytes",
+    "seed": 20261115,
+    "repeats": 2,
+    "prefix": "10.249"
+  },
+  "shared_reference": {
+    "report": "evidence/shared-bulk-final-20261115/manifest.json",
+    "seed": 20261120,
+    "repeats": 1,
+    "bulk": true,
+    "awg_profile": "junk3",
+    "comparison": "descriptive_only; strict cross-protocol comparison rejected"
+  },
+  "limitations": [
+    "local IPv4 Docker only, not a model of real-world censorship or proof of VPN security",
+    "currently selective Rogue runner expects the blocked case to fail; fix outcome handling before testing a successful bypass",
+    "image hashes confirm bytes, not provenance or absence of vulnerabilities",
+    "no credentials, persistent state, Windows or VPS deployment included"
+  ],
+  "image_archives": {
+    "directory": "images",
+    "local_git_ignored": true,
+    "accepted_by_existing_docker_store": true,
+    "restoration_on_clean_daemon_tested": false,
+    "oci_descriptor_and_layer_hashes_verified": true
+  }
+}

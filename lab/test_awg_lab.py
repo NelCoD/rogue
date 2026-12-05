@@ -19,6 +19,17 @@ class AWGLabPreparationTests(unittest.TestCase):
         for idx,name in enumerate(('client.key','client.pub','server.key','server.pub')):
             path=self.root/('input-'+name); path.write_bytes(base64.b64encode(bytes([idx+1])*32)+b'\n'); self.keys[name]=path
 
+    def test_peer_udp_probe_requires_positive_control_and_complete_echo(self):
+        control={'success':True,'verified_sizes':[32,512,1200],'role':'control'}
+        client={'success':True,'verified_sizes':[32,512,1200],'role':'client'}
+        with patch.object(run,'command',side_effect=['',json.dumps(control),json.dumps(client)]) as command:
+            result=run.udp_peer_probe('server-id','client-id')
+        self.assertEqual(result['status'],'pass'); self.assertEqual(result['scope'],'peer_TUN_only')
+        self.assertEqual(command.call_args_list[0].args[0][:4],['docker','exec','-d','server-id'])
+        client['verified_sizes']=[32]
+        with patch.object(run,'command',side_effect=['',json.dumps(control),json.dumps(client)]):
+            with self.assertRaises(RuntimeError): run.udp_peer_probe('server-id','client-id')
+
     def test_prepared_spec_passes_narrow_policy_and_has_fixed_boundaries(self):
         target=prepare.prepare(self.root/'new','10.250',self.awg,self.lab,self.keys)
         spec=json.loads((target/'compose.json').read_text())

@@ -1,0 +1,969 @@
+{
+  "schema": 1,
+  "time": "2026-11-14T20:16:04.255113+00:00",
+  "seed": 20261114,
+  "per_cell": 1,
+  "groups": [
+    "tls",
+    "h2",
+    "xray",
+    "https"
+  ],
+  "loads": [
+    "short",
+    "large",
+    "sequential",
+    "long"
+  ],
+  "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "xray_image_id": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75",
+  "prefix": "10.249",
+  "project": "rogue-xray-26f990de9e0973e4",
+  "runner_sha256": "e846a8cff789177749fbbd804c08469dbeb84ff00fd6cecf1eaec4ab417f21f9",
+  "workload_spec": {
+    "version": "http1-lab-v1",
+    "loads": {
+      "short": {
+        "path": "/short",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "large": {
+        "path": "/large",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "sequential": {
+        "path": "/short",
+        "requests": 3,
+        "pause_seconds": 0
+      },
+      "long": {
+        "path": "/short",
+        "requests": 2,
+        "pause_seconds": 1.0
+      }
+    },
+    "responses": {
+      "/short": {
+        "bytes": 24,
+        "sha256": "0388b0411431f887f15ea8b40180d6f6c7aad1a871dc657c6423af093b2a09ad"
+      },
+      "/large": {
+        "bytes": 786432,
+        "sha256": "19b37b48ffd9db0b1a2f8981ad40b4aa677944fa23cbcede1bb28c4b2f2dd9d6"
+      }
+    },
+    "request_template": "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: {connection}\r\n\r\n"
+  },
+  "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+  "measurement_mode": "cold_transport_tcp_session",
+  "workload_alignment_test_sha256": "290c9be231ea62196d70ba5d7f61203d83b667241de38b88a6673f884b3d9020",
+  "workload_alignment_verified": true,
+  "mode": "fingerprint_observe",
+  "sessions": [
+    {
+      "kind": "https",
+      "variant": "baseline",
+      "load": "short",
+      "outcome": "success",
+      "latency_ms": 35.04,
+      "connect_ms": 34.18,
+      "first_verified_ms": 34.99129199190065,
+      "useful_down": 24,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 0.8
+        }
+      ],
+      "session_duration_ms": 35.05,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794687377.0384405,
+        "source_port": 54932,
+        "listen_port": 8001,
+        "duration_ms": 19.05,
+        "destination": "10.249.143.3:9001",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1531,
+        "alpn": [
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 1692,
+        "down_bytes": 3269
+      },
+      "observer_status": "matched",
+      "group": "https"
+    },
+    {
+      "kind": "vpn",
+      "variant": "h2",
+      "load": "short",
+      "outcome": "success",
+      "latency_ms": 30.47,
+      "connect_ms": 29.46,
+      "first_verified_ms": 30.430790968239307,
+      "useful_down": 24,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 0.95
+        }
+      ],
+      "session_duration_ms": 30.48,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794687377.8616288,
+        "source_port": 45376,
+        "listen_port": 8000,
+        "duration_ms": 16.85,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": true
+        },
+        "first_record_bytes": 1525,
+        "alpn": [
+          "h2"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 4169,
+        "down_bytes": 6364
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "h2"
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 11.52,
+      "connect_ms": 7.21,
+      "first_verified_ms": 10.77908300794661,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 3.56
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.4
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.31
+        }
+      ],
+      "session_duration_ms": 11.53,
+      "observer": {
+        "time": 1794687378.6414363,
+        "source_port": 46644,
+        "listen_port": 8000,
+        "duration_ms": 4.12,
+        "destination": "10.249.143.4:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1981,
+        "alpn": [
+          "h2",
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": true,
+        "tls_fingerprint": "4c5cb5b61a8951f521e45419f858de9e41c8f87fa3737541082347a3b076ad09",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 2348,
+        "down_bytes": 3005
+      },
+      "group": "xray"
+    },
+    {
+      "kind": "vpn",
+      "variant": "h2",
+      "load": "large",
+      "outcome": "success",
+      "latency_ms": 25.92,
+      "connect_ms": 16.56,
+      "first_verified_ms": 25.861417001578957,
+      "useful_down": 786432,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 9.29
+        }
+      ],
+      "session_duration_ms": 25.93,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794687379.4146197,
+        "source_port": 45392,
+        "listen_port": 8000,
+        "duration_ms": 15.79,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": true
+        },
+        "first_record_bytes": 1525,
+        "alpn": [
+          "h2"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 5321,
+        "down_bytes": 795347
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "h2"
+    },
+    {
+      "kind": "vpn",
+      "variant": "h2",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 16.59,
+      "connect_ms": 15.08,
+      "first_verified_ms": 15.69362502777949,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 0.61
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.44
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.43
+        }
+      ],
+      "session_duration_ms": 16.6,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794687380.1766787,
+        "source_port": 59428,
+        "listen_port": 8000,
+        "duration_ms": 6.86,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": true
+        },
+        "first_record_bytes": 1525,
+        "alpn": [
+          "h2"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 4359,
+        "down_bytes": 6652
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "h2"
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "large",
+      "outcome": "success",
+      "latency_ms": 18.09,
+      "connect_ms": 14.76,
+      "first_verified_ms": 17.982124991249293,
+      "useful_down": 786432,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 3.21
+        }
+      ],
+      "session_duration_ms": 18.1,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794687380.9488142,
+        "source_port": 59440,
+        "listen_port": 8000,
+        "duration_ms": 7.68,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1516,
+        "alpn": [],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "d1bda32b98fb76bc28e102217426829fd5b55c1152839278d4d075149a18a02d",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 3987,
+        "down_bytes": 793669
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "tls"
+    },
+    {
+      "kind": "https",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 55.95,
+      "connect_ms": 13.28,
+      "first_verified_ms": 54.868459003046155,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 41.58
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.51
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.47
+        }
+      ],
+      "session_duration_ms": 55.96,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794687381.7417424,
+        "source_port": 51888,
+        "listen_port": 8001,
+        "duration_ms": 46.11,
+        "destination": "10.249.143.3:9001",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1531,
+        "alpn": [
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 1864,
+        "down_bytes": 3539
+      },
+      "observer_status": "matched",
+      "group": "https"
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "short",
+      "outcome": "success",
+      "latency_ms": 25.52,
+      "connect_ms": 24.36,
+      "first_verified_ms": 25.49233305035159,
+      "useful_down": 24,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.12
+        }
+      ],
+      "session_duration_ms": 25.53,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794687382.6036253,
+        "source_port": 59456,
+        "listen_port": 8000,
+        "duration_ms": 5.17,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1516,
+        "alpn": [],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "d1bda32b98fb76bc28e102217426829fd5b55c1152839278d4d075149a18a02d",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 3987,
+        "down_bytes": 6201
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "tls"
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1022.51,
+      "connect_ms": 6.91,
+      "first_verified_ms": 10.852834035176784,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 3.94
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 5.52
+        }
+      ],
+      "session_duration_ms": 1022.54,
+      "observer": {
+        "time": 1794687383.3457344,
+        "source_port": 32954,
+        "listen_port": 8000,
+        "duration_ms": 1015.45,
+        "destination": "10.249.143.4:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": true,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1981,
+        "alpn": [
+          "h2",
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": true,
+        "tls_fingerprint": "323a271335539d5eb8a0cda7cbf6fbab0c39b71b7d3f706865a4f5715152b7b4",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 2262,
+        "down_bytes": 2870
+      },
+      "group": "xray"
+    },
+    {
+      "kind": "https",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1064.71,
+      "connect_ms": 11.73,
+      "first_verified_ms": 54.54120802460238,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 42.8
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 4.68
+        }
+      ],
+      "session_duration_ms": 1064.77,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794687385.1089065,
+        "source_port": 51894,
+        "listen_port": 8001,
+        "duration_ms": 1056.64,
+        "destination": "10.249.143.3:9001",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": true,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1531,
+        "alpn": [
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 1778,
+        "down_bytes": 3404
+      },
+      "observer_status": "matched",
+      "group": "https"
+    },
+    {
+      "kind": "https",
+      "variant": "baseline",
+      "load": "large",
+      "outcome": "success",
+      "latency_ms": 19.84,
+      "connect_ms": 13.14,
+      "first_verified_ms": 19.743791955988854,
+      "useful_down": 786432,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 6.59
+        }
+      ],
+      "session_duration_ms": 19.85,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794687386.9813426,
+        "source_port": 51898,
+        "listen_port": 8001,
+        "duration_ms": 10.15,
+        "destination": "10.249.143.3:9001",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1531,
+        "alpn": [
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 1692,
+        "down_bytes": 790737
+      },
+      "observer_status": "matched",
+      "group": "https"
+    },
+    {
+      "kind": "vpn",
+      "variant": "h2",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1023.1,
+      "connect_ms": 16.52,
+      "first_verified_ms": 17.204749980010092,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 0.68
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 2.88
+        }
+      ],
+      "session_duration_ms": 1023.15,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794687387.7757783,
+        "source_port": 59472,
+        "listen_port": 8000,
+        "duration_ms": 1014.94,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": true,
+          "up_ge_4096": true
+        },
+        "first_record_bytes": 1525,
+        "alpn": [
+          "h2"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 4264,
+        "down_bytes": 6508
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "h2"
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "large",
+      "outcome": "success",
+      "latency_ms": 14.91,
+      "connect_ms": 7.32,
+      "first_verified_ms": 14.869333012029529,
+      "useful_down": 786432,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 7.51
+        }
+      ],
+      "session_duration_ms": 14.93,
+      "observer": {
+        "time": 1794687389.5491247,
+        "source_port": 32970,
+        "listen_port": 8000,
+        "duration_ms": 7.38,
+        "destination": "10.249.143.4:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1949,
+        "alpn": [
+          "h2",
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": true,
+        "tls_fingerprint": "9a5cc224a16d7387a73f98ed33a31eaea7db4d73e1bf27c6a05f29de48637e99",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 2144,
+        "down_bytes": 791369
+      },
+      "group": "xray"
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "short",
+      "outcome": "success",
+      "latency_ms": 11.25,
+      "connect_ms": 7.14,
+      "first_verified_ms": 11.210832977667451,
+      "useful_down": 24,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 4.06
+        }
+      ],
+      "session_duration_ms": 11.26,
+      "observer": {
+        "time": 1794687390.33582,
+        "source_port": 52156,
+        "listen_port": 8000,
+        "duration_ms": 3.94,
+        "destination": "10.249.143.4:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1949,
+        "alpn": [
+          "h2",
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": true,
+        "tls_fingerprint": "bf12774f276f7a5a85bd42971802c69f41fdc6456478407f35610f4de64d0419",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 2144,
+        "down_bytes": 2735
+      },
+      "group": "xray"
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1067.0,
+      "connect_ms": 14.85,
+      "first_verified_ms": 60.354874993208796,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 45.49
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 4.85
+        }
+      ],
+      "session_duration_ms": 1067.06,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794687391.1414764,
+        "source_port": 33272,
+        "listen_port": 8000,
+        "duration_ms": 1057.16,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": true,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1516,
+        "alpn": [],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "d1bda32b98fb76bc28e102217426829fd5b55c1152839278d4d075149a18a02d",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 4073,
+        "down_bytes": 6336
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "tls"
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 56.39,
+      "connect_ms": 13.82,
+      "first_verified_ms": 55.13425002573058,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 41.3
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.62
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.58
+        }
+      ],
+      "session_duration_ms": 56.41,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794687392.986482,
+        "source_port": 33286,
+        "listen_port": 8000,
+        "duration_ms": 47.28,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": true
+        },
+        "first_record_bytes": 1516,
+        "alpn": [],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "d1bda32b98fb76bc28e102217426829fd5b55c1152839278d4d075149a18a02d",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 4159,
+        "down_bytes": 6471
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "tls"
+    }
+  ],
+  "status": "ok",
+  "limitations": [
+    "local TCP only; one host, not TSPU or real-world performance",
+    "Xray VLESS/TLS differs from mTLS prototype; routes and ports differ",
+    "Xray observation attribution is sequential and time-based",
+    "no external or host reachability probes; internal networks are not a complete isolation proof",
+    "seed controls task ordering only"
+  ],
+  "xray_version": "Xray 26.11.9 (Xray, Penetrates Everything.) Custom (go1.27.4 linux/arm64)",
+  "app_sha256": "f62ef9b4d3a0046af46b96e79b29c13c126db4492b0ffa21a60eb83e7db90886",
+  "isolation_checks": {
+    "control_allowed": true,
+    "app_cannot_directly_reach_dpi": true,
+    "app_cannot_directly_reach_xray_server": true,
+    "app_cannot_directly_reach_control": true,
+    "canary_positive_echo": true,
+    "canary_positive_logged": true,
+    "canary_xray_request_sent": true,
+    "canary_no_xray_connection": true,
+    "canary_no_negative_nonce": true,
+    "canary_no_xray_echo": true
+  },
+  "canary_negative_result": "eof_or_other",
+  "plan": [
+    {
+      "group": "https",
+      "load": "short"
+    },
+    {
+      "group": "h2",
+      "load": "short"
+    },
+    {
+      "group": "xray",
+      "load": "sequential"
+    },
+    {
+      "group": "h2",
+      "load": "large"
+    },
+    {
+      "group": "h2",
+      "load": "sequential"
+    },
+    {
+      "group": "tls",
+      "load": "large"
+    },
+    {
+      "group": "https",
+      "load": "sequential"
+    },
+    {
+      "group": "tls",
+      "load": "short"
+    },
+    {
+      "group": "xray",
+      "load": "long"
+    },
+    {
+      "group": "https",
+      "load": "long"
+    },
+    {
+      "group": "https",
+      "load": "large"
+    },
+    {
+      "group": "h2",
+      "load": "long"
+    },
+    {
+      "group": "xray",
+      "load": "large"
+    },
+    {
+      "group": "xray",
+      "load": "short"
+    },
+    {
+      "group": "tls",
+      "load": "long"
+    },
+    {
+      "group": "tls",
+      "load": "sequential"
+    }
+  ],
+  "probes_complete": true,
+  "cleanup_ok": true
+}

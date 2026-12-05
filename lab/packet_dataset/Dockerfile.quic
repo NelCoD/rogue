@@ -1,0 +1,4 @@
+FROM rogue-lab-dev:20261114
+COPY wheelhouse /wheels
+COPY requirements.txt /quic-requirements.txt
+RUN pip install --no-index --find-links=/wheels --require-hashes -r /quic-requirements.txt

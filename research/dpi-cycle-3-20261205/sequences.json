@@ -1,0 +1,915 @@
+{
+  "schema": "rogue-early-direction-analysis-v1",
+  "arm": "after",
+  "window_limit": 32,
+  "legend": "C = client to server; S = server to client. Sizes are outer IPv4 bytes at the capture point.",
+  "scope": "Outer TCP flags and IP sizes only. A 52-byte ACK flag does not establish zero TCP payload. Direction terms are signed contributions to D(web) minus D(tunnel) at original weights. The full direction string is descriptive and is not a classifier input.",
+  "classifier_sha256": "a50caa7ac74a89a27b12f020a01df32943b4828426960362b2f628633b93b560",
+  "references_sha256": "e0deb581c8024a565ae937d3e761f4d7b32a00c2932bffb96c23caa4d688f24a",
+  "rogue_report_sha256": "08be86a7cb5117e6e2a7ce70cb01fbf43184bd74495d46783a78ceddb370e11b",
+  "controls_sha256": "c2b3ad57f64ad7d558c89d46326e3113c6df34d3aba4a9ba34ccd5421c507e03",
+  "all_cold_common_directions": "CSCCSSCC",
+  "groups": {
+    "https1/cold": {
+      "samples": 6,
+      "scored_samples": 6,
+      "common_directions": "CSCCSSCCSCS",
+      "common_direction_ip_bytes": [
+        [
+          "C",
+          60
+        ],
+        [
+          "S",
+          60
+        ],
+        [
+          "C",
+          52
+        ],
+        [
+          "C",
+          1583
+        ],
+        [
+          "S",
+          52
+        ],
+        [
+          "S",
+          2649
+        ],
+        [
+          "C",
+          52
+        ],
+        [
+          "C",
+          132
+        ],
+        [
+          "S",
+          323
+        ],
+        [
+          "C",
+          138
+        ],
+        [
+          "S",
+          323
+        ]
+      ],
+      "first_eight_directions": {
+        "CSCCSSCC": 6
+      },
+      "median_weighted_web_minus_tunnel": {
+        "client_fraction": -0.00282338,
+        "direction_change_fraction": -0.00172619,
+        "window_fill_fraction": -0.015625,
+        "directions_and_count": -0.01877795
+      },
+      "windows": [
+        {
+          "load": "idle3",
+          "directions": "CSCCSSCCSCSCSCCSC",
+          "packets_in_window": 17,
+          "client_packets": 10,
+          "changes": 12,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 6
+        },
+        {
+          "load": "sequential",
+          "directions": "CSCCSSCCSCSCSCCSCSC",
+          "packets_in_window": 19,
+          "client_packets": 11,
+          "changes": 14,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 6
+        },
+        {
+          "load": "short",
+          "directions": "CSCCSSCCSCSCSC",
+          "packets_in_window": 14,
+          "client_packets": 8,
+          "changes": 10,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 5
+        },
+        {
+          "load": "sustained",
+          "directions": "CSCCSSCCSCSCSCCSCCSCCSCCSC",
+          "packets_in_window": 26,
+          "client_packets": 16,
+          "changes": 18,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 9
+        },
+        {
+          "load": "long",
+          "directions": "CSCCSSCCSCSCSCCSC",
+          "packets_in_window": 17,
+          "client_packets": 10,
+          "changes": 12,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 6
+        },
+        {
+          "load": "large",
+          "directions": "CSCCSSCCSCSSCSSSCSCSSSCSSCSCSCSC",
+          "packets_in_window": 32,
+          "client_packets": 14,
+          "changes": 22,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 11
+        }
+      ]
+    },
+    "https1/warm": {
+      "samples": 6,
+      "scored_samples": 5,
+      "common_directions": "CSC",
+      "common_direction_ip_bytes": [
+        [
+          "C",
+          138
+        ]
+      ],
+      "first_eight_directions": {
+        "CSC": 1,
+        "CSCCSC": 2,
+        "CSCCSCSC": 1,
+        "CSCCSCCS": 1,
+        "CSCSSSSC": 1
+      },
+      "median_weighted_web_minus_tunnel": {
+        "client_fraction": 0.0,
+        "direction_change_fraction": 0.0,
+        "window_fill_fraction": 0.0,
+        "directions_and_count": 0.0
+      },
+      "windows": [
+        {
+          "load": "short",
+          "directions": "CSC",
+          "packets_in_window": 3,
+          "client_packets": 2,
+          "changes": 2,
+          "verdict": "inconclusive",
+          "ack_52_without_syn_fin_rst": 1
+        },
+        {
+          "load": "long",
+          "directions": "CSCCSC",
+          "packets_in_window": 6,
+          "client_packets": 4,
+          "changes": 4,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 2
+        },
+        {
+          "load": "sequential",
+          "directions": "CSCCSCSC",
+          "packets_in_window": 8,
+          "client_packets": 5,
+          "changes": 6,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 2
+        },
+        {
+          "load": "sustained",
+          "directions": "CSCCSCCSCCSCCSC",
+          "packets_in_window": 15,
+          "client_packets": 10,
+          "changes": 10,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 5
+        },
+        {
+          "load": "idle3",
+          "directions": "CSCCSC",
+          "packets_in_window": 6,
+          "client_packets": 4,
+          "changes": 4,
+          "verdict": "inconclusive",
+          "ack_52_without_syn_fin_rst": 2
+        },
+        {
+          "load": "large",
+          "directions": "CSCSSSSCSSCSSCSSCSSSCSCSCSSCSSCS",
+          "packets_in_window": 32,
+          "client_packets": 11,
+          "changes": 21,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 10
+        }
+      ]
+    },
+    "https2/cold": {
+      "samples": 6,
+      "scored_samples": 6,
+      "common_directions": "CSCCSSCCSCSCS",
+      "common_direction_ip_bytes": [
+        [
+          "C",
+          60
+        ],
+        [
+          "S",
+          60
+        ],
+        [
+          "C",
+          52
+        ],
+        [
+          "C",
+          1577
+        ],
+        [
+          "S",
+          52
+        ],
+        [
+          "S",
+          2643
+        ],
+        [
+          "C",
+          52
+        ],
+        [
+          "C",
+          132
+        ]
+      ],
+      "first_eight_directions": {
+        "CSCCSSCC": 6
+      },
+      "median_weighted_web_minus_tunnel": {
+        "client_fraction": -0.00063326,
+        "direction_change_fraction": -0.00259039,
+        "window_fill_fraction": -0.00390625,
+        "directions_and_count": -0.01196318
+      },
+      "windows": [
+        {
+          "load": "sustained",
+          "directions": "CSCCSSCCSCSCSCCSCSCCSCCSCCSC",
+          "packets_in_window": 28,
+          "client_packets": 17,
+          "changes": 20,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 9
+        },
+        {
+          "load": "large",
+          "directions": "CSCCSSCCSCSCSSCSSSCSSCCSCCSCCSCC",
+          "packets_in_window": 32,
+          "client_packets": 17,
+          "changes": 20,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 9
+        },
+        {
+          "load": "long",
+          "directions": "CSCCSSCCSCSCSCCSC",
+          "packets_in_window": 17,
+          "client_packets": 10,
+          "changes": 12,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 5
+        },
+        {
+          "load": "sequential",
+          "directions": "CSCCSSCCSCSCSCCSCSSCSCCSCSC",
+          "packets_in_window": 27,
+          "client_packets": 15,
+          "changes": 20,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 11
+        },
+        {
+          "load": "idle3",
+          "directions": "CSCCSSCCSCSCSCCSCSSCSC",
+          "packets_in_window": 22,
+          "client_packets": 12,
+          "changes": 16,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 9
+        },
+        {
+          "load": "short",
+          "directions": "CSCCSSCCSCSCSC",
+          "packets_in_window": 14,
+          "client_packets": 8,
+          "changes": 10,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 4
+        }
+      ]
+    },
+    "https2/warm": {
+      "samples": 6,
+      "scored_samples": 5,
+      "common_directions": "CSC",
+      "common_direction_ip_bytes": [],
+      "first_eight_directions": {
+        "CSCCSCSC": 1,
+        "CSCCSC": 1,
+        "CSCSCCSC": 1,
+        "CSCCSCCS": 1,
+        "CSC": 1,
+        "CSCSCSCS": 1
+      },
+      "median_weighted_web_minus_tunnel": {
+        "client_fraction": 0.0,
+        "direction_change_fraction": 0.0,
+        "window_fill_fraction": 0.0,
+        "directions_and_count": 0.0
+      },
+      "windows": [
+        {
+          "load": "sequential",
+          "directions": "CSCCSCSCCSCSC",
+          "packets_in_window": 13,
+          "client_packets": 8,
+          "changes": 10,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 5
+        },
+        {
+          "load": "idle3",
+          "directions": "CSCCSC",
+          "packets_in_window": 6,
+          "client_packets": 4,
+          "changes": 4,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 2
+        },
+        {
+          "load": "long",
+          "directions": "CSCSCCSC",
+          "packets_in_window": 8,
+          "client_packets": 5,
+          "changes": 6,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 3
+        },
+        {
+          "load": "sustained",
+          "directions": "CSCCSCCSCCSCCSC",
+          "packets_in_window": 15,
+          "client_packets": 10,
+          "changes": 10,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 5
+        },
+        {
+          "load": "short",
+          "directions": "CSC",
+          "packets_in_window": 3,
+          "client_packets": 2,
+          "changes": 2,
+          "verdict": "inconclusive",
+          "ack_52_without_syn_fin_rst": 1
+        },
+        {
+          "load": "large",
+          "directions": "CSCSCSCSCSCSCSCCSSCSCSCSCCSCCSCS",
+          "packets_in_window": 32,
+          "client_packets": 17,
+          "changes": 27,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 12
+        }
+      ]
+    },
+    "rogue/cold": {
+      "samples": 12,
+      "scored_samples": 12,
+      "common_directions": "CSCCSSCCSCSCCSCCSCSS",
+      "common_direction_ip_bytes": [
+        [
+          "C",
+          60
+        ],
+        [
+          "S",
+          60
+        ],
+        [
+          "C",
+          52
+        ],
+        [
+          "C",
+          1524
+        ],
+        [
+          "S",
+          52
+        ],
+        [
+          "S",
+          2594
+        ],
+        [
+          "C",
+          52
+        ],
+        [
+          "C",
+          1145
+        ],
+        [
+          "S",
+          777
+        ],
+        [
+          "C",
+          52
+        ],
+        [
+          "S",
+          862
+        ],
+        [
+          "C",
+          52
+        ],
+        [
+          "C",
+          137
+        ],
+        [
+          "S",
+          137
+        ],
+        [
+          "C",
+          52
+        ],
+        [
+          "C",
+          137
+        ],
+        [
+          "S",
+          52
+        ],
+        [
+          "C",
+          201
+        ],
+        [
+          "S",
+          52
+        ],
+        [
+          "S",
+          137
+        ]
+      ],
+      "first_eight_directions": {
+        "CSCCSSCC": 12
+      },
+      "median_weighted_web_minus_tunnel": {
+        "client_fraction": 0.0063244,
+        "direction_change_fraction": 9.956e-05,
+        "window_fill_fraction": 0.01041667,
+        "directions_and_count": 0.01684063
+      },
+      "windows": [
+        {
+          "load": "sustained",
+          "pair": 1,
+          "directions": "CSCCSSCCSCSCCSCCSCSSCSCCSCSSCSCS",
+          "packets_in_window": 32,
+          "client_packets": 17,
+          "changes": 23,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 14
+        },
+        {
+          "load": "long",
+          "pair": 2,
+          "directions": "CSCCSSCCSCSCCSCCSCSSCSCCSCSSCSCS",
+          "packets_in_window": 32,
+          "client_packets": 17,
+          "changes": 23,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 12
+        },
+        {
+          "load": "sequential",
+          "pair": 3,
+          "directions": "CSCCSSCCSCSCCSCCSCSSCSCCSCSSCSCS",
+          "packets_in_window": 32,
+          "client_packets": 17,
+          "changes": 23,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 12
+        },
+        {
+          "load": "short",
+          "pair": 4,
+          "directions": "CSCCSSCCSCSCCSCCSCSSCSCCSCSSC",
+          "packets_in_window": 29,
+          "client_packets": 16,
+          "changes": 20,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 13
+        },
+        {
+          "load": "large",
+          "pair": 5,
+          "directions": "CSCCSSCCSCSCCSCCSCSSSCSSCSSCSSCS",
+          "packets_in_window": 32,
+          "client_packets": 15,
+          "changes": 21,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 12
+        },
+        {
+          "load": "idle3",
+          "pair": 6,
+          "directions": "CSCCSSCCSCSCCSCCSCSSCSCCSCSSCSCS",
+          "packets_in_window": 32,
+          "client_packets": 17,
+          "changes": 23,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 12
+        },
+        {
+          "load": "long",
+          "pair": 7,
+          "directions": "CSCCSSCCSCSCCSCCSCSSCSCCSCSSCSCS",
+          "packets_in_window": 32,
+          "client_packets": 17,
+          "changes": 23,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 12
+        },
+        {
+          "load": "short",
+          "pair": 8,
+          "directions": "CSCCSSCCSCSCCSCCSCSSCSCCSCSSC",
+          "packets_in_window": 29,
+          "client_packets": 16,
+          "changes": 20,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 13
+        },
+        {
+          "load": "idle3",
+          "pair": 9,
+          "directions": "CSCCSSCCSCSCCSCCSCSSCSCCSCSSCSCS",
+          "packets_in_window": 32,
+          "client_packets": 17,
+          "changes": 23,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 12
+        },
+        {
+          "load": "large",
+          "pair": 10,
+          "directions": "CSCCSSCCSCSCCSCCSCSSSCSSCSSSCSCS",
+          "packets_in_window": 32,
+          "client_packets": 15,
+          "changes": 21,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 10
+        },
+        {
+          "load": "sequential",
+          "pair": 11,
+          "directions": "CSCCSSCCSCSCCSCCSCSSCSCCSCSSCSCS",
+          "packets_in_window": 32,
+          "client_packets": 17,
+          "changes": 23,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 12
+        },
+        {
+          "load": "sustained",
+          "pair": 12,
+          "directions": "CSCCSSCCSCSCCSCCSCSSCSCCSCSSCSCS",
+          "packets_in_window": 32,
+          "client_packets": 17,
+          "changes": 23,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 14
+        }
+      ]
+    },
+    "rogue/warm": {
+      "samples": 12,
+      "scored_samples": 12,
+      "common_directions": "CS",
+      "common_direction_ip_bytes": [
+        [
+          "C",
+          137
+        ]
+      ],
+      "first_eight_directions": {
+        "CSSCSCSS": 6,
+        "CSCCSCSS": 6
+      },
+      "median_weighted_web_minus_tunnel": {
+        "client_fraction": 0.0153488,
+        "direction_change_fraction": 0.00269865,
+        "window_fill_fraction": 0.04166667,
+        "directions_and_count": 0.06013709
+      },
+      "windows": [
+        {
+          "load": "sustained",
+          "pair": 1,
+          "directions": "CSSCSCSSCSCCSCSSCSCSSCSCSSCSCSSC",
+          "packets_in_window": 32,
+          "client_packets": 14,
+          "changes": 24,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 13
+        },
+        {
+          "load": "long",
+          "pair": 2,
+          "directions": "CSSCSCSSCSCCSCSSCSCSCS",
+          "packets_in_window": 22,
+          "client_packets": 10,
+          "changes": 17,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 8
+        },
+        {
+          "load": "sequential",
+          "pair": 3,
+          "directions": "CSCCSCSSCSCCSCSSCSCSCSC",
+          "packets_in_window": 23,
+          "client_packets": 12,
+          "changes": 18,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 8
+        },
+        {
+          "load": "short",
+          "pair": 4,
+          "directions": "CSCCSCSSCSCCSCSSC",
+          "packets_in_window": 17,
+          "client_packets": 9,
+          "changes": 12,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 8
+        },
+        {
+          "load": "large",
+          "pair": 5,
+          "directions": "CSCCSCSSSSCSCSSCSSCSCSCSCSCSCCSC",
+          "packets_in_window": 32,
+          "client_packets": 15,
+          "changes": 24,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 7
+        },
+        {
+          "load": "idle3",
+          "pair": 6,
+          "directions": "CSSCSCSSCSCCSCSSCSCSCS",
+          "packets_in_window": 22,
+          "client_packets": 10,
+          "changes": 17,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 8
+        },
+        {
+          "load": "long",
+          "pair": 7,
+          "directions": "CSSCSCSSCSCCSCSSCSCSCS",
+          "packets_in_window": 22,
+          "client_packets": 10,
+          "changes": 17,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 8
+        },
+        {
+          "load": "short",
+          "pair": 8,
+          "directions": "CSCCSCSSCSCCSCSSC",
+          "packets_in_window": 17,
+          "client_packets": 9,
+          "changes": 12,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 8
+        },
+        {
+          "load": "idle3",
+          "pair": 9,
+          "directions": "CSSCSCSSCSCCSCSSCSCSCS",
+          "packets_in_window": 22,
+          "client_packets": 10,
+          "changes": 17,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 8
+        },
+        {
+          "load": "large",
+          "pair": 10,
+          "directions": "CSCCSCSSSCSSSCSSCSSCCSCSCSCSCSSC",
+          "packets_in_window": 32,
+          "client_packets": 14,
+          "changes": 22,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 6
+        },
+        {
+          "load": "sequential",
+          "pair": 11,
+          "directions": "CSCCSCSSCSCCSCSSCSCSCSC",
+          "packets_in_window": 23,
+          "client_packets": 12,
+          "changes": 18,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 8
+        },
+        {
+          "load": "sustained",
+          "pair": 12,
+          "directions": "CSSCSCSSCSCCSCSSCSCSSCSCSSCSCSSC",
+          "packets_in_window": 32,
+          "client_packets": 14,
+          "changes": 24,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 13
+        }
+      ]
+    },
+    "xray/cold": {
+      "samples": 6,
+      "scored_samples": 6,
+      "common_directions": "CSCCSSCCCSSC",
+      "common_direction_ip_bytes": [
+        [
+          "C",
+          60
+        ],
+        [
+          "S",
+          60
+        ],
+        [
+          "C",
+          52
+        ]
+      ],
+      "first_eight_directions": {
+        "CSCCSSCC": 6
+      },
+      "median_weighted_web_minus_tunnel": {
+        "client_fraction": 0.00098039,
+        "direction_change_fraction": 0.00968819,
+        "window_fill_fraction": 0.00520833,
+        "directions_and_count": 0.01817733
+      },
+      "windows": [
+        {
+          "load": "idle3",
+          "directions": "CSCCSSCCCSSCCSC",
+          "packets_in_window": 15,
+          "client_packets": 9,
+          "changes": 8,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 6
+        },
+        {
+          "load": "sequential",
+          "directions": "CSCCSSCCCSSCSCSC",
+          "packets_in_window": 16,
+          "client_packets": 9,
+          "changes": 10,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 5
+        },
+        {
+          "load": "large",
+          "directions": "CSCCSSCCCSSCSSSCSCSCSCSSCSSCSCSC",
+          "packets_in_window": 32,
+          "client_packets": 15,
+          "changes": 22,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 13
+        },
+        {
+          "load": "short",
+          "directions": "CSCCSSCCCSSC",
+          "packets_in_window": 12,
+          "client_packets": 7,
+          "changes": 6,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 5
+        },
+        {
+          "load": "sustained",
+          "directions": "CSCCSSCCCSSCCSCCSCCSCCSC",
+          "packets_in_window": 24,
+          "client_packets": 15,
+          "changes": 14,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 9
+        },
+        {
+          "load": "long",
+          "directions": "CSCCSSCCCSSCCSC",
+          "packets_in_window": 15,
+          "client_packets": 9,
+          "changes": 8,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 6
+        }
+      ]
+    },
+    "xray/warm": {
+      "samples": 6,
+      "scored_samples": 5,
+      "common_directions": "CSC",
+      "common_direction_ip_bytes": [
+        [
+          "C",
+          138
+        ]
+      ],
+      "first_eight_directions": {
+        "CSCCSC": 2,
+        "CSCCSCCS": 1,
+        "CSCCSCSC": 1,
+        "CSCSCSCS": 1,
+        "CSC": 1
+      },
+      "median_weighted_web_minus_tunnel": {
+        "client_fraction": 0.0,
+        "direction_change_fraction": 0.0,
+        "window_fill_fraction": 0.0,
+        "directions_and_count": 0.0
+      },
+      "windows": [
+        {
+          "load": "long",
+          "directions": "CSCCSC",
+          "packets_in_window": 6,
+          "client_packets": 4,
+          "changes": 4,
+          "verdict": "inconclusive",
+          "ack_52_without_syn_fin_rst": 2
+        },
+        {
+          "load": "idle3",
+          "directions": "CSCCSC",
+          "packets_in_window": 6,
+          "client_packets": 4,
+          "changes": 4,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 2
+        },
+        {
+          "load": "sustained",
+          "directions": "CSCCSCCSCCSCCSC",
+          "packets_in_window": 15,
+          "client_packets": 10,
+          "changes": 10,
+          "verdict": "web_like",
+          "ack_52_without_syn_fin_rst": 5
+        },
+        {
+          "load": "sequential",
+          "directions": "CSCCSCSC",
+          "packets_in_window": 8,
+          "client_packets": 5,
+          "changes": 6,
+          "verdict": "inconclusive",
+          "ack_52_without_syn_fin_rst": 2
+        },
+        {
+          "load": "large",
+          "directions": "CSCSCSCSCSCSCSCSSSCSSCSCSCSCSCSC",
+          "packets_in_window": 32,
+          "client_packets": 15,
+          "changes": 28,
+          "verdict": "possible_tunnel",
+          "ack_52_without_syn_fin_rst": 14
+        },
+        {
+          "load": "short",
+          "directions": "CSC",
+          "packets_in_window": 3,
+          "client_packets": 2,
+          "changes": 2,
+          "verdict": "inconclusive",
+          "ack_52_without_syn_fin_rst": 1
+        }
+      ]
+    }
+  }
+}

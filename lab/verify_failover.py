@@ -1,6 +1,7 @@
 """Local failover experiments. Operates only on this Compose project's three named services."""
-import datetime, hashlib, json, os, random, statistics, subprocess, sys, tempfile, time, urllib.request
+import datetime, hashlib, json, os, random, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
+import workload_contract
 
 ROOT=('http://127.0.0.1:'+__import__('os').environ.get('LAB_DASHBOARD_PORT','8765'))
 SEED=20261114
@@ -23,7 +24,7 @@ def check(name, value):
 
 def probe(variant, load): return call('/single',{'kind':'vpn','variant':variant,'load':load})
 def run_scenario(name,variant='h2-failover'):
-    tasks=[load for load in ('short','large','sequential','long') for _ in range(n)]
+    tasks=[load for load in workload_contract.LOADS for _ in range(n)]
     random.Random(SEED).shuffle(tasks)
     rows=[probe(variant,load) for load in tasks]
     all_rows[name]=rows
@@ -45,11 +46,16 @@ checks={}; all_rows={}; stopped=set(); recovery=None; held_result=None; complete
 paths=[Path('state/dpi/config.json'),Path('state/client/config.json')]
 saved=[p.read_bytes() if p.exists() else None for p in paths]
 held=None
+runtime={}
 try:
-    hashes=exec_python('app',"import hashlib,json; print(json.dumps({n:hashlib.sha256(open('/lab/'+n,'rb').read()).hexdigest() for n in ('lab.py','h2_tunnel.py')}))")
+    runtime=exec_python('app', """import importlib.metadata, json, lab
+print(json.dumps({'dependencies': {name: importlib.metadata.version(name) for name in ('h2','hpack','hyperframe')},
+                  'rule_version': lab.RULE_VERSION}))""")
+
+    hashes=exec_python('app',"import hashlib,json; print(json.dumps({n:hashlib.sha256(open('/lab/'+n,'rb').read()).hexdigest() for n in ('lab.py','h2_tunnel.py','workload_contract.py')}))")
     expected={n:hashlib.sha256(Path('lab',n).read_bytes()).hexdigest() for n in hashes}
     if hashes!=expected: raise RuntimeError('running app code does not match source')
-    client_hashes=exec_python('client',"import hashlib,json; print(json.dumps({n:hashlib.sha256(open('/lab/'+n,'rb').read()).hexdigest() for n in ('lab.py','h2_tunnel.py')}))")
+    client_hashes=exec_python('client',"import hashlib,json; print(json.dumps({n:hashlib.sha256(open('/lab/'+n,'rb').read()).hexdigest() for n in ('lab.py','h2_tunnel.py','workload_contract.py')}))")
     if hashes!=client_hashes: raise RuntimeError('client code does not match app')
     call('/mode',{'mode':'pass'})
     base=run_scenario('single_primary','h2')
@@ -155,10 +161,16 @@ finally:
         else:
             tmp=p.with_name('config.stage5.restore'); tmp.write_bytes(data); os.replace(tmp,p)
     check('configuration_restored',all((p.read_bytes() if p.exists() else None)==v for p,v in zip(paths,saved)))
-    report={'status':'ok' if completed and checks and all(checks.values()) else 'fail','time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'seed':SEED,'seed_controls':'order of loads only','per_load':n,'loads':{'short':{'body_bytes':24,'requests':1},'large':{'body_bytes':786432,'requests':1},'sequential':{'body_bytes':24,'requests':3},'long':{'body_bytes':24,'requests':2,'pause_seconds':1}},'rule_version':'lab-rules-v4','mode':'pass','code_sha256':hashlib.sha256(Path('lab/lab.py').read_bytes()).hexdigest(),'h2_tunnel_sha256':hashlib.sha256(Path('lab/h2_tunnel.py').read_bytes()).hexdigest(),'compose_sha256':hashlib.sha256(Path('compose.yaml').read_bytes()).hexdigest(),'method':'monotonic time after docker compose stop relay returns until first complete, verified short response on backup; includes test and observer matching overhead','recovery_ms':recovery,'open_session':held_result,'checks':checks,'summary':{k:summary(v) for k,v in all_rows.items()},'by_load':{k:{load:summary([r for r in v if r['load']==load]) for load in ('short','large','sequential','long')} for k,v in all_rows.items()},'sessions':all_rows,'ip_packet_loss':None}
+    load_details = {name: {'body_bytes': len(workload_contract.BODIES[spec['path']]),
+                           'requests': spec['requests']}
+                    for name, spec in workload_contract.LOADS.items()}
+    for name, spec in workload_contract.LOADS.items():
+        if spec['pause_seconds']:
+            load_details[name]['pause_seconds'] = spec['pause_seconds']
+    report={'status':'ok' if completed and checks and all(checks.values()) else 'fail','time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'seed':SEED,'seed_controls':'order of loads only','per_load':n,'loads':load_details,'workload_spec_sha256':workload_contract.SPEC_SHA256,'rule_version':runtime.get('rule_version'),'mode':'pass','code_sha256':hashlib.sha256(Path('lab/lab.py').read_bytes()).hexdigest(),'h2_tunnel_sha256':hashlib.sha256(Path('lab/h2_tunnel.py').read_bytes()).hexdigest(),'compose_sha256':hashlib.sha256(Path('compose.yaml').read_bytes()).hexdigest(),'method':'monotonic time after docker compose stop relay returns until first complete, verified short response on backup; includes test and observer matching overhead','recovery_ms':recovery,'open_session':held_result,'checks':checks,'summary':{k:summary(v) for k,v in all_rows.items()},'by_load':{k:{load:summary([r for r in v if r['load']==load]) for load in workload_contract.LOADS} for k,v in all_rows.items()},'sessions':all_rows,'ip_packet_loss':None}
     report['runner_sha256']=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     report['requirements_sha256']=hashlib.sha256(Path('requirements.txt').read_bytes()).hexdigest()
-    report['dependencies']={'h2':'4.4.1','hpack':'4.2.0','hyperframe':'6.1.0'}
+    report['dependencies']=runtime.get('dependencies')
     out=Path('state/results/stage5-latest.json')
     # Keep only a bounded set of reports created by this stage; earlier archives untouched.
     out.write_text(json.dumps({k:v for k,v in report.items() if k!='sessions'},ensure_ascii=False,indent=2))

@@ -1,0 +1,265 @@
+{
+  "mode": "nonmatch",
+  "project": "rogue-dpi-tcp-87fec85efba47bd0",
+  "status": "pass",
+  "cleanup_ok": true,
+  "fixture_alt_sni": false,
+  "fixture_fault_after_workload": false,
+  "stage": "complete",
+  "direct_underlay_bypass": "unreachable",
+  "app_direct_resource_bypass": "unreachable",
+  "resource_direct_positive": true,
+  "controls": [
+    {
+      "sni": "control.local",
+      "outcome": "success"
+    },
+    {
+      "sni": "rogue-server",
+      "outcome": "success"
+    }
+  ],
+  "https_control": {
+    "outcome": "success"
+  },
+  "startup_observation": "terminal_event",
+  "client_events": [
+    {
+      "event": "kernel_rules_installed",
+      "role": "client",
+      "rules": [
+        {
+          "chain": "forward",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "forward",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "forward",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "forward",
+          "expressions": [
+            "counter"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "prerouting",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate",
+            "nat"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "prerouting",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate",
+            "nat"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "event": "authenticated",
+      "role": "client",
+      "tls": "TLSv1.3",
+      "tcp_nodelay": 0
+    }
+  ],
+  "workload": {
+    "kind": "rogue",
+    "variant": "tun-mtls-tcp-kernel-nat",
+    "load": "short",
+    "repetition": 1,
+    "tunnel_id": "rogue-dpi-tcp-87fec85efba47bd0",
+    "measurement_mode": "warm_tunnel_tcp_session",
+    "outcome": "success",
+    "latency_ms": 91.59,
+    "connect_ms": 9.33,
+    "first_verified_ms": 91.55691700289026,
+    "useful_up": 59,
+    "useful_down": 24,
+    "attempts": [
+      {
+        "outcome": "success",
+        "latency_ms": 82.22
+      }
+    ],
+    "workload_source_sha256": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+    "contract_source_sha256": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+    "session_duration_ms": 91.6
+  },
+  "candidate_activity_closed": true,
+  "observer_events": [
+    {
+      "event": "decision",
+      "mode": "nonmatch",
+      "source_ip": "10.249.2.4",
+      "source_port": 49598,
+      "observation": "known",
+      "action": "pass",
+      "first_record_bytes": 1473,
+      "sni": "control.local",
+      "fingerprint": "5a73e6404c531a5bd8a9cc422bffa976faa318714376d5f12784e3b54ff0426f"
+    },
+    {
+      "event": "decision",
+      "mode": "nonmatch",
+      "source_ip": "10.249.2.4",
+      "source_port": 49600,
+      "observation": "known",
+      "action": "pass",
+      "first_record_bytes": 1472,
+      "sni": "rogue-server",
+      "fingerprint": "5a73e6404c531a5bd8a9cc422bffa976faa318714376d5f12784e3b54ff0426f"
+    },
+    {
+      "event": "decision",
+      "mode": "nonmatch",
+      "source_ip": "10.249.2.4",
+      "source_port": 49612,
+      "observation": "known",
+      "action": "pass",
+      "first_record_bytes": 1516,
+      "sni": "web.local",
+      "fingerprint": "d1bda32b98fb76bc28e102217426829fd5b55c1152839278d4d075149a18a02d"
+    },
+    {
+      "event": "decision",
+      "mode": "nonmatch",
+      "source_ip": "10.249.2.2",
+      "source_port": 36536,
+      "observation": "known",
+      "action": "pass",
+      "first_record_bytes": 1472,
+      "sni": "rogue-server",
+      "fingerprint": "5a73e6404c531a5bd8a9cc422bffa976faa318714376d5f12784e3b54ff0426f"
+    }
+  ],
+  "observer_accepts": [
+    {
+      "event": "accepted",
+      "source_ip": "10.249.2.4",
+      "source_port": 49598
+    },
+    {
+      "event": "accepted",
+      "source_ip": "10.249.2.4",
+      "source_port": 49600
+    },
+    {
+      "event": "accepted",
+      "source_ip": "10.249.2.4",
+      "source_port": 49612
+    },
+    {
+      "event": "accepted",
+      "source_ip": "10.249.2.2",
+      "source_port": 36536
+    }
+  ],
+  "candidate": {
+    "observer_status": "matched",
+    "observer_match_count": 1,
+    "observer_accept_count": 1,
+    "observer_action": "pass",
+    "application_outcome": "success",
+    "application_reason": null,
+    "tunnel_state": "warm_tunnel_tcp_session",
+    "classification": "passed",
+    "measurement_complete": true
+  },
+  "networks": [
+    {
+      "name": "rogue-dpi-tcp-87fec85efba47bd0_appnet",
+      "internal": true
+    },
+    {
+      "name": "rogue-dpi-tcp-87fec85efba47bd0_back",
+      "internal": true
+    },
+    {
+      "name": "rogue-dpi-tcp-87fec85efba47bd0_front",
+      "internal": true
+    },
+    {
+      "name": "rogue-dpi-tcp-87fec85efba47bd0_resourcenet",
+      "internal": true
+    }
+  ],
+  "status_meaning": "measurement and controls valid; see workload and observer events for outcomes"
+}

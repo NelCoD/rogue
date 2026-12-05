@@ -1,0 +1,336 @@
+{
+  "schema": 1,
+  "status": "ok",
+  "time": "2026-11-14T20:21:38.995480+00:00",
+  "project": "rogue-awg-218647fc5dd01275",
+  "prefix": "10.249",
+  "backend": "uapi",
+  "profile": "baseline",
+  "seed": 20261115,
+  "impairment_parameters": {
+    "loss": 0.0,
+    "delay_ms": 0.0,
+    "hold_probability": 0.0,
+    "hold_ms": 0.0
+  },
+  "awg_image_id": "sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613",
+  "awg_profile": "junk3",
+  "awg_profile_parameters": {
+    "client": {
+      "jc": 3,
+      "jmin": 40,
+      "jmax": 80
+    },
+    "server": {}
+  },
+  "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "source_sha256": {
+    "run.py": "656c68e018a1aaa29c5b330f51db2554cc0b032a6f77f9bee2287f71473a94d7",
+    "prepare.py": "a451e381475482193574098bb65bd012f77d0cda2f97733ab7bdea60b5dc041a",
+    "roles.py": "4707675f2d88dc9c251eb1ce76c7f4db7c214f248806a0643ab24143a852d52a",
+    "keys.py": "f056a29804446b257058637ce695f8c35ca26cccef4831a94a65b682265e631c",
+    "udp_impair.py": "e5c912f40222dc8ed44e12859ffda0f812180563f263e08486916c66560a11bf",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+  },
+  "limitations": [
+    "local Docker IPv4 TCP-over-TUN smoke only; no actual internet or Windows",
+    "fixed experimental AWG profile; resistance not measured",
+    "host routes, host reachability, IPv6 and DNS are not verified",
+    "TUN capability probes are separate no-network containers, not all possible failures",
+    "image provenance and security not verified by this runner",
+    "seed controls random decisions only for an identical datagram arrival order",
+    "all TCP sessions share one prewarmed AWG tunnel",
+    "AWG and other transports are not interleaved session-by-session",
+    "observer byte counters include warmup, suite and teardown traffic",
+    "workload alignment fixture runs on host Python; container uses copied source and independently verifies responses",
+    "UDP application probe connects directly between the two AWG peer TUN addresses, not through the app adapter",
+    "observer counters also include the optional peer UDP probe"
+  ],
+  "workload_spec": {
+    "version": "http1-lab-v1",
+    "loads": {
+      "short": {
+        "path": "/short",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "large": {
+        "path": "/large",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "sequential": {
+        "path": "/short",
+        "requests": 3,
+        "pause_seconds": 0
+      },
+      "long": {
+        "path": "/short",
+        "requests": 2,
+        "pause_seconds": 1.0
+      }
+    },
+    "responses": {
+      "/short": {
+        "bytes": 24,
+        "sha256": "0388b0411431f887f15ea8b40180d6f6c7aad1a871dc657c6423af093b2a09ad"
+      },
+      "/large": {
+        "bytes": 786432,
+        "sha256": "19b37b48ffd9db0b1a2f8981ad40b4aa677944fa23cbcede1bb28c4b2f2dd9d6"
+      }
+    },
+    "request_template": "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: {connection}\r\n\r\n"
+  },
+  "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+  "measurement_mode": "warm_tunnel_tcp_session",
+  "workload_per_load": 1,
+  "workload_plan": [
+    {
+      "load": "long",
+      "repetition": 1
+    },
+    {
+      "load": "large",
+      "repetition": 1
+    },
+    {
+      "load": "short",
+      "repetition": 1
+    },
+    {
+      "load": "sequential",
+      "repetition": 1
+    }
+  ],
+  "workload_complete": true,
+  "workload_sessions": [
+    {
+      "kind": "awg",
+      "variant": "junk3",
+      "load": "long",
+      "repetition": 1,
+      "tunnel_id": "rogue-awg-218647fc5dd01275",
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "outcome": "success",
+      "latency_ms": 1004.33,
+      "connect_ms": 0.22,
+      "first_verified_ms": 1.4507920132018626,
+      "useful_up": 123,
+      "useful_down": 48,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.23
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 1.96
+        }
+      ],
+      "session_duration_ms": 1004.35
+    },
+    {
+      "kind": "awg",
+      "variant": "junk3",
+      "load": "large",
+      "repetition": 1,
+      "tunnel_id": "rogue-awg-218647fc5dd01275",
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "outcome": "success",
+      "latency_ms": 26.29,
+      "connect_ms": 0.3,
+      "first_verified_ms": 26.240500039421022,
+      "useful_up": 59,
+      "useful_down": 786432,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 25.93
+        }
+      ],
+      "session_duration_ms": 26.3
+    },
+    {
+      "kind": "awg",
+      "variant": "junk3",
+      "load": "short",
+      "repetition": 1,
+      "tunnel_id": "rogue-awg-218647fc5dd01275",
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "outcome": "success",
+      "latency_ms": 1.66,
+      "connect_ms": 0.17,
+      "first_verified_ms": 1.6362079768441617,
+      "useful_up": 59,
+      "useful_down": 24,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.46
+        }
+      ],
+      "session_duration_ms": 1.67
+    },
+    {
+      "kind": "awg",
+      "variant": "junk3",
+      "load": "sequential",
+      "repetition": 1,
+      "tunnel_id": "rogue-awg-218647fc5dd01275",
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "outcome": "success",
+      "latency_ms": 3.6,
+      "connect_ms": 0.15,
+      "first_verified_ms": 1.655208005104214,
+      "useful_up": 187,
+      "useful_down": 72,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.5
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.91
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.98
+        }
+      ],
+      "session_duration_ms": 3.61
+    }
+  ],
+  "tunnel_id": "rogue-awg-218647fc5dd01275",
+  "workload_runtime_sha_verified": true,
+  "workload_alignment_verified": true,
+  "workload_alignment_fixture_sha256": "f053ac65d1420eb074ce6ce5c04f391128e7e46ac5aff0fc5dcdb9d4285a92c5",
+  "tun_probes": {
+    "without_device": {
+      "device_open": false,
+      "created": false,
+      "errno": 2
+    },
+    "without_net_admin": {
+      "device_open": true,
+      "created": false,
+      "errno": 1
+    },
+    "with_net_admin": {
+      "device_open": true,
+      "created": true,
+      "errno": null
+    }
+  },
+  "app_exit_code": "0",
+  "app_result": {
+    "role": "app",
+    "verified_response": true,
+    "successful_attempt_ms": 20.46,
+    "startup_to_verified_ms": 280.25,
+    "attempts": 2,
+    "direct_tcp": {
+      "control": "unreachable",
+      "server_tun": "unreachable"
+    },
+    "workload_complete": true,
+    "workload_sessions": 4,
+    "limitations": [
+      "failure does not establish cause",
+      "no IPv6 or DNS checks",
+      "no proof of host or internet isolation"
+    ]
+  },
+  "observer_saw_bidirectional_udp": true,
+  "peer_udp_probe": {
+    "status": "pass",
+    "scope": "peer_TUN_only",
+    "positive_control": {
+      "success": true,
+      "verified_sizes": [
+        32,
+        512,
+        1200
+      ],
+      "role": "control"
+    },
+    "peer": {
+      "success": true,
+      "verified_sizes": [
+        32,
+        512,
+        1200
+      ],
+      "role": "client"
+    },
+    "limitations": [
+      "not from the app container or to the external control container"
+    ]
+  },
+  "observer": {
+    "role": "observer",
+    "status": "stopped",
+    "profile": "baseline",
+    "seed": 20261115,
+    "parameters": {
+      "loss": 0.0,
+      "delay_ms": 0.0,
+      "hold_probability": 0.0,
+      "hold_ms": 0.0
+    },
+    "ignored": 0,
+    "reordered": {
+      "client_to_server": 0,
+      "server_to_client": 0
+    },
+    "directions": {
+      "client_to_server": {
+        "received": 241,
+        "received_bytes": 25149,
+        "simulated_drops": 0,
+        "queue_drops": 0,
+        "forwarded": 241,
+        "forwarded_bytes": 25149,
+        "send_errors": 0
+      },
+      "server_to_client": {
+        "received": 605,
+        "received_bytes": 840052,
+        "simulated_drops": 0,
+        "queue_drops": 0,
+        "forwarded": 605,
+        "forwarded_bytes": 840052,
+        "send_errors": 0
+      }
+    },
+    "pending_at_stop": {
+      "client_to_server": 0,
+      "server_to_client": 0
+    },
+    "pending_bytes_at_stop": 0
+  },
+  "client_profile_readback": {
+    "role": "client",
+    "status": "profile_verified",
+    "backend": "uapi",
+    "profile": "junk3",
+    "junk": {
+      "jc": 3,
+      "jmin": 40,
+      "jmax": 80
+    }
+  },
+  "server_profile_readback": {
+    "role": "server",
+    "status": "profile_verified",
+    "backend": "uapi",
+    "profile": "default",
+    "junk": {
+      "jc": 0,
+      "jmin": 0,
+      "jmax": 0
+    }
+  },
+  "cleanup_ok": true
+}

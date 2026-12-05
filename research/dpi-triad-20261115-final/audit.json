@@ -1,0 +1,33 @@
+{
+  "status": "pass",
+  "utc": "2026-11-14T21:50:27.470931+00:00",
+  "manifest_sha256": "1fa0c0188a8b1959316850655fbf1deee3a8fa2ed987f7a609dc7626966f995e",
+  "runs": [
+    {
+      "kind": "xray",
+      "verified": true,
+      "cleanup_ok": true,
+      "report_sha256": "b84290a1141cfdbeccc5a0613a965a0db11d4ff5f8e6745a0e440851dc0033de"
+    },
+    {
+      "kind": "awg",
+      "verified": true,
+      "cleanup_ok": true,
+      "report_sha256": "ebeedbf16d11ac7545b7c929407358174e2f4b779a196531ed949c3e693afcfd"
+    },
+    {
+      "kind": "rogue",
+      "verified": true,
+      "cleanup_ok": true,
+      "report_sha256": "83342b6a5417e40e323d29c883010c8191a47d7082dbba6dcad7c68a4855cf4b"
+    }
+  ],
+  "source_changed_after_run": [
+    {
+      "path": "dpi_compare/run.py",
+      "during_run_sha256": "671c41273aee7e27757437b37aaaffc954f021ee1d17ecb2f0e6427739282646",
+      "current_sha256": "35fede773ad6070d7d8bdb3312e0b17cf31cfbed31013e8a4e5f28a71ea36a79"
+    }
+  ],
+  "note": "The orchestration source was changed after the run to reject uncertain cleanup on an incomplete child; raw child reports were rechecked with the current validator."
+}

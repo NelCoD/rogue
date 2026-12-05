@@ -52,6 +52,34 @@ class XrayCompareTests(unittest.TestCase):
         self.assertFalse(run.valid_observation({'outcome':'success','observer':{'action':'pass','rules':dict(rules,up_ge_4096=None)}}))
         self.assertFalse(run.valid_observation({'outcome':'error','observer':{'action':'pass','rules':rules}}))
 
+    def test_sni_scenario_requires_application_and_observer_agreement(self):
+        plan=run.sni_cases(42)
+        self.assertEqual(plan,run.sni_cases(42))
+        self.assertEqual({(x['mode'],x['group']) for x in plan},
+                         {(m,g) for m in ('block','nonmatch') for g in ('xray','https')})
+        event={'mode':'sni_block','sni_present':True,'action':'blocked','reason':'SNI rule'}
+        case={'mode':'block','group':'https'}
+        row={'outcome':'blocked','application_outcome':'error'}
+        self.assertTrue(run.sni_case_valid(case,row,[event]))
+        self.assertFalse(run.sni_case_valid(case,dict(row,application_outcome='success'),[event]))
+        self.assertFalse(run.sni_case_valid(case,row,[dict(event,sni_present=None)]))
+        self.assertFalse(run.sni_case_valid(case,row,None))
+        self.assertFalse(run.sni_case_valid(case,row,[event,event]))
+        case['group']='xray'
+        self.assertTrue(run.sni_case_valid(case,row,[event,event]))
+        self.assertFalse(run.sni_case_valid(case,row,[event,dict(event,action='pass')]))
+
+    def test_shared_policy_rejects_missing_or_disagreeing_controls(self):
+        case={'mode':'drop','group':'xray'}
+        row={'outcome':'error'}
+        event={'mode':'reset','action':'blocked','reason':'forced disconnect'}
+        self.assertTrue(run.shared_case_valid(case,row,[event,event]))
+        self.assertFalse(run.shared_case_valid(case,{'outcome':'success'},[event]))
+        self.assertFalse(run.shared_case_valid(case,row,[dict(event,mode='pass')]))
+        self.assertFalse(run.shared_case_valid(dict(case,group='https'),row,[event,event]))
+        self.assertTrue(run.shared_case_valid({'mode':'pass','group':'https'},
+                                             {'application_outcome':'success'},[{'mode':'pass','action':'pass'}]))
+
     def test_canary_requires_positive_control_and_detects_false_denial(self):
         prefix='10.249'; positive='a'*32; negative='b'*32
         events=[{'event':'accepted','peer':prefix+'.145.3'},
@@ -76,31 +104,33 @@ class XrayCompareTests(unittest.TestCase):
                 run.read_canary_records(bad)
 
     def test_preflight_rejects_unsafe_mounts_ports_and_networks(self):
-        names=('app','client','dpi','relay','relay_backup','exit','control','https','dashboard',
+        names=('app','client','dpi','relay','relay_backup','exit','control','https',
                'dpi_xray','relay_xray','xray_client','xray_server','canary')
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory); lab='sha256:'+'a'*64; xray='sha256:'+'b'*64
             attachments={'app':{'appnet','management'},'client':{'appnet','entry'},
                 'dpi':{'entry','transit','transit_backup'},'relay':{'transit','exitnet'},
                 'relay_backup':{'transit_backup','exitnet_backup'},'exit':{'exitnet','exitnet_backup','resource'},
-                'control':{'resource'},'https':{'exitnet'},'dashboard':{'management','ui'},
+                'control':{'resource'},'https':{'exitnet'},
                 'dpi_xray':{'entry','transit'},'relay_xray':{'transit','exitnet'},
                 'xray_client':{'appnet','entry'},'xray_server':{'exitnet','resource'},'canary':{'resource'}}
             services={name:{'image':xray if name in ('xray_client','xray_server') else lab,
                              'pull_policy':'never','read_only':True,'cap_drop':['ALL'],
                              'security_opt':['no-new-privileges:true'],'networks':{x:{} for x in attachments[name]},
                              'volumes':[{'type':'bind','source':str(root/'state')}]} for name in names}
-            services['dashboard']['ports']=[{'host_ip':'127.0.0.1'}]
-            config={'services':services,'networks':{name:{'internal':name!='ui'} for name in
-                    ('appnet','entry','transit','transit_backup','exitnet','exitnet_backup','resource','management','ui')}}
+            config={'services':services,'networks':{name:{'internal':True} for name in
+                    ('appnet','entry','transit','transit_backup','exitnet','exitnet_backup','resource','management')}}
             run.validate_compose(config,root,lab,xray)
             services['client']['volumes'][0]['source']='/tmp/elsewhere'
             with self.assertRaises(RuntimeError):run.validate_compose(config,root,lab,xray)
             services['client']['volumes'][0]['source']=str(root/'state')
-            services['dashboard']['ports'][0]['host_ip']='0.0.0.0'
+            services['app']['ports']=[{'host_ip':'127.0.0.1'}]
             with self.assertRaises(RuntimeError):run.validate_compose(config,root,lab,xray)
-            services['dashboard']['ports'][0]['host_ip']='127.0.0.1'
+            del services['app']['ports']
             config['networks']['entry']['internal']=False
+            with self.assertRaises(RuntimeError):run.validate_compose(config,root,lab,xray)
+            config['networks']['entry']['internal']=True
+            config['networks']['management']['internal']=False
             with self.assertRaises(RuntimeError):run.validate_compose(config,root,lab,xray)
 
 

@@ -1,0 +1,710 @@
+{
+  "schema": "rogue-tls13-record-padding-control-v1",
+  "application_bytes": [
+    1,
+    41,
+    63,
+    64,
+    95,
+    127,
+    128,
+    129,
+    249,
+    1399
+  ],
+  "scope": "Fresh authenticated MemoryBIO TLS sessions over a local socketpair; recorded on each writing endpoint. The same test cases passed in all three images.",
+  "images": {
+    "nat": {
+      "image": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+      "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+      "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+      "alpine_openssl_config_sha256": "a65a2cb9f4ee8ffdc7ef4f0ac600c0bdafb95b7b1ab457188ac610a62f5ad6b3"
+    },
+    "vps": {
+      "image": "sha256:2ce6bb0d8921a68ebc5a3b97b5376d1997028cb1ad4873e1475dd9e54a018e36",
+      "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+      "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+      "alpine_openssl_config_sha256": "a65a2cb9f4ee8ffdc7ef4f0ac600c0bdafb95b7b1ab457188ac610a62f5ad6b3"
+    },
+    "new-vps": {
+      "image": "sha256:1cfb4f23f3ff664bf7bae3ce92509e4420bd6b28b78f3ad483962669506846fb",
+      "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+      "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+      "alpine_openssl_config_sha256": "a65a2cb9f4ee8ffdc7ef4f0ac600c0bdafb95b7b1ab457188ac610a62f5ad6b3"
+    }
+  },
+  "deployable_image_inspection": {
+    "entrypoint": [
+      "env",
+      "OPENSSL_CONF=/opt/rogue/record-padding.cnf",
+      "python3",
+      "/opt/rogue/gateway.py"
+    ],
+    "gateway_sha256": "3edbdcd40a406024a628c361b9fc0ea571a79c0d6fe75f90b208076eb7c1338e",
+    "baked_record_config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+    "alpine_openssl_init_settings": [
+      "providers = provider_sect"
+    ],
+    "default_trust_file_before_and_after": "/etc/ssl/cert.pem",
+    "default_trust_dir_before_and_after": "/etc/ssl/certs"
+  },
+  "verified_cases_per_image": [
+    {
+      "implementation": "nat",
+      "client_padding": false,
+      "server_padding": false,
+      "same_cipher_and_verify_policy": true,
+      "client": {
+        "wire_bytes_per_record": [
+          [
+            23
+          ],
+          [
+            63
+          ],
+          [
+            85
+          ],
+          [
+            86
+          ],
+          [
+            117
+          ],
+          [
+            149
+          ],
+          [
+            150
+          ],
+          [
+            151
+          ],
+          [
+            271
+          ],
+          [
+            1421
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      },
+      "server": {
+        "wire_bytes_per_record": [
+          [
+            23
+          ],
+          [
+            63
+          ],
+          [
+            85
+          ],
+          [
+            86
+          ],
+          [
+            117
+          ],
+          [
+            149
+          ],
+          [
+            150
+          ],
+          [
+            151
+          ],
+          [
+            271
+          ],
+          [
+            1421
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      }
+    },
+    {
+      "implementation": "nat",
+      "client_padding": true,
+      "server_padding": false,
+      "same_cipher_and_verify_policy": true,
+      "client": {
+        "wire_bytes_per_record": [
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            213
+          ],
+          [
+            213
+          ],
+          [
+            277
+          ],
+          [
+            1429
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      },
+      "server": {
+        "wire_bytes_per_record": [
+          [
+            23
+          ],
+          [
+            63
+          ],
+          [
+            85
+          ],
+          [
+            86
+          ],
+          [
+            117
+          ],
+          [
+            149
+          ],
+          [
+            150
+          ],
+          [
+            151
+          ],
+          [
+            271
+          ],
+          [
+            1421
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      }
+    },
+    {
+      "implementation": "nat",
+      "client_padding": false,
+      "server_padding": true,
+      "same_cipher_and_verify_policy": true,
+      "client": {
+        "wire_bytes_per_record": [
+          [
+            23
+          ],
+          [
+            63
+          ],
+          [
+            85
+          ],
+          [
+            86
+          ],
+          [
+            117
+          ],
+          [
+            149
+          ],
+          [
+            150
+          ],
+          [
+            151
+          ],
+          [
+            271
+          ],
+          [
+            1421
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      },
+      "server": {
+        "wire_bytes_per_record": [
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            213
+          ],
+          [
+            213
+          ],
+          [
+            277
+          ],
+          [
+            1429
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      }
+    },
+    {
+      "implementation": "nat",
+      "client_padding": true,
+      "server_padding": true,
+      "same_cipher_and_verify_policy": true,
+      "client": {
+        "wire_bytes_per_record": [
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            213
+          ],
+          [
+            213
+          ],
+          [
+            277
+          ],
+          [
+            1429
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      },
+      "server": {
+        "wire_bytes_per_record": [
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            213
+          ],
+          [
+            213
+          ],
+          [
+            277
+          ],
+          [
+            1429
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      }
+    },
+    {
+      "implementation": "vps",
+      "client_padding": false,
+      "server_padding": false,
+      "same_cipher_and_verify_policy": true,
+      "client": {
+        "wire_bytes_per_record": [
+          [
+            23
+          ],
+          [
+            63
+          ],
+          [
+            85
+          ],
+          [
+            86
+          ],
+          [
+            117
+          ],
+          [
+            149
+          ],
+          [
+            150
+          ],
+          [
+            151
+          ],
+          [
+            271
+          ],
+          [
+            1421
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      },
+      "server": {
+        "wire_bytes_per_record": [
+          [
+            23
+          ],
+          [
+            63
+          ],
+          [
+            85
+          ],
+          [
+            86
+          ],
+          [
+            117
+          ],
+          [
+            149
+          ],
+          [
+            150
+          ],
+          [
+            151
+          ],
+          [
+            271
+          ],
+          [
+            1421
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      }
+    },
+    {
+      "implementation": "vps",
+      "client_padding": true,
+      "server_padding": false,
+      "same_cipher_and_verify_policy": true,
+      "client": {
+        "wire_bytes_per_record": [
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            213
+          ],
+          [
+            213
+          ],
+          [
+            277
+          ],
+          [
+            1429
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      },
+      "server": {
+        "wire_bytes_per_record": [
+          [
+            23
+          ],
+          [
+            63
+          ],
+          [
+            85
+          ],
+          [
+            86
+          ],
+          [
+            117
+          ],
+          [
+            149
+          ],
+          [
+            150
+          ],
+          [
+            151
+          ],
+          [
+            271
+          ],
+          [
+            1421
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      }
+    },
+    {
+      "implementation": "vps",
+      "client_padding": false,
+      "server_padding": true,
+      "same_cipher_and_verify_policy": true,
+      "client": {
+        "wire_bytes_per_record": [
+          [
+            23
+          ],
+          [
+            63
+          ],
+          [
+            85
+          ],
+          [
+            86
+          ],
+          [
+            117
+          ],
+          [
+            149
+          ],
+          [
+            150
+          ],
+          [
+            151
+          ],
+          [
+            271
+          ],
+          [
+            1421
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      },
+      "server": {
+        "wire_bytes_per_record": [
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            213
+          ],
+          [
+            213
+          ],
+          [
+            277
+          ],
+          [
+            1429
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      }
+    },
+    {
+      "implementation": "vps",
+      "client_padding": true,
+      "server_padding": true,
+      "same_cipher_and_verify_policy": true,
+      "client": {
+        "wire_bytes_per_record": [
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            213
+          ],
+          [
+            213
+          ],
+          [
+            277
+          ],
+          [
+            1429
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      },
+      "server": {
+        "wire_bytes_per_record": [
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            85
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            149
+          ],
+          [
+            213
+          ],
+          [
+            213
+          ],
+          [
+            277
+          ],
+          [
+            1429
+          ]
+        ],
+        "tls": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "verified_peer": true,
+        "delivery_verified": true
+      }
+    }
+  ],
+  "test_sha256": "a3bf3532168d3e5f1250067e4aae03c1b6f1ed1b69892cd012419868b2c51d5e"
+}

@@ -1,0 +1,1839 @@
+{
+  "group": "rogue",
+  "load": "short",
+  "repetition": 2,
+  "project": "rogue-align-cd33dc4b13023118",
+  "status": "pass",
+  "cleanup_ok": true,
+  "cases": [
+    {
+      "group": "rogue",
+      "load": "short",
+      "phase": "cold",
+      "status": "observed",
+      "application": {
+        "kind": "rogue",
+        "variant": "tun-mtls-tcp-kernel-nat",
+        "load": "short",
+        "repetition": 1,
+        "tunnel_id": "rogue-align-cd33dc4b13023118",
+        "measurement_mode": "warm_tunnel_tcp_session",
+        "outcome": "success",
+        "latency_ms": 91.99,
+        "connect_ms": 8.95,
+        "first_verified_ms": 91.74087503924966,
+        "useful_up": 59,
+        "useful_down": 24,
+        "attempts": [
+          {
+            "outcome": "success",
+            "latency_ms": 82.78
+          }
+        ],
+        "workload_source_sha256": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+        "contract_source_sha256": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+        "session_duration_ms": 92.01
+      },
+      "capture_raw": {
+        "event": "packet_capture_stopped",
+        "schema": "rogue-aligned-packet-v1",
+        "run_id": "rogue-align-cd33dc4b13023118-aligned-630d2afe72",
+        "observation_point": "observer_front_interface",
+        "interface": "eth1",
+        "timestamp_source": "userspace_monotonic_after_receive",
+        "capture_duration_ns": 2769543626,
+        "observed_interface_offloads": {
+          "gro": false,
+          "gso": true,
+          "tso": true
+        },
+        "socket_receive_buffer_bytes": 33554432,
+        "window_ms": 1000,
+        "burst_gap_ms": 100,
+        "burst_definition": "consecutive packets in both directions; a gap greater than threshold starts a new burst",
+        "size_definition": "IPv4 total length including IP header; no Ethernet header",
+        "stop_reason": "signal",
+        "quality": "no_known_capture_loss",
+        "kernel": {
+          "packets": 31,
+          "drops": 0
+        },
+        "excluded_by_limits": 0,
+        "unparseable": {},
+        "packets": [
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 60,
+            "capture_elapsed_ns": 939908917,
+            "elapsed_ns": 0,
+            "interarrival_ns": null,
+            "tcp_flags": {
+              "syn": true,
+              "ack": false,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 60,
+            "capture_elapsed_ns": 939971292,
+            "elapsed_ns": 62375,
+            "interarrival_ns": 62375,
+            "tcp_flags": {
+              "syn": true,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 940006625,
+            "elapsed_ns": 97708,
+            "interarrival_ns": 35333,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 1524,
+            "capture_elapsed_ns": 940336250,
+            "elapsed_ns": 427333,
+            "interarrival_ns": 329625,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 940367084,
+            "elapsed_ns": 458167,
+            "interarrival_ns": 30834,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 2436,
+            "capture_elapsed_ns": 952152959,
+            "elapsed_ns": 12244042,
+            "interarrival_ns": 11785875,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 952208375,
+            "elapsed_ns": 12299458,
+            "interarrival_ns": 55416,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 1087,
+            "capture_elapsed_ns": 952229459,
+            "elapsed_ns": 12320542,
+            "interarrival_ns": 21084,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 723,
+            "capture_elapsed_ns": 952718875,
+            "elapsed_ns": 12809958,
+            "interarrival_ns": 489416,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 992979834,
+            "elapsed_ns": 53070917,
+            "interarrival_ns": 40260959,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 757,
+            "capture_elapsed_ns": 994035209,
+            "elapsed_ns": 54126292,
+            "interarrival_ns": 1055375,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 994245417,
+            "elapsed_ns": 54336500,
+            "interarrival_ns": 210208,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 136,
+            "capture_elapsed_ns": 1780787917,
+            "elapsed_ns": 840879000,
+            "interarrival_ns": 786542500,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 136,
+            "capture_elapsed_ns": 1781219251,
+            "elapsed_ns": 841310334,
+            "interarrival_ns": 431334,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1781257001,
+            "elapsed_ns": 841348084,
+            "interarrival_ns": 37750,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 1781456459,
+            "elapsed_ns": 841547542,
+            "interarrival_ns": 199458,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1821976167,
+            "elapsed_ns": 882067250,
+            "interarrival_ns": 40519708,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 187,
+            "capture_elapsed_ns": 1822034209,
+            "elapsed_ns": 882125292,
+            "interarrival_ns": 58042,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1822050792,
+            "elapsed_ns": 882141875,
+            "interarrival_ns": 16583,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 1822369834,
+            "elapsed_ns": 882460917,
+            "interarrival_ns": 319042,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1863887584,
+            "elapsed_ns": 923978667,
+            "interarrival_ns": 41517750,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 362,
+            "capture_elapsed_ns": 1863952417,
+            "elapsed_ns": 924043500,
+            "interarrival_ns": 64833,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1863971834,
+            "elapsed_ns": 924062917,
+            "interarrival_ns": 19417,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 1864352459,
+            "elapsed_ns": 924443542,
+            "interarrival_ns": 380625,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1906114501,
+            "elapsed_ns": 966205584,
+            "interarrival_ns": 41762042,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 216,
+            "capture_elapsed_ns": 1906177792,
+            "elapsed_ns": 966268875,
+            "interarrival_ns": 63291,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1906197209,
+            "elapsed_ns": 966288292,
+            "interarrival_ns": 19417,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 1906579084,
+            "elapsed_ns": 966670167,
+            "interarrival_ns": 381875,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1949535251,
+            "elapsed_ns": 1009626334,
+            "interarrival_ns": 42956167,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          }
+        ],
+        "flows": [
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "observed_duration_ns": 1009626334,
+            "totals": {
+              "client_to_server": {
+                "packets": 16,
+                "ip_bytes": 3882
+              },
+              "server_to_client": {
+                "packets": 13,
+                "ip_bytes": 4990
+              }
+            },
+            "windows": [
+              {
+                "index": 0,
+                "start_ns": 0,
+                "end_ns": 1000000000,
+                "directions": {
+                  "client_to_server": {
+                    "packets": 15,
+                    "ip_bytes": 3830
+                  },
+                  "server_to_client": {
+                    "packets": 13,
+                    "ip_bytes": 4990
+                  }
+                }
+              },
+              {
+                "index": 1,
+                "start_ns": 1000000000,
+                "end_ns": 2000000000,
+                "directions": {
+                  "client_to_server": {
+                    "packets": 1,
+                    "ip_bytes": 52
+                  },
+                  "server_to_client": {
+                    "packets": 0,
+                    "ip_bytes": 0
+                  }
+                }
+              }
+            ],
+            "bursts": [
+              {
+                "start_ns": 0,
+                "end_ns": 54336500,
+                "directions": {
+                  "client_to_server": {
+                    "packets": 7,
+                    "ip_bytes": 2879
+                  },
+                  "server_to_client": {
+                    "packets": 5,
+                    "ip_bytes": 4028
+                  }
+                }
+              },
+              {
+                "start_ns": 840879000,
+                "end_ns": 1009626334,
+                "directions": {
+                  "client_to_server": {
+                    "packets": 9,
+                    "ip_bytes": 1003
+                  },
+                  "server_to_client": {
+                    "packets": 8,
+                    "ip_bytes": 962
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "capture_origin_ns": 315603708330997
+      },
+      "capture": {
+        "event": "packet_capture_stopped",
+        "schema": "rogue-aligned-packet-v1",
+        "run_id": "rogue-align-cd33dc4b13023118-aligned-630d2afe72",
+        "observation_point": "observer_front_interface",
+        "interface": "eth1",
+        "timestamp_source": "userspace_monotonic_after_receive",
+        "capture_duration_ns": 2769543626,
+        "observed_interface_offloads": {
+          "gro": false,
+          "gso": true,
+          "tso": true
+        },
+        "socket_receive_buffer_bytes": 33554432,
+        "window_ms": 1000,
+        "burst_gap_ms": 100,
+        "burst_definition": "consecutive packets in both directions; a gap greater than threshold starts a new burst",
+        "size_definition": "IPv4 total length including IP header; no Ethernet header",
+        "stop_reason": "signal",
+        "quality": "no_known_capture_loss",
+        "kernel": {
+          "packets": 31,
+          "drops": 0
+        },
+        "excluded_by_limits": 0,
+        "unparseable": {},
+        "packets": [
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 60,
+            "capture_elapsed_ns": 939908917,
+            "elapsed_ns": 0,
+            "interarrival_ns": null,
+            "tcp_flags": {
+              "syn": true,
+              "ack": false,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 60,
+            "capture_elapsed_ns": 939971292,
+            "elapsed_ns": 62375,
+            "interarrival_ns": 62375,
+            "tcp_flags": {
+              "syn": true,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 940006625,
+            "elapsed_ns": 97708,
+            "interarrival_ns": 35333,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 1524,
+            "capture_elapsed_ns": 940336250,
+            "elapsed_ns": 427333,
+            "interarrival_ns": 329625,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 940367084,
+            "elapsed_ns": 458167,
+            "interarrival_ns": 30834,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 2436,
+            "capture_elapsed_ns": 952152959,
+            "elapsed_ns": 12244042,
+            "interarrival_ns": 11785875,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 952208375,
+            "elapsed_ns": 12299458,
+            "interarrival_ns": 55416,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 1087,
+            "capture_elapsed_ns": 952229459,
+            "elapsed_ns": 12320542,
+            "interarrival_ns": 21084,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 723,
+            "capture_elapsed_ns": 952718875,
+            "elapsed_ns": 12809958,
+            "interarrival_ns": 489416,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 992979834,
+            "elapsed_ns": 53070917,
+            "interarrival_ns": 40260959,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 757,
+            "capture_elapsed_ns": 994035209,
+            "elapsed_ns": 54126292,
+            "interarrival_ns": 1055375,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 994245417,
+            "elapsed_ns": 54336500,
+            "interarrival_ns": 210208,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 136,
+            "capture_elapsed_ns": 1780787917,
+            "elapsed_ns": 840879000,
+            "interarrival_ns": 786542500,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 136,
+            "capture_elapsed_ns": 1781219251,
+            "elapsed_ns": 841310334,
+            "interarrival_ns": 431334,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1781257001,
+            "elapsed_ns": 841348084,
+            "interarrival_ns": 37750,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 1781456459,
+            "elapsed_ns": 841547542,
+            "interarrival_ns": 199458,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1821976167,
+            "elapsed_ns": 882067250,
+            "interarrival_ns": 40519708,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 187,
+            "capture_elapsed_ns": 1822034209,
+            "elapsed_ns": 882125292,
+            "interarrival_ns": 58042,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1822050792,
+            "elapsed_ns": 882141875,
+            "interarrival_ns": 16583,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 1822369834,
+            "elapsed_ns": 882460917,
+            "interarrival_ns": 319042,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1863887584,
+            "elapsed_ns": 923978667,
+            "interarrival_ns": 41517750,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 362,
+            "capture_elapsed_ns": 1863952417,
+            "elapsed_ns": 924043500,
+            "interarrival_ns": 64833,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1863971834,
+            "elapsed_ns": 924062917,
+            "interarrival_ns": 19417,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 1864352459,
+            "elapsed_ns": 924443542,
+            "interarrival_ns": 380625,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1906114501,
+            "elapsed_ns": 966205584,
+            "interarrival_ns": 41762042,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 216,
+            "capture_elapsed_ns": 1906177792,
+            "elapsed_ns": 966268875,
+            "interarrival_ns": 63291,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1906197209,
+            "elapsed_ns": 966288292,
+            "interarrival_ns": 19417,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 1906579084,
+            "elapsed_ns": 966670167,
+            "interarrival_ns": 381875,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1949535251,
+            "elapsed_ns": 1009626334,
+            "interarrival_ns": 42956167,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          }
+        ],
+        "flows": [
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "observed_duration_ns": 1009626334,
+            "totals": {
+              "client_to_server": {
+                "packets": 16,
+                "ip_bytes": 3882
+              },
+              "server_to_client": {
+                "packets": 13,
+                "ip_bytes": 4990
+              }
+            },
+            "windows": [
+              {
+                "index": 0,
+                "start_ns": 0,
+                "end_ns": 1000000000,
+                "directions": {
+                  "client_to_server": {
+                    "packets": 15,
+                    "ip_bytes": 3830
+                  },
+                  "server_to_client": {
+                    "packets": 13,
+                    "ip_bytes": 4990
+                  }
+                }
+              },
+              {
+                "index": 1,
+                "start_ns": 1000000000,
+                "end_ns": 2000000000,
+                "directions": {
+                  "client_to_server": {
+                    "packets": 1,
+                    "ip_bytes": 52
+                  },
+                  "server_to_client": {
+                    "packets": 0,
+                    "ip_bytes": 0
+                  }
+                }
+              }
+            ],
+            "bursts": [
+              {
+                "start_ns": 0,
+                "end_ns": 54336500,
+                "directions": {
+                  "client_to_server": {
+                    "packets": 7,
+                    "ip_bytes": 2879
+                  },
+                  "server_to_client": {
+                    "packets": 5,
+                    "ip_bytes": 4028
+                  }
+                }
+              },
+              {
+                "start_ns": 840879000,
+                "end_ns": 1009626334,
+                "directions": {
+                  "client_to_server": {
+                    "packets": 9,
+                    "ip_bytes": 1003
+                  },
+                  "server_to_client": {
+                    "packets": 8,
+                    "ip_bytes": 962
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "capture_origin_ns": 315603708330997,
+        "phase_check": "valid"
+      },
+      "prewarm_verified": false,
+      "state_evidence": "observer ready before outer peer startup"
+    },
+    {
+      "group": "rogue",
+      "load": "short",
+      "phase": "warm",
+      "status": "observed",
+      "application": {
+        "kind": "rogue",
+        "variant": "tun-mtls-tcp-kernel-nat",
+        "load": "short",
+        "repetition": 1,
+        "tunnel_id": "rogue-align-cd33dc4b13023118",
+        "measurement_mode": "warm_tunnel_tcp_session",
+        "outcome": "success",
+        "latency_ms": 91.15,
+        "connect_ms": 8.37,
+        "first_verified_ms": 91.03412501281127,
+        "useful_up": 59,
+        "useful_down": 24,
+        "attempts": [
+          {
+            "outcome": "success",
+            "latency_ms": 82.65
+          }
+        ],
+        "workload_source_sha256": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+        "contract_source_sha256": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+        "session_duration_ms": 91.16
+      },
+      "capture_raw": {
+        "event": "packet_capture_stopped",
+        "schema": "rogue-aligned-packet-v1",
+        "run_id": "rogue-align-cd33dc4b13023118-aligned-5bdc45e8fb",
+        "observation_point": "observer_front_interface",
+        "interface": "eth1",
+        "timestamp_source": "userspace_monotonic_after_receive",
+        "capture_duration_ns": 1934457460,
+        "observed_interface_offloads": {
+          "gro": false,
+          "gso": true,
+          "tso": true
+        },
+        "socket_receive_buffer_bytes": 33554432,
+        "window_ms": 1000,
+        "burst_gap_ms": 100,
+        "burst_definition": "consecutive packets in both directions; a gap greater than threshold starts a new burst",
+        "size_definition": "IPv4 total length including IP header; no Ethernet header",
+        "stop_reason": "signal",
+        "quality": "no_known_capture_loss",
+        "kernel": {
+          "packets": 17,
+          "drops": 0
+        },
+        "excluded_by_limits": 0,
+        "unparseable": {},
+        "packets": [
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 136,
+            "capture_elapsed_ns": 952928251,
+            "elapsed_ns": 0,
+            "interarrival_ns": null,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 136,
+            "capture_elapsed_ns": 953303459,
+            "elapsed_ns": 375208,
+            "interarrival_ns": 375208,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 953337834,
+            "elapsed_ns": 409583,
+            "interarrival_ns": 34375,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 953478709,
+            "elapsed_ns": 550458,
+            "interarrival_ns": 140875,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 994196084,
+            "elapsed_ns": 41267833,
+            "interarrival_ns": 40717375,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 187,
+            "capture_elapsed_ns": 994257543,
+            "elapsed_ns": 41329292,
+            "interarrival_ns": 61459,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 994275751,
+            "elapsed_ns": 41347500,
+            "interarrival_ns": 18208,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 994640959,
+            "elapsed_ns": 41712708,
+            "interarrival_ns": 365208,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1035288668,
+            "elapsed_ns": 82360417,
+            "interarrival_ns": 40647709,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 362,
+            "capture_elapsed_ns": 1035564084,
+            "elapsed_ns": 82635833,
+            "interarrival_ns": 275416,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1035685293,
+            "elapsed_ns": 82757042,
+            "interarrival_ns": 121209,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 1036527209,
+            "elapsed_ns": 83598958,
+            "interarrival_ns": 841916,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1077116251,
+            "elapsed_ns": 124188000,
+            "interarrival_ns": 40589042,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 216,
+            "capture_elapsed_ns": 1077236251,
+            "elapsed_ns": 124308000,
+            "interarrival_ns": 120000,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1077254584,
+            "elapsed_ns": 124326333,
+            "interarrival_ns": 18333,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 1077587793,
+            "elapsed_ns": 124659542,
+            "interarrival_ns": 333209,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1118058876,
+            "elapsed_ns": 165130625,
+            "interarrival_ns": 40471083,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          }
+        ],
+        "flows": [
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "observed_duration_ns": 165130625,
+            "totals": {
+              "client_to_server": {
+                "packets": 9,
+                "ip_bytes": 1003
+              },
+              "server_to_client": {
+                "packets": 8,
+                "ip_bytes": 962
+              }
+            },
+            "windows": [
+              {
+                "index": 0,
+                "start_ns": 0,
+                "end_ns": 1000000000,
+                "directions": {
+                  "client_to_server": {
+                    "packets": 9,
+                    "ip_bytes": 1003
+                  },
+                  "server_to_client": {
+                    "packets": 8,
+                    "ip_bytes": 962
+                  }
+                }
+              }
+            ],
+            "bursts": [
+              {
+                "start_ns": 0,
+                "end_ns": 165130625,
+                "directions": {
+                  "client_to_server": {
+                    "packets": 9,
+                    "ip_bytes": 1003
+                  },
+                  "server_to_client": {
+                    "packets": 8,
+                    "ip_bytes": 962
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "capture_origin_ns": 315607443162915
+      },
+      "capture": {
+        "event": "packet_capture_stopped",
+        "schema": "rogue-aligned-packet-v1",
+        "run_id": "rogue-align-cd33dc4b13023118-aligned-5bdc45e8fb",
+        "observation_point": "observer_front_interface",
+        "interface": "eth1",
+        "timestamp_source": "userspace_monotonic_after_receive",
+        "capture_duration_ns": 1934457460,
+        "observed_interface_offloads": {
+          "gro": false,
+          "gso": true,
+          "tso": true
+        },
+        "socket_receive_buffer_bytes": 33554432,
+        "window_ms": 1000,
+        "burst_gap_ms": 100,
+        "burst_definition": "consecutive packets in both directions; a gap greater than threshold starts a new burst",
+        "size_definition": "IPv4 total length including IP header; no Ethernet header",
+        "stop_reason": "signal",
+        "quality": "no_known_capture_loss",
+        "kernel": {
+          "packets": 17,
+          "drops": 0
+        },
+        "excluded_by_limits": 0,
+        "unparseable": {},
+        "packets": [
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 136,
+            "capture_elapsed_ns": 952928251,
+            "elapsed_ns": 0,
+            "interarrival_ns": null,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 136,
+            "capture_elapsed_ns": 953303459,
+            "elapsed_ns": 375208,
+            "interarrival_ns": 375208,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 953337834,
+            "elapsed_ns": 409583,
+            "interarrival_ns": 34375,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 953478709,
+            "elapsed_ns": 550458,
+            "interarrival_ns": 140875,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 994196084,
+            "elapsed_ns": 41267833,
+            "interarrival_ns": 40717375,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 187,
+            "capture_elapsed_ns": 994257543,
+            "elapsed_ns": 41329292,
+            "interarrival_ns": 61459,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 994275751,
+            "elapsed_ns": 41347500,
+            "interarrival_ns": 18208,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 994640959,
+            "elapsed_ns": 41712708,
+            "interarrival_ns": 365208,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1035288668,
+            "elapsed_ns": 82360417,
+            "interarrival_ns": 40647709,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 362,
+            "capture_elapsed_ns": 1035564084,
+            "elapsed_ns": 82635833,
+            "interarrival_ns": 275416,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1035685293,
+            "elapsed_ns": 82757042,
+            "interarrival_ns": 121209,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 1036527209,
+            "elapsed_ns": 83598958,
+            "interarrival_ns": 841916,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1077116251,
+            "elapsed_ns": 124188000,
+            "interarrival_ns": 40589042,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 216,
+            "capture_elapsed_ns": 1077236251,
+            "elapsed_ns": 124308000,
+            "interarrival_ns": 120000,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1077254584,
+            "elapsed_ns": 124326333,
+            "interarrival_ns": 18333,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "server_to_client",
+            "ip_bytes": 128,
+            "capture_elapsed_ns": 1077587793,
+            "elapsed_ns": 124659542,
+            "interarrival_ns": 333209,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          },
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "direction": "client_to_server",
+            "ip_bytes": 52,
+            "capture_elapsed_ns": 1118058876,
+            "elapsed_ns": 165130625,
+            "interarrival_ns": 40471083,
+            "tcp_flags": {
+              "syn": false,
+              "ack": true,
+              "fin": false,
+              "rst": false
+            }
+          }
+        ],
+        "flows": [
+          {
+            "flow_id": 1,
+            "transport": "tcp",
+            "observed_duration_ns": 165130625,
+            "totals": {
+              "client_to_server": {
+                "packets": 9,
+                "ip_bytes": 1003
+              },
+              "server_to_client": {
+                "packets": 8,
+                "ip_bytes": 962
+              }
+            },
+            "windows": [
+              {
+                "index": 0,
+                "start_ns": 0,
+                "end_ns": 1000000000,
+                "directions": {
+                  "client_to_server": {
+                    "packets": 9,
+                    "ip_bytes": 1003
+                  },
+                  "server_to_client": {
+                    "packets": 8,
+                    "ip_bytes": 962
+                  }
+                }
+              }
+            ],
+            "bursts": [
+              {
+                "start_ns": 0,
+                "end_ns": 165130625,
+                "directions": {
+                  "client_to_server": {
+                    "packets": 9,
+                    "ip_bytes": 1003
+                  },
+                  "server_to_client": {
+                    "packets": 8,
+                    "ip_bytes": 962
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "capture_origin_ns": 315607443162915,
+        "phase_check": "valid"
+      },
+      "prewarm_verified": true,
+      "state_evidence": "same peer container after successful cold workload"
+    }
+  ],
+  "isolation_checks": {
+    "app_direct_resource": "unreachable",
+    "server_direct_resource": "reachable"
+  },
+  "peer_ids": {
+    "client": "df9015f8cf627c0ad9fd0b43a7711d8b2d878e1f711d65b35c08812727759037"
+  }
+}

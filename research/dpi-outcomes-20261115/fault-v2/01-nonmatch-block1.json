@@ -1,0 +1,252 @@
+{
+  "mode": "nonmatch",
+  "project": "rogue-dpi-tcp-9f08531def645120",
+  "status": "fail",
+  "cleanup_ok": true,
+  "fixture_alt_sni": false,
+  "fixture_fault_after_workload": true,
+  "stage": "rogue_tunnel",
+  "direct_underlay_bypass": "unreachable",
+  "app_direct_resource_bypass": "unreachable",
+  "resource_direct_positive": true,
+  "controls": [
+    {
+      "sni": "control.local",
+      "outcome": "success"
+    },
+    {
+      "sni": "rogue-server",
+      "outcome": "success"
+    }
+  ],
+  "https_control": {
+    "outcome": "success"
+  },
+  "startup_observation": "terminal_event",
+  "client_events": [
+    {
+      "event": "kernel_rules_installed",
+      "role": "client",
+      "rules": [
+        {
+          "chain": "forward",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "forward",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "forward",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "forward",
+          "expressions": [
+            "counter"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "prerouting",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate",
+            "nat"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "prerouting",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate",
+            "nat"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "event": "authenticated",
+      "role": "client",
+      "tls": "TLSv1.3",
+      "tcp_nodelay": 0
+    }
+  ],
+  "workload": {
+    "kind": "rogue",
+    "variant": "tun-mtls-tcp-kernel-nat",
+    "load": "short",
+    "repetition": 1,
+    "tunnel_id": "rogue-dpi-tcp-9f08531def645120",
+    "measurement_mode": "warm_tunnel_tcp_session",
+    "outcome": "success",
+    "latency_ms": 102.83,
+    "connect_ms": 13.6,
+    "first_verified_ms": 102.77241602307186,
+    "useful_up": 59,
+    "useful_down": 24,
+    "attempts": [
+      {
+        "outcome": "success",
+        "latency_ms": 89.16
+      }
+    ],
+    "workload_source_sha256": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+    "contract_source_sha256": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+    "session_duration_ms": 102.85
+  },
+  "reason": "intentional fixture failure after application result",
+  "server_log": "{\"event\": \"kernel_rules_installed\", \"role\": \"server\", \"rules\": [{\"chain\": \"forward\", \"expressions\": [\"payload\", \"cmp\", \"payload\", \"cmp\", \"counter\", \"immediate\"], \"counters\": [{\"bytes\": 0, \"packets\": 0}]}, {\"chain\": \"forward\", \"expressions\": [\"payload\", \"cmp\", \"payload\", \"cmp\", \"counter\", \"immediate\"], \"counters\": [{\"bytes\": 0, \"packets\": 0}]}, {\"chain\": \"forward\", \"expressions\": [\"counter\"], \"counters\": [{\"bytes\": 0, \"packets\": 0}]}, {\"chain\": \"postrouting\", \"expressions\": [\"payload\", \"cmp\", \"payload\", \"cmp\", \"counter\", \"immediate\", \"nat\"], \"counters\": [{\"bytes\": 0, \"packets\": 0}]}]}\n{\"event\": \"listening\"}\n{\"event\": \"authenticated\", \"role\": \"server\", \"tls\": \"TLSv1.3\", \"tcp_nodelay\": 0}\n{\"event\": \"relay_stopped\", \"role\": \"server\", \"counters\": {\"sent\": 0, \"received\": 0, \"rejected_out\": 1, \"rejected_in\": 0, \"icmp_errors_sent\": 0, \"icmp_errors_received\": 0}, \"rejected_samples\": [{\"direction\": \"out\", \"length\": 48, \"ip_version\": 6}]}\n{\"event\": \"authenticated\", \"role\": \"server\", \"tls\": \"TLSv1.3\", \"tcp_nodelay\": 0}\n{\"event\": \"relay_stopped\", \"role\": \"server\", \"counters\": {\"sent\": 0, \"received\": 0, \"rejected_out\": 0, \"rejected_in\": 0, \"icmp_errors_sent\": 0, \"icmp_errors_received\": 0}, \"rejected_samples\": []}\n{\"event\": \"authenticated\", \"role\": \"server\", \"tls\": \"TLSv1.3\", \"tcp_nodelay\": 0}",
+  "observer_log": "{\"event\": \"listening\"}\n{\"event\": \"accepted\", \"source_ip\": \"10.241.2.4\", \"source_port\": 59914}\n{\"event\": \"decision\", \"mode\": \"nonmatch\", \"source_ip\": \"10.241.2.4\", \"source_port\": 59914, \"observation\": \"known\", \"action\": \"pass\", \"first_record_bytes\": 1473, \"sni\": \"control.local\", \"fingerprint\": \"5a73e6404c531a5bd8a9cc422bffa976faa318714376d5f12784e3b54ff0426f\"}\n{\"event\": \"accepted\", \"source_ip\": \"10.241.2.4\", \"source_port\": 59920}\n{\"event\": \"decision\", \"mode\": \"nonmatch\", \"source_ip\": \"10.241.2.4\", \"source_port\": 59920, \"observation\": \"known\", \"action\": \"pass\", \"first_record_bytes\": 1472, \"sni\": \"rogue-server\", \"fingerprint\": \"5a73e6404c531a5bd8a9cc422bffa976faa318714376d5f12784e3b54ff0426f\"}\n{\"event\": \"accepted\", \"source_ip\": \"10.241.2.4\", \"source_port\": 59934}\n{\"event\": \"decision\", \"mode\": \"nonmatch\", \"source_ip\": \"10.241.2.4\", \"source_port\": 59934, \"observation\": \"known\", \"action\": \"pass\", \"first_record_bytes\": 1516, \"sni\": \"web.local\", \"fingerprint\": \"d1bda32b98fb76bc28e102217426829fd5b55c1152839278d4d075149a18a02d\"}\n{\"event\": \"accepted\", \"source_ip\": \"10.241.2.2\", \"source_port\": 57314}\n{\"event\": \"decision\", \"mode\": \"nonmatch\", \"source_ip\": \"10.241.2.2\", \"source_port\": 57314, \"observation\": \"known\", \"action\": \"pass\", \"first_record_bytes\": 1472, \"sni\": \"rogue-server\", \"fingerprint\": \"5a73e6404c531a5bd8a9cc422bffa976faa318714376d5f12784e3b54ff0426f\"}",
+  "client_log": "",
+  "resource_log": "{\"event\": \"resource_started\", \"address\": \"10.241.3.3\"}",
+  "web_log": "{\"event\": \"listening\"}",
+  "candidate_activity_closed": true,
+  "observer_events": [
+    {
+      "event": "decision",
+      "mode": "nonmatch",
+      "source_ip": "10.241.2.4",
+      "source_port": 59914,
+      "observation": "known",
+      "action": "pass",
+      "first_record_bytes": 1473,
+      "sni": "control.local",
+      "fingerprint": "5a73e6404c531a5bd8a9cc422bffa976faa318714376d5f12784e3b54ff0426f"
+    },
+    {
+      "event": "decision",
+      "mode": "nonmatch",
+      "source_ip": "10.241.2.4",
+      "source_port": 59920,
+      "observation": "known",
+      "action": "pass",
+      "first_record_bytes": 1472,
+      "sni": "rogue-server",
+      "fingerprint": "5a73e6404c531a5bd8a9cc422bffa976faa318714376d5f12784e3b54ff0426f"
+    },
+    {
+      "event": "decision",
+      "mode": "nonmatch",
+      "source_ip": "10.241.2.4",
+      "source_port": 59934,
+      "observation": "known",
+      "action": "pass",
+      "first_record_bytes": 1516,
+      "sni": "web.local",
+      "fingerprint": "d1bda32b98fb76bc28e102217426829fd5b55c1152839278d4d075149a18a02d"
+    },
+    {
+      "event": "decision",
+      "mode": "nonmatch",
+      "source_ip": "10.241.2.2",
+      "source_port": 57314,
+      "observation": "known",
+      "action": "pass",
+      "first_record_bytes": 1472,
+      "sni": "rogue-server",
+      "fingerprint": "5a73e6404c531a5bd8a9cc422bffa976faa318714376d5f12784e3b54ff0426f"
+    }
+  ],
+  "observer_accepts": [
+    {
+      "event": "accepted",
+      "source_ip": "10.241.2.4",
+      "source_port": 59914
+    },
+    {
+      "event": "accepted",
+      "source_ip": "10.241.2.4",
+      "source_port": 59920
+    },
+    {
+      "event": "accepted",
+      "source_ip": "10.241.2.4",
+      "source_port": 59934
+    },
+    {
+      "event": "accepted",
+      "source_ip": "10.241.2.2",
+      "source_port": 57314
+    }
+  ],
+  "candidate": {
+    "observer_status": "matched",
+    "observer_match_count": 1,
+    "observer_accept_count": 1,
+    "observer_action": "pass",
+    "application_outcome": "success",
+    "application_reason": null,
+    "tunnel_state": "warm_tunnel_tcp_session",
+    "classification": "passed",
+    "measurement_complete": true
+  }
+}

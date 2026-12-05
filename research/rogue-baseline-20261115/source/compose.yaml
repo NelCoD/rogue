@@ -1,0 +1,81 @@
+name: rogue-vpn-lab
+x-common: &common
+  build: .
+  environment:
+    LAB_NET_PREFIX: ${LAB_NET_PREFIX:-172.29}
+    LAB_DASHBOARD_PORT: ${LAB_DASHBOARD_PORT:-8765}
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  volumes: ["./state/health:/health"]
+services:
+  app:
+    <<: *common
+    command: ["python", "lab.py", "app"]
+    networks:
+      appnet: {ipv4_address: "${LAB_NET_PREFIX:-172.29}.141.2"}
+      management: {}
+    volumes: ["./state/health:/health", "./state/dpi:/dpi", "./state/client:/client", "./state/results:/results", "./secrets/client/ca.crt:/ca.crt:ro"]
+  client:
+    <<: *common
+    command: ["python", "lab.py", "client"]
+    networks:
+      appnet: {ipv4_address: "${LAB_NET_PREFIX:-172.29}.141.3"}
+      entry: {ipv4_address: "${LAB_NET_PREFIX:-172.29}.142.2"}
+    volumes: ["./secrets/client:/certs:ro", "./state/client:/client", "./state/health:/health"]
+  dpi:
+    <<: *common
+    command: ["python", "lab.py", "dpi"]
+    networks:
+      entry: {ipv4_address: "${LAB_NET_PREFIX:-172.29}.142.3"}
+      transit: {ipv4_address: "${LAB_NET_PREFIX:-172.29}.143.2"}
+      transit_backup: {ipv4_address: "${LAB_NET_PREFIX:-172.29}.146.2"}
+    volumes: ["./state/dpi:/dpi", "./state/health:/health"]
+  relay:
+    <<: *common
+    command: ["python", "lab.py", "relay"]
+    networks:
+      transit: {ipv4_address: "${LAB_NET_PREFIX:-172.29}.143.3"}
+      exitnet: {ipv4_address: "${LAB_NET_PREFIX:-172.29}.144.2"}
+  relay_backup:
+    <<: *common
+    command: ["python", "lab.py", "relay_backup"]
+    networks:
+      transit_backup: {ipv4_address: "${LAB_NET_PREFIX:-172.29}.146.3"}
+      exitnet_backup: {ipv4_address: "${LAB_NET_PREFIX:-172.29}.147.2"}
+  exit:
+    <<: *common
+    command: ["python", "lab.py", "exit"]
+    networks:
+      exitnet: {ipv4_address: "${LAB_NET_PREFIX:-172.29}.144.3"}
+      exitnet_backup: {ipv4_address: "${LAB_NET_PREFIX:-172.29}.147.3"}
+      resource: {ipv4_address: "${LAB_NET_PREFIX:-172.29}.145.2"}
+    volumes: ["./secrets/server:/certs:ro", "./state/health:/health"]
+  control:
+    <<: *common
+    command: ["python", "lab.py", "control"]
+    networks:
+      resource: {ipv4_address: "${LAB_NET_PREFIX:-172.29}.145.3"}
+  https:
+    <<: *common
+    command: ["python", "lab.py", "https"]
+    networks:
+      exitnet: {ipv4_address: "${LAB_NET_PREFIX:-172.29}.144.4"}
+    volumes: ["./secrets/https:/certs:ro", "./state/health:/health"]
+  dashboard:
+    <<: *common
+    command: ["python", "lab.py", "dashboard"]
+    ports: ["127.0.0.1:${LAB_DASHBOARD_PORT:-8765}:8080"]
+    networks: [management, ui]
+    volumes: ["./state:/state", "./state/health:/health"]
+networks:
+  appnet: {internal: true, ipam: {config: [{subnet: "${LAB_NET_PREFIX:-172.29}.141.0/24"}]}}
+  entry: {internal: true, ipam: {config: [{subnet: "${LAB_NET_PREFIX:-172.29}.142.0/24"}]}}
+  transit: {internal: true, ipam: {config: [{subnet: "${LAB_NET_PREFIX:-172.29}.143.0/24"}]}}
+  transit_backup: {internal: true, ipam: {config: [{subnet: "${LAB_NET_PREFIX:-172.29}.146.0/24"}]}}
+  exitnet: {internal: true, ipam: {config: [{subnet: "${LAB_NET_PREFIX:-172.29}.144.0/24"}]}}
+  exitnet_backup: {internal: true, ipam: {config: [{subnet: "${LAB_NET_PREFIX:-172.29}.147.0/24"}]}}
+  resource: {internal: true, ipam: {config: [{subnet: "${LAB_NET_PREFIX:-172.29}.145.0/24"}]}}
+  management: {internal: true}
+  ui: {}

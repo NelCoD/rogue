@@ -1,0 +1,146 @@
+{
+  "schema": 1,
+  "status": "fail",
+  "utc": "2026-11-14T19:33:51.350315+00:00",
+  "project": "rogue-gateway-7a36e7ba9b0c9f5b",
+  "temporary_directory": "/var/folders/31/p_ptbty963qdytm6wvpknvs40000gn/T/rogue-gateway-_e8rifxv",
+  "image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "prefix": "10.251",
+  "mtu": 1400,
+  "source_sha256": {
+    "gateway_poc/run.py": "b6661d0c2a658c6739e029a323e5038181023ed33cbec7580d253ea116961020",
+    "gateway_poc/gateway.py": "620de497ba4d4a7d58b4458a986c0722c105b2d09c75537f54ac28f9f4b8e13f",
+    "gateway_poc/resource.py": "749967b799d449d8b1d87719cc132282e976311da7d671378c2f1f043615740f",
+    "gateway_poc/probes.py": "d6ded2cc8e56f14c34f9d5bffb50e5506676a556bb74168dac801448bd2afae8",
+    "gateway_poc/translate.py": "6c9d058943643ea0a9aaa06aca35c5c7024230dc034260f8c108c1307107eb9d",
+    "tun_poc/peer.py": "0d0631059cfbbfd1b18c7f956b42971a4c6934f96bf0c17d0e3ac1ad3595cb94",
+    "tun_poc/control.py": "561b17e9dc8b626b3bf2b7e06b30fb47d9bc8b4736402101d232638024e382bd",
+    "tun_poc/checks.py": "96ef9cbdf27e2ba830e099a0b03fb5545ebccd69639ca38ddcc9d85966d910b7",
+    "tun_poc/run.py": "8ec46a98bbf1e43fd1b8fa73199a5429cf3caab795dc32282f43e5f2bfcac171",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+  },
+  "workload_spec": {
+    "version": "http1-lab-v1",
+    "loads": {
+      "short": {
+        "path": "/short",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "large": {
+        "path": "/large",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "sequential": {
+        "path": "/short",
+        "requests": 3,
+        "pause_seconds": 0
+      },
+      "long": {
+        "path": "/short",
+        "requests": 2,
+        "pause_seconds": 1.0
+      }
+    },
+    "responses": {
+      "/short": {
+        "bytes": 24,
+        "sha256": "0388b0411431f887f15ea8b40180d6f6c7aad1a871dc657c6423af093b2a09ad"
+      },
+      "/large": {
+        "bytes": 786432,
+        "sha256": "19b37b48ffd9db0b1a2f8981ad40b4aa677944fa23cbcede1bb28c4b2f2dd9d6"
+      }
+    },
+    "request_template": "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: {connection}\r\n\r\n"
+  },
+  "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+  "limitations": [
+    "local Docker Linux only; no internet, Windows or DPI test",
+    "TCP-over-TCP; no loss/reordering, DNS, IPv6 or VPS test",
+    "one warm TLS tunnel, one sample per workload; not comparable to Xray or AWG",
+    "local image provenance, complete host isolation and behavior after crash are not proven"
+  ],
+  "docker_version": "27.5.1 linux/arm64",
+  "host_openssl": "OpenSSL 3.6.0 1 Oct 2025 (Library: OpenSSL 3.6.0 1 Oct 2025)",
+  "direct_controls_before": {
+    "resource_direct_positive": true,
+    "trap_direct_positive": true
+  },
+  "before_route": {
+    "unrouted_resource_unreachable": true,
+    "error": "OSError",
+    "cap_eff": "0000000000000000"
+  },
+  "app_route": "10.251.3.3 via 10.251.1.3 dev eth0  src 10.251.1.2",
+  "resource_route": "10.251.3.20 via 10.251.3.2 dev eth0  src 10.251.3.3",
+  "server_forward_route": "10.251.3.3 from 10.251.3.20 dev eth0  iif rogue0",
+  "server_rp_filter": "/proc/sys/net/ipv4/conf/all/rp_filter 0\n/proc/sys/net/ipv4/conf/default/rp_filter 0\n/proc/sys/net/ipv4/conf/erspan0/rp_filter 0\n/proc/sys/net/ipv4/conf/eth0/rp_filter 0\n/proc/sys/net/ipv4/conf/eth1/rp_filter 0\n/proc/sys/net/ipv4/conf/gre0/rp_filter 0\n/proc/sys/net/ipv4/conf/gretap0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip6_vti0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip6gre0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip6tnl0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip_vti0/rp_filter 0\n/proc/sys/net/ipv4/conf/lo/rp_filter 0\n/proc/sys/net/ipv4/conf/rogue0/rp_filter 0\n/proc/sys/net/ipv4/conf/sit0/rp_filter 0\n/proc/sys/net/ipv4/conf/tunl0/rp_filter 0",
+  "resource_rp_filter": "/proc/sys/net/ipv4/conf/all/rp_filter 0\n/proc/sys/net/ipv4/conf/default/rp_filter 0\n/proc/sys/net/ipv4/conf/erspan0/rp_filter 0\n/proc/sys/net/ipv4/conf/eth0/rp_filter 0\n/proc/sys/net/ipv4/conf/gre0/rp_filter 0\n/proc/sys/net/ipv4/conf/gretap0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip6_vti0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip6gre0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip6tnl0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip_vti0/rp_filter 0\n/proc/sys/net/ipv4/conf/lo/rp_filter 0\n/proc/sys/net/ipv4/conf/sit0/rp_filter 0\n/proc/sys/net/ipv4/conf/tunl0/rp_filter 0",
+  "server_forwarding": "/proc/sys/net/ipv4/conf/all/forwarding 1\n/proc/sys/net/ipv4/conf/default/forwarding 1\n/proc/sys/net/ipv4/conf/erspan0/forwarding 1\n/proc/sys/net/ipv4/conf/eth0/forwarding 1\n/proc/sys/net/ipv4/conf/eth1/forwarding 1\n/proc/sys/net/ipv4/conf/gre0/forwarding 1\n/proc/sys/net/ipv4/conf/gretap0/forwarding 1\n/proc/sys/net/ipv4/conf/ip6_vti0/forwarding 1\n/proc/sys/net/ipv4/conf/ip6gre0/forwarding 1\n/proc/sys/net/ipv4/conf/ip6tnl0/forwarding 1\n/proc/sys/net/ipv4/conf/ip_vti0/forwarding 1\n/proc/sys/net/ipv4/conf/lo/forwarding 1\n/proc/sys/net/ipv4/conf/rogue0/forwarding 1\n/proc/sys/net/ipv4/conf/sit0/forwarding 1\n/proc/sys/net/ipv4/conf/tunl0/forwarding 1",
+  "server_snmp_before": "Ip: Forwarding DefaultTTL InReceives InHdrErrors InAddrErrors ForwDatagrams InUnknownProtos InDiscards InDelivers OutRequests OutDiscards OutNoRoutes ReasmTimeout ReasmReqds ReasmOKs ReasmFails FragOKs FragFails FragCreates OutTransmits\nIp: 1 64 3 0 0 0 0 0 2 2 0 0 0 0 0 0 0 0 0 2\nIcmp: InMsgs InErrors InCsumErrors InDestUnreachs InTimeExcds InParmProbs InSrcQuenchs InRedirects InEchos InEchoReps InTimestamps InTimestampReps InAddrMasks InAddrMaskReps OutMsgs OutErrors OutRateLimitGlobal OutRateLimitHost OutDestUnreachs OutTimeExcds OutParmProbs OutSrcQuenchs OutRedirects OutEchos OutEchoReps OutTimestamps OutTimestampReps OutAddrMasks OutAddrMaskReps\nIcmp: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nTcp: RtoAlgorithm RtoMin RtoMax MaxConn ActiveOpens PassiveOpens AttemptFails EstabResets CurrEstab InSegs OutSegs RetransSegs InErrs OutRsts InCsumErrors\nTcp: 1 200 120000 -1 0 0 0 0 0 0 0 0 0 0 0\nUdp: InDatagrams NoPorts InErrors OutDatagrams RcvbufErrors SndbufErrors InCsumErrors IgnoredMulti MemErrors\nUdp: 2 0 0 2 0 0 0 0 0\nUdpLite: InDatagrams NoPorts InErrors OutDatagrams RcvbufErrors SndbufErrors InCsumErrors IgnoredMulti MemErrors\nUdpLite: 0 0 0 0 0 0 0 0 0",
+  "resource_snmp_before": "Ip: Forwarding DefaultTTL InReceives InHdrErrors InAddrErrors ForwDatagrams InUnknownProtos InDiscards InDelivers OutRequests OutDiscards OutNoRoutes ReasmTimeout ReasmReqds ReasmOKs ReasmFails FragOKs FragFails FragCreates OutTransmits\nIp: 1 64 2 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 0 1\nIcmp: InMsgs InErrors InCsumErrors InDestUnreachs InTimeExcds InParmProbs InSrcQuenchs InRedirects InEchos InEchoReps InTimestamps InTimestampReps InAddrMasks InAddrMaskReps OutMsgs OutErrors OutRateLimitGlobal OutRateLimitHost OutDestUnreachs OutTimeExcds OutParmProbs OutSrcQuenchs OutRedirects OutEchos OutEchoReps OutTimestamps OutTimestampReps OutAddrMasks OutAddrMaskReps\nIcmp: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nTcp: RtoAlgorithm RtoMin RtoMax MaxConn ActiveOpens PassiveOpens AttemptFails EstabResets CurrEstab InSegs OutSegs RetransSegs InErrs OutRsts InCsumErrors\nTcp: 1 200 120000 -1 0 0 0 0 0 0 0 0 0 0 0\nUdp: InDatagrams NoPorts InErrors OutDatagrams RcvbufErrors SndbufErrors InCsumErrors IgnoredMulti MemErrors\nUdp: 1 0 0 1 0 0 0 0 0\nUdpLite: InDatagrams NoPorts InErrors OutDatagrams RcvbufErrors SndbufErrors InCsumErrors IgnoredMulti MemErrors\nUdpLite: 0 0 0 0 0 0 0 0 0",
+  "bad_auth": {
+    "bad_auth_rejected": true
+  },
+  "server_policy_probe": {
+    "authenticated_injection_allowed_echo": true,
+    "authenticated_injection_trap_and_spoof_no_response": true
+  },
+  "server_injection_counters": {
+    "sent": 1,
+    "received": 1,
+    "rejected_out": 2,
+    "rejected_in": 2
+  },
+  "direct_controls_after_policy": {
+    "resource_direct_positive": true,
+    "trap_direct_positive": true
+  },
+  "networks": [
+    {
+      "name": "rogue-gateway-7a36e7ba9b0c9f5b_appnet",
+      "internal": true,
+      "subnets": [
+        "10.251.1.0/24"
+      ]
+    },
+    {
+      "name": "rogue-gateway-7a36e7ba9b0c9f5b_resourcenet",
+      "internal": true,
+      "subnets": [
+        "10.251.3.0/24"
+      ]
+    },
+    {
+      "name": "rogue-gateway-7a36e7ba9b0c9f5b_underlay",
+      "internal": true,
+      "subnets": [
+        "10.251.2.0/24"
+      ]
+    }
+  ],
+  "routes": {
+    "app": "10.251.1.0/24 dev eth0 scope link  src 10.251.1.2 \n10.251.3.3 via 10.251.1.3 dev eth0 \n10.251.3.4 via 10.251.1.3 dev eth0",
+    "client": "10.251.1.0/24 dev eth0 scope link  src 10.251.1.3 \n10.251.2.0/24 dev eth1 scope link  src 10.251.2.2 \n10.251.3.3 dev rogue0 scope link \n10.251.3.4 dev rogue0 scope link \n10.253.240.0/30 dev rogue0 scope link  src 10.253.240.2",
+    "server": "10.251.2.0/24 dev eth1 scope link  src 10.251.2.3 \n10.251.3.0/24 dev eth0 scope link  src 10.251.3.2 \n10.251.3.20 dev rogue0 scope link \n10.253.240.0/30 dev rogue0 scope link  src 10.253.240.1",
+    "resource": "10.251.3.0/24 dev eth0 scope link  src 10.251.3.3 \n10.251.3.20 via 10.251.3.2 dev eth0",
+    "trap": "10.251.3.0/24 dev eth0 scope link  src 10.251.3.4"
+  },
+  "container_runtime": "3.12.16 OpenSSL 3.5.9 29 Sep 2026",
+  "ip_forward": {
+    "client": "1",
+    "server": "1"
+  },
+  "reason": "command failed: docker compose (exit 1): {\"error\": \"TimeoutError\", \"message\": \"timed out\"}\n",
+  "server_log": "{\"event\": \"listening\"}\n{\"event\": \"authentication_failed\"}\n{\"event\": \"authenticated\", \"role\": \"server\", \"tls\": \"TLSv1.3\"}\n{\"event\": \"relay_stopped\", \"role\": \"server\", \"counters\": {\"sent\": 1, \"received\": 1, \"rejected_out\": 2, \"rejected_in\": 2}, \"rejected_samples\": [{\"direction\": \"out\", \"length\": 48, \"ip_version\": 6}, {\"direction\": \"out\", \"length\": 48, \"ip_version\": 6}, {\"direction\": \"in\", \"src\": \"10.251.1.2\", \"dst\": \"10.251.3.4\", \"protocol\": 17}, {\"direction\": \"in\", \"src\": \"10.251.1.9\", \"dst\": \"10.251.3.3\", \"protocol\": 17}]}\n{\"event\": \"authenticated\", \"role\": \"server\", \"tls\": \"TLSv1.3\"}",
+  "resource_log": "{\"event\": \"resource_started\", \"address\": \"10.251.3.3\"}\n{\"event\": \"udp_received\", \"source_ip\": \"10.251.3.2\", \"bytes\": 13}\n{\"event\": \"udp_received\", \"source_ip\": \"10.251.3.20\", \"bytes\": 16}\n{\"event\": \"udp_received\", \"source_ip\": \"10.251.3.2\", \"bytes\": 13}",
+  "trap_log": "{\"event\": \"trap_started\", \"address\": \"10.251.3.4\"}",
+  "client_log": "",
+  "client_peer_log": "{\"event\": \"authenticated\", \"role\": \"client\", \"tls\": \"TLSv1.3\"}",
+  "server_snmp_after": "Ip: Forwarding DefaultTTL InReceives InHdrErrors InAddrErrors ForwDatagrams InUnknownProtos InDiscards InDelivers OutRequests OutDiscards OutNoRoutes ReasmTimeout ReasmReqds ReasmOKs ReasmFails FragOKs FragFails FragCreates OutTransmits\nIp: 1 64 32 0 0 2 0 0 29 24 0 0 0 0 0 0 0 0 0 26\nIcmp: InMsgs InErrors InCsumErrors InDestUnreachs InTimeExcds InParmProbs InSrcQuenchs InRedirects InEchos InEchoReps InTimestamps InTimestampReps InAddrMasks InAddrMaskReps OutMsgs OutErrors OutRateLimitGlobal OutRateLimitHost OutDestUnreachs OutTimeExcds OutParmProbs OutSrcQuenchs OutRedirects OutEchos OutEchoReps OutTimestamps OutTimestampReps OutAddrMasks OutAddrMaskReps\nIcmp: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nTcp: RtoAlgorithm RtoMin RtoMax MaxConn ActiveOpens PassiveOpens AttemptFails EstabResets CurrEstab InSegs OutSegs RetransSegs InErrs OutRsts InCsumErrors\nTcp: 1 200 120000 -1 0 3 0 2 1 25 23 0 0 2 0\nUdp: InDatagrams NoPorts InErrors OutDatagrams RcvbufErrors SndbufErrors InCsumErrors IgnoredMulti MemErrors\nUdp: 4 0 0 4 0 0 0 0 0\nUdpLite: InDatagrams NoPorts InErrors OutDatagrams RcvbufErrors SndbufErrors InCsumErrors IgnoredMulti MemErrors\nUdpLite: 0 0 0 0 0 0 0 0 0",
+  "resource_snmp_after": "Ip: Forwarding DefaultTTL InReceives InHdrErrors InAddrErrors ForwDatagrams InUnknownProtos InDiscards InDelivers OutRequests OutDiscards OutNoRoutes ReasmTimeout ReasmReqds ReasmOKs ReasmFails FragOKs FragFails FragCreates OutTransmits\nIp: 1 64 4 0 0 0 0 0 3 3 0 0 0 0 0 0 0 0 0 3\nIcmp: InMsgs InErrors InCsumErrors InDestUnreachs InTimeExcds InParmProbs InSrcQuenchs InRedirects InEchos InEchoReps InTimestamps InTimestampReps InAddrMasks InAddrMaskReps OutMsgs OutErrors OutRateLimitGlobal OutRateLimitHost OutDestUnreachs OutTimeExcds OutParmProbs OutSrcQuenchs OutRedirects OutEchos OutEchoReps OutTimestamps OutTimestampReps OutAddrMasks OutAddrMaskReps\nIcmp: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nTcp: RtoAlgorithm RtoMin RtoMax MaxConn ActiveOpens PassiveOpens AttemptFails EstabResets CurrEstab InSegs OutSegs RetransSegs InErrs OutRsts InCsumErrors\nTcp: 1 200 120000 -1 0 0 0 0 0 0 0 0 0 0 0\nUdp: InDatagrams NoPorts InErrors OutDatagrams RcvbufErrors SndbufErrors InCsumErrors IgnoredMulti MemErrors\nUdp: 3 0 0 3 0 0 0 0 0\nUdpLite: InDatagrams NoPorts InErrors OutDatagrams RcvbufErrors SndbufErrors InCsumErrors IgnoredMulti MemErrors\nUdpLite: 0 0 0 0 0 0 0 0 0",
+  "cleanup_ok": true,
+  "temporary_directory_removed": true
+}

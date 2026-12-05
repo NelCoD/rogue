@@ -1,0 +1,382 @@
+{
+  "mode": "drop",
+  "project": "rogue-awg-dpi-7024082c177cdd1b",
+  "status": "pass",
+  "stage": "complete",
+  "cleanup_ok": true,
+  "tun_probes": {
+    "without_device": {
+      "device_open": false,
+      "created": false,
+      "errno": 2
+    },
+    "without_net_admin": {
+      "device_open": true,
+      "created": false,
+      "errno": 1
+    },
+    "with_net_admin": {
+      "device_open": true,
+      "created": true,
+      "errno": null
+    }
+  },
+  "peer_profiles": {
+    "awg_client": {
+      "role": "client",
+      "status": "profile_verified",
+      "backend": "uapi",
+      "profile": "junk3",
+      "junk": {
+        "jc": 3,
+        "jmin": 40,
+        "jmax": 80
+      }
+    },
+    "awg_server": {
+      "role": "server",
+      "status": "profile_verified",
+      "backend": "uapi",
+      "profile": "default",
+      "junk": {
+        "jc": 0,
+        "jmin": 0,
+        "jmax": 0
+      }
+    }
+  },
+  "app_direct_bypass": "unreachable",
+  "resource_direct_positive": true,
+  "udp_control_direct_positive": {
+    "outcome": "success"
+  },
+  "udp_control": {
+    "outcome": "error",
+    "error_type": "TimeoutError"
+  },
+  "sessions": [
+    {
+      "kind": "awg",
+      "variant": "junk3",
+      "load": "short",
+      "repetition": 1,
+      "tunnel_id": "rogue-awg-dpi-7024082c177cdd1b",
+      "measurement_mode": "first_app_session_no_prewarm",
+      "outcome": "error",
+      "latency_ms": null,
+      "connect_ms": 7.59,
+      "first_verified_ms": null,
+      "useful_up": 0,
+      "useful_down": 0,
+      "attempts": [
+        {
+          "outcome": "error",
+          "latency_ms": null
+        }
+      ],
+      "reason": "timeout",
+      "session_duration_ms": 8017.51,
+      "state": "first_attempt"
+    },
+    {
+      "kind": "awg",
+      "variant": "junk3",
+      "load": "short",
+      "repetition": 2,
+      "tunnel_id": "rogue-awg-dpi-7024082c177cdd1b",
+      "measurement_mode": "app_session_after_failed_tunnel",
+      "outcome": "error",
+      "latency_ms": null,
+      "connect_ms": 7.19,
+      "first_verified_ms": null,
+      "useful_up": 0,
+      "useful_down": 0,
+      "attempts": [
+        {
+          "outcome": "error",
+          "latency_ms": null
+        }
+      ],
+      "reason": "timeout",
+      "session_duration_ms": 8017.28,
+      "state": "after_failed_attempt"
+    }
+  ],
+  "resource_metrics": {
+    "sessions": [
+      {
+        "before": {
+          "status": "ok",
+          "roles": {
+            "awg_client": {
+              "container_id": "9eb1cccc91fc179bb3161041d33a81392795f392b7159bebb2edab520b52970d",
+              "monotonic_ns": 315995959106375,
+              "cpu_total_ns": 196254000,
+              "interfaces": {
+                "eth0": {
+                  "rx_bytes": 1626,
+                  "tx_bytes": 0
+                },
+                "eth1": {
+                  "rx_bytes": 1538,
+                  "tx_bytes": 0
+                }
+              },
+              "memory_usage_bytes": 23035904
+            },
+            "awg_server": {
+              "container_id": "137a77f2bd64795e2c259f4590a22210baddd37e7007aec1811bacd043b532ce",
+              "monotonic_ns": 315997970348750,
+              "cpu_total_ns": 273648000,
+              "interfaces": {
+                "eth0": {
+                  "rx_bytes": 1496,
+                  "tx_bytes": 0
+                },
+                "eth1": {
+                  "rx_bytes": 2014,
+                  "tx_bytes": 481
+                }
+              },
+              "memory_usage_bytes": 25382912
+            }
+          },
+          "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+        },
+        "after": {
+          "status": "ok",
+          "roles": {
+            "awg_client": {
+              "container_id": "9eb1cccc91fc179bb3161041d33a81392795f392b7159bebb2edab520b52970d",
+              "monotonic_ns": 316008123110583,
+              "cpu_total_ns": 224026000,
+              "interfaces": {
+                "eth0": {
+                  "rx_bytes": 2041,
+                  "tx_bytes": 290
+                },
+                "eth1": {
+                  "rx_bytes": 1622,
+                  "tx_bytes": 1054
+                }
+              },
+              "memory_usage_bytes": 23252992
+            },
+            "awg_server": {
+              "container_id": "137a77f2bd64795e2c259f4590a22210baddd37e7007aec1811bacd043b532ce",
+              "monotonic_ns": 316010136417250,
+              "cpu_total_ns": 279767000,
+              "interfaces": {
+                "eth0": {
+                  "rx_bytes": 1496,
+                  "tx_bytes": 0
+                },
+                "eth1": {
+                  "rx_bytes": 2014,
+                  "tx_bytes": 481
+                }
+              },
+              "memory_usage_bytes": 25350144
+            }
+          },
+          "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+        },
+        "delta": {
+          "status": "ok",
+          "roles": {
+            "awg_client": {
+              "cpu_ns": 27772000,
+              "elapsed_ns": 12164004208,
+              "interfaces": {
+                "eth0": {
+                  "rx_bytes": 415,
+                  "tx_bytes": 290
+                },
+                "eth1": {
+                  "rx_bytes": 84,
+                  "tx_bytes": 1054
+                }
+              },
+              "memory_usage_before_bytes": 23035904,
+              "memory_usage_after_bytes": 23252992
+            },
+            "awg_server": {
+              "cpu_ns": 6119000,
+              "elapsed_ns": 12166068500,
+              "interfaces": {
+                "eth0": {
+                  "rx_bytes": 0,
+                  "tx_bytes": 0
+                },
+                "eth1": {
+                  "rx_bytes": 0,
+                  "tx_bytes": 0
+                }
+              },
+              "memory_usage_before_bytes": 25382912,
+              "memory_usage_after_bytes": 25350144
+            }
+          },
+          "peer_cpu_ns": 33891000,
+          "peer_ethernet_bytes": 1843,
+          "scope": "sum of peer cgroup CPU and all peer ethernet RX/TX; includes multiple boundaries and measurement overhead"
+        }
+      },
+      {
+        "before": {
+          "status": "ok",
+          "roles": {
+            "awg_client": {
+              "container_id": "9eb1cccc91fc179bb3161041d33a81392795f392b7159bebb2edab520b52970d",
+              "monotonic_ns": 316012149304583,
+              "cpu_total_ns": 226876000,
+              "interfaces": {
+                "eth0": {
+                  "rx_bytes": 2041,
+                  "tx_bytes": 290
+                },
+                "eth1": {
+                  "rx_bytes": 1622,
+                  "tx_bytes": 1579
+                }
+              },
+              "memory_usage_bytes": 23265280
+            },
+            "awg_server": {
+              "container_id": "137a77f2bd64795e2c259f4590a22210baddd37e7007aec1811bacd043b532ce",
+              "monotonic_ns": 316014213894291,
+              "cpu_total_ns": 282992000,
+              "interfaces": {
+                "eth0": {
+                  "rx_bytes": 1496,
+                  "tx_bytes": 0
+                },
+                "eth1": {
+                  "rx_bytes": 2014,
+                  "tx_bytes": 481
+                }
+              },
+              "memory_usage_bytes": 25350144
+            }
+          },
+          "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+        },
+        "after": {
+          "status": "ok",
+          "roles": {
+            "awg_client": {
+              "container_id": "9eb1cccc91fc179bb3161041d33a81392795f392b7159bebb2edab520b52970d",
+              "monotonic_ns": 316024778944208,
+              "cpu_total_ns": 239379000,
+              "interfaces": {
+                "eth0": {
+                  "rx_bytes": 2372,
+                  "tx_bytes": 550
+                },
+                "eth1": {
+                  "rx_bytes": 1622,
+                  "tx_bytes": 3053
+                }
+              },
+              "memory_usage_bytes": 23650304
+            },
+            "awg_server": {
+              "container_id": "137a77f2bd64795e2c259f4590a22210baddd37e7007aec1811bacd043b532ce",
+              "monotonic_ns": 316026816177416,
+              "cpu_total_ns": 289066000,
+              "interfaces": {
+                "eth0": {
+                  "rx_bytes": 1496,
+                  "tx_bytes": 0
+                },
+                "eth1": {
+                  "rx_bytes": 2014,
+                  "tx_bytes": 481
+                }
+              },
+              "memory_usage_bytes": 25358336
+            }
+          },
+          "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+        },
+        "delta": {
+          "status": "ok",
+          "roles": {
+            "awg_client": {
+              "cpu_ns": 12503000,
+              "elapsed_ns": 12629639625,
+              "interfaces": {
+                "eth0": {
+                  "rx_bytes": 331,
+                  "tx_bytes": 260
+                },
+                "eth1": {
+                  "rx_bytes": 0,
+                  "tx_bytes": 1474
+                }
+              },
+              "memory_usage_before_bytes": 23265280,
+              "memory_usage_after_bytes": 23650304
+            },
+            "awg_server": {
+              "cpu_ns": 6074000,
+              "elapsed_ns": 12602283125,
+              "interfaces": {
+                "eth0": {
+                  "rx_bytes": 0,
+                  "tx_bytes": 0
+                },
+                "eth1": {
+                  "rx_bytes": 0,
+                  "tx_bytes": 0
+                }
+              },
+              "memory_usage_before_bytes": 25350144,
+              "memory_usage_after_bytes": 25358336
+            }
+          },
+          "peer_cpu_ns": 18577000,
+          "peer_ethernet_bytes": 2065,
+          "scope": "sum of peer cgroup CPU and all peer ethernet RX/TX; includes multiple boundaries and measurement overhead"
+        }
+      }
+    ]
+  },
+  "observer": {
+    "event": "stopped",
+    "mode": "drop",
+    "directions": {
+      "client_to_server": {
+        "received": 24,
+        "forwarded": 0,
+        "dropped": 24,
+        "send_errors": 0,
+        "bytes": 2003
+      },
+      "server_to_client": {
+        "received": 0,
+        "forwarded": 0,
+        "dropped": 0,
+        "send_errors": 0,
+        "bytes": 0
+      }
+    },
+    "ignored": 0,
+    "control_directions": {
+      "client_to_server": {
+        "received": 1,
+        "forwarded": 0,
+        "dropped": 1,
+        "send_errors": 0,
+        "bytes": 29
+      },
+      "server_to_client": {
+        "received": 0,
+        "forwarded": 0,
+        "dropped": 0,
+        "send_errors": 0,
+        "bytes": 0
+      }
+    }
+  }
+}

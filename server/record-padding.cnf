@@ -1,0 +1,12 @@
+# Extend the pinned Alpine config so its activated providers and other
+# initialization modules remain in effect. Only the tunnel process uses this file.
+.include /etc/ssl/openssl.cnf
+
+[openssl_init]
+ssl_conf = rogue_ssl
+
+[rogue_ssl]
+system_default = rogue_record_options
+
+[rogue_record_options]
+RecordPadding = 64

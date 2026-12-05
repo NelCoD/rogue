@@ -1,0 +1,1090 @@
+{
+  "schema": 1,
+  "status": "pass",
+  "utc": "2026-11-14T20:42:53.028055+00:00",
+  "project": "rogue-nat-27792ea115a8c697",
+  "temporary_directory": "/var/folders/31/p_ptbty963qdytm6wvpknvs40000gn/T/rogue-nat-jnzu0wy0",
+  "image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "prefix": "10.249",
+  "tun_mtu": 1400,
+  "nat_backend": "Linux kernel nf_tables / conntrack",
+  "fault_after_start": false,
+  "tcp_nodelay_mode": "off",
+  "source_sha256": {
+    "nat_poc/run.py": "e84752e06b86082836f80b9bdaf472fce46c75d68c1cdfdc623f92cce28d69d6",
+    "nat_poc/peer.py": "9a4c073fdce14033100a148ea0a0654a820aa0dfade3327fdca42e83973ce688",
+    "nat_poc/nft_kernel.py": "ad9b6eab424fb2d9b76ebc4a93ece6a4afe42a9262aa7a7b4c08e6ad39a083bf",
+    "nat_poc/resource.py": "65349d07c325e6018f23243ca24b7cde5d0cd9c777bc3a135df62042b67c7b4b",
+    "nat_poc/probes.py": "3d4a7e19ab928c7714a2f27d0766bbbb94a40f63a6b3a4aebd9a6dd8fa1fa53d",
+    "gateway_poc/run.py": "53720e1849fbefea01f266977d10b2e4f1354b364061e68acf82730613a11901",
+    "gateway_poc/probes.py": "239d9cd6aa7cf17153ae226d9f63190e95b5c3132935f9d922c1496c8f76a7a5",
+    "gateway_poc/resource.py": "749967b799d449d8b1d87719cc132282e976311da7d671378c2f1f043615740f",
+    "tun_poc/run.py": "8ec46a98bbf1e43fd1b8fa73199a5429cf3caab795dc32282f43e5f2bfcac171",
+    "tun_poc/peer.py": "0d0631059cfbbfd1b18c7f956b42971a4c6934f96bf0c17d0e3ac1ad3595cb94",
+    "tun_poc/checks.py": "96ef9cbdf27e2ba830e099a0b03fb5545ebccd69639ca38ddcc9d85966d910b7",
+    "tun_poc/control.py": "561b17e9dc8b626b3bf2b7e06b30fb47d9bc8b4736402101d232638024e382bd",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+    "nat_poc/workload.py": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7"
+  },
+  "workload_spec": {
+    "version": "http1-lab-v1",
+    "loads": {
+      "short": {
+        "path": "/short",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "large": {
+        "path": "/large",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "sequential": {
+        "path": "/short",
+        "requests": 3,
+        "pause_seconds": 0
+      },
+      "long": {
+        "path": "/short",
+        "requests": 2,
+        "pause_seconds": 1.0
+      }
+    },
+    "responses": {
+      "/short": {
+        "bytes": 24,
+        "sha256": "0388b0411431f887f15ea8b40180d6f6c7aad1a871dc657c6423af093b2a09ad"
+      },
+      "/large": {
+        "bytes": 786432,
+        "sha256": "19b37b48ffd9db0b1a2f8981ad40b4aa677944fa23cbcede1bb28c4b2f2dd9d6"
+      }
+    },
+    "request_template": "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: {connection}\r\n\r\n"
+  },
+  "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+  "limitations": [
+    "local Linux Docker only; no internet, Windows, VPS or censorship tests",
+    "experimental custom fixed-rule netlink controller; not an audited firewall or production setup",
+    "only app/resource fixed IPv4 endpoints; TCP-over-TCP; no controlled loss or DNS/IPv6",
+    "one warm tunnel per run; no fair Xray/AWG comparison; host and image trust not established"
+  ],
+  "measurement_mode": "warm_tunnel_tcp_session",
+  "seed": 20261115,
+  "workload_per_load": 2,
+  "tunnel_id": "rogue-nat-27792ea115a8c697",
+  "workload_plan": [
+    {
+      "load": "large",
+      "repetition": 1
+    },
+    {
+      "load": "long",
+      "repetition": 1
+    },
+    {
+      "load": "sequential",
+      "repetition": 2
+    },
+    {
+      "load": "short",
+      "repetition": 2
+    },
+    {
+      "load": "long",
+      "repetition": 2
+    },
+    {
+      "load": "large",
+      "repetition": 2
+    },
+    {
+      "load": "short",
+      "repetition": 1
+    },
+    {
+      "load": "sequential",
+      "repetition": 1
+    }
+  ],
+  "workload_sessions": [
+    {
+      "kind": "rogue",
+      "variant": "tun-mtls-tcp-kernel-nat",
+      "load": "large",
+      "repetition": 1,
+      "tunnel_id": "rogue-nat-27792ea115a8c697",
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "outcome": "success",
+      "latency_ms": 81.03,
+      "connect_ms": 8.34,
+      "first_verified_ms": 80.9895420097746,
+      "useful_up": 59,
+      "useful_down": 786432,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 72.64
+        }
+      ],
+      "workload_source_sha256": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+      "contract_source_sha256": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+      "session_duration_ms": 81.05
+    },
+    {
+      "kind": "rogue",
+      "variant": "tun-mtls-tcp-kernel-nat",
+      "load": "long",
+      "repetition": 1,
+      "tunnel_id": "rogue-nat-27792ea115a8c697",
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "outcome": "success",
+      "latency_ms": 1101.56,
+      "connect_ms": 8.22,
+      "first_verified_ms": 93.73162500560284,
+      "useful_up": 123,
+      "useful_down": 48,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 85.5
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 4.06
+        }
+      ],
+      "workload_source_sha256": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+      "contract_source_sha256": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+      "session_duration_ms": 1101.61
+    },
+    {
+      "kind": "rogue",
+      "variant": "tun-mtls-tcp-kernel-nat",
+      "load": "sequential",
+      "repetition": 2,
+      "tunnel_id": "rogue-nat-27792ea115a8c697",
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "outcome": "success",
+      "latency_ms": 144.49,
+      "connect_ms": 12.95,
+      "first_verified_ms": 98.47137494944036,
+      "useful_up": 187,
+      "useful_down": 72,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 85.51
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 45.59
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.37
+        }
+      ],
+      "workload_source_sha256": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+      "contract_source_sha256": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+      "session_duration_ms": 144.51
+    },
+    {
+      "kind": "rogue",
+      "variant": "tun-mtls-tcp-kernel-nat",
+      "load": "short",
+      "repetition": 2,
+      "tunnel_id": "rogue-nat-27792ea115a8c697",
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "outcome": "success",
+      "latency_ms": 90.45,
+      "connect_ms": 8.32,
+      "first_verified_ms": 90.39270802168176,
+      "useful_up": 59,
+      "useful_down": 24,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 82.07
+        }
+      ],
+      "workload_source_sha256": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+      "contract_source_sha256": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+      "session_duration_ms": 90.46
+    },
+    {
+      "kind": "rogue",
+      "variant": "tun-mtls-tcp-kernel-nat",
+      "load": "long",
+      "repetition": 2,
+      "tunnel_id": "rogue-nat-27792ea115a8c697",
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "outcome": "success",
+      "latency_ms": 1104.35,
+      "connect_ms": 10.94,
+      "first_verified_ms": 93.8478340394795,
+      "useful_up": 123,
+      "useful_down": 48,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 82.9
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 5.61
+        }
+      ],
+      "workload_source_sha256": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+      "contract_source_sha256": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+      "session_duration_ms": 1104.37
+    },
+    {
+      "kind": "rogue",
+      "variant": "tun-mtls-tcp-kernel-nat",
+      "load": "large",
+      "repetition": 2,
+      "tunnel_id": "rogue-nat-27792ea115a8c697",
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "outcome": "success",
+      "latency_ms": 96.99,
+      "connect_ms": 9.24,
+      "first_verified_ms": 96.94283304270357,
+      "useful_up": 59,
+      "useful_down": 786432,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 87.7
+        }
+      ],
+      "workload_source_sha256": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+      "contract_source_sha256": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+      "session_duration_ms": 97.0
+    },
+    {
+      "kind": "rogue",
+      "variant": "tun-mtls-tcp-kernel-nat",
+      "load": "short",
+      "repetition": 1,
+      "tunnel_id": "rogue-nat-27792ea115a8c697",
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "outcome": "success",
+      "latency_ms": 96.53,
+      "connect_ms": 8.49,
+      "first_verified_ms": 96.47720801876858,
+      "useful_up": 59,
+      "useful_down": 24,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 87.98
+        }
+      ],
+      "workload_source_sha256": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+      "contract_source_sha256": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+      "session_duration_ms": 96.54
+    },
+    {
+      "kind": "rogue",
+      "variant": "tun-mtls-tcp-kernel-nat",
+      "load": "sequential",
+      "repetition": 1,
+      "tunnel_id": "rogue-nat-27792ea115a8c697",
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "outcome": "success",
+      "latency_ms": 134.68,
+      "connect_ms": 8.31,
+      "first_verified_ms": 93.12154201325029,
+      "useful_up": 187,
+      "useful_down": 72,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 84.77
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 41.07
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.42
+        }
+      ],
+      "workload_source_sha256": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+      "contract_source_sha256": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+      "session_duration_ms": 134.7
+    }
+  ],
+  "workload_complete": true,
+  "docker_version": "27.5.1 linux/arm64",
+  "nft_atomic_probe": {
+    "duplicate_rejected": true,
+    "rollback_verified": true
+  },
+  "direct_controls_before": {
+    "resource_direct_positive": true,
+    "trap_direct_positive": true
+  },
+  "before_route": {
+    "direct_routes_unreachable": {
+      "resource": "ENETUNREACH",
+      "server_underlay": "ENETUNREACH"
+    },
+    "cap_eff": "0000000000000000"
+  },
+  "app_route": "10.249.1.20 via 10.249.1.3 dev eth0  src 10.249.1.2",
+  "server_identity": {
+    "wrong_server_name_rejected": true
+  },
+  "bad_auth": {
+    "bad_auth_rejected": true
+  },
+  "server_policy_probe": {
+    "injected_allowed_echo": true,
+    "injected_denied_no_response": true
+  },
+  "server_injection_event": {
+    "event": "relay_stopped",
+    "role": "server",
+    "counters": {
+      "sent": 1,
+      "received": 1,
+      "rejected_out": 2,
+      "rejected_in": 2,
+      "icmp_errors_sent": 0,
+      "icmp_errors_received": 0
+    },
+    "rejected_samples": [
+      {
+        "direction": "out",
+        "length": 48,
+        "ip_version": 6
+      },
+      {
+        "direction": "out",
+        "length": 48,
+        "ip_version": 6
+      },
+      {
+        "direction": "in",
+        "src": "10.249.1.2",
+        "dst": "10.249.3.4",
+        "protocol": 17
+      },
+      {
+        "direction": "in",
+        "src": "10.249.1.9",
+        "dst": "10.249.3.3",
+        "protocol": 17
+      }
+    ]
+  },
+  "direct_controls_after_policy": {
+    "resource_direct_positive": true,
+    "trap_direct_positive": true
+  },
+  "transport_socket_readback": {
+    "client": 0,
+    "server": 0
+  },
+  "direct_routes_after_tunnel": {
+    "direct_routes_unreachable": {
+      "resource": "ENETUNREACH",
+      "server_underlay": "ENETUNREACH"
+    },
+    "cap_eff": "0000000000000000"
+  },
+  "networks": [
+    {
+      "name": "rogue-nat-27792ea115a8c697_appnet",
+      "internal": true,
+      "subnets": [
+        "10.249.1.0/24"
+      ]
+    },
+    {
+      "name": "rogue-nat-27792ea115a8c697_resourcenet",
+      "internal": true,
+      "subnets": [
+        "10.249.3.0/24"
+      ]
+    },
+    {
+      "name": "rogue-nat-27792ea115a8c697_underlay",
+      "internal": true,
+      "subnets": [
+        "10.249.2.0/24"
+      ]
+    }
+  ],
+  "routes": {
+    "app": "10.249.1.0/24 dev eth0 scope link  src 10.249.1.2 \n10.249.1.20 via 10.249.1.3 dev eth0 \n10.249.1.21 via 10.249.1.3 dev eth0",
+    "client": "10.249.1.0/24 dev eth0 scope link  src 10.249.1.3 \n10.249.2.0/24 dev eth1 scope link  src 10.249.2.2 \n10.249.3.3 dev rogue0 scope link \n10.249.3.4 dev rogue0 scope link \n10.253.240.0/30 dev rogue0 scope link  src 10.253.240.2",
+    "server": "10.249.1.2 dev rogue0 scope link  src 10.249.1.254 \n10.249.2.0/24 dev eth1 scope link  src 10.249.2.3 \n10.249.3.0/24 dev eth0 scope link  src 10.249.3.2 \n10.253.240.0/30 dev rogue0 scope link  src 10.253.240.1",
+    "resource": "10.249.3.0/24 dev eth0 scope link  src 10.249.3.3",
+    "trap": "10.249.3.0/24 dev eth0 scope link  src 10.249.3.4"
+  },
+  "kernel": "6.12.5-linuxkit",
+  "container_runtime": "3.12.16 OpenSSL 3.5.9 29 Sep 2026",
+  "ip_stats_before": {
+    "app": {
+      "Forwarding": 1,
+      "DefaultTTL": 64,
+      "InReceives": 1,
+      "InHdrErrors": 0,
+      "InAddrErrors": 0,
+      "ForwDatagrams": 0,
+      "InUnknownProtos": 0,
+      "InDiscards": 0,
+      "InDelivers": 0,
+      "OutRequests": 0,
+      "OutDiscards": 0,
+      "OutNoRoutes": 4,
+      "ReasmTimeout": 0,
+      "ReasmReqds": 0,
+      "ReasmOKs": 0,
+      "ReasmFails": 0,
+      "FragOKs": 0,
+      "FragFails": 0,
+      "FragCreates": 0,
+      "OutTransmits": 0
+    },
+    "client": {
+      "Forwarding": 1,
+      "DefaultTTL": 64,
+      "InReceives": 9,
+      "InHdrErrors": 0,
+      "InAddrErrors": 0,
+      "ForwDatagrams": 0,
+      "InUnknownProtos": 0,
+      "InDiscards": 0,
+      "InDelivers": 9,
+      "OutRequests": 11,
+      "OutDiscards": 0,
+      "OutNoRoutes": 0,
+      "ReasmTimeout": 0,
+      "ReasmReqds": 0,
+      "ReasmOKs": 0,
+      "ReasmFails": 0,
+      "FragOKs": 0,
+      "FragFails": 0,
+      "FragCreates": 0,
+      "OutTransmits": 11
+    },
+    "server": {
+      "Forwarding": 1,
+      "DefaultTTL": 64,
+      "InReceives": 39,
+      "InHdrErrors": 0,
+      "InAddrErrors": 0,
+      "ForwDatagrams": 2,
+      "InUnknownProtos": 0,
+      "InDiscards": 0,
+      "InDelivers": 35,
+      "OutRequests": 27,
+      "OutDiscards": 0,
+      "OutNoRoutes": 0,
+      "ReasmTimeout": 0,
+      "ReasmReqds": 0,
+      "ReasmOKs": 0,
+      "ReasmFails": 0,
+      "FragOKs": 0,
+      "FragFails": 0,
+      "FragCreates": 0,
+      "OutTransmits": 29
+    },
+    "resource": {
+      "Forwarding": 1,
+      "DefaultTTL": 64,
+      "InReceives": 4,
+      "InHdrErrors": 0,
+      "InAddrErrors": 0,
+      "ForwDatagrams": 0,
+      "InUnknownProtos": 0,
+      "InDiscards": 0,
+      "InDelivers": 3,
+      "OutRequests": 3,
+      "OutDiscards": 0,
+      "OutNoRoutes": 0,
+      "ReasmTimeout": 0,
+      "ReasmReqds": 0,
+      "ReasmOKs": 0,
+      "ReasmFails": 0,
+      "FragOKs": 0,
+      "FragFails": 0,
+      "FragCreates": 0,
+      "OutTransmits": 3
+    }
+  },
+  "mtu": {
+    "df_1372_echo": true,
+    "df_1373_errno": "EMSGSIZE",
+    "route_mtu_before": 1500,
+    "route_mtu_after": 1400
+  },
+  "icmp_echo": {
+    "icmp_echo_verified": true,
+    "payload_bytes": 21
+  },
+  "fragmentation": {
+    "fragmentation_udp_verified_sizes": [
+      1372,
+      1373,
+      2600,
+      4000
+    ],
+    "pmtudisc": "DONT"
+  },
+  "positive": {
+    "cap_eff": "0000000000000000",
+    "tcp_echo_bytes_each_direction": 262144,
+    "tcp_sha256": "2312394bd99545d9de131c24efb781e765ac1aec243f2ed9347597a793a415e9",
+    "tcp_roundtrip_ms": 41.315,
+    "udp_payload_sizes": [
+      0,
+      1,
+      100,
+      1372
+    ],
+    "trap_timed_out": true,
+    "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+    "workloads": [
+      {
+        "load": "short",
+        "verified_bytes": 24,
+        "duration_ms": 86.695
+      },
+      {
+        "load": "large",
+        "verified_bytes": 786432,
+        "duration_ms": 161.034
+      },
+      {
+        "load": "sequential",
+        "verified_bytes": 72,
+        "duration_ms": 175.755
+      },
+      {
+        "load": "long",
+        "verified_bytes": 48,
+        "duration_ms": 1101.329
+      }
+    ]
+  },
+  "workload_resources": {
+    "scope": "peer container cgroup CPU and underlay interface IP bytes, includes measurement overhead and background traffic; snapshots sequential",
+    "before": {
+      "client": {
+        "monotonic_ns": 298104837732602,
+        "interface": "eth1",
+        "cpu_usage_usec": 419153,
+        "rx_bytes": 1204720,
+        "tx_bytes": 385023
+      },
+      "server": {
+        "monotonic_ns": 298105292635394,
+        "interface": "eth1",
+        "cpu_usage_usec": 811658,
+        "rx_bytes": 394652,
+        "tx_bytes": 1213915
+      }
+    },
+    "after": {
+      "client": {
+        "monotonic_ns": 298112337082481,
+        "interface": "eth1",
+        "cpu_usage_usec": 660962,
+        "rx_bytes": 2954150,
+        "tx_bytes": 512981
+      },
+      "server": {
+        "monotonic_ns": 298112796567856,
+        "interface": "eth1",
+        "cpu_usage_usec": 1037489,
+        "rx_bytes": 522610,
+        "tx_bytes": 2963345
+      }
+    },
+    "delta": {
+      "client": {
+        "cpu_usage_usec": 241809,
+        "rx_bytes": 1749430,
+        "tx_bytes": 127958,
+        "monotonic_ns": 7499349879
+      },
+      "server": {
+        "cpu_usage_usec": 225831,
+        "rx_bytes": 127958,
+        "tx_bytes": 1749430,
+        "monotonic_ns": 7503932462
+      }
+    }
+  },
+  "remote_mtu": {
+    "df_1272_echo": true,
+    "df_1350_errno": "EMSGSIZE",
+    "route_mtu_before": 1400,
+    "route_mtu_after": 1300
+  },
+  "direct_controls_after": {
+    "resource_direct_positive": true,
+    "trap_direct_positive": true
+  },
+  "ip_stats_after": {
+    "app": {
+      "Forwarding": 1,
+      "DefaultTTL": 64,
+      "InReceives": 2180,
+      "InHdrErrors": 0,
+      "InAddrErrors": 0,
+      "ForwDatagrams": 0,
+      "InUnknownProtos": 0,
+      "InDiscards": 0,
+      "InDelivers": 2175,
+      "OutRequests": 1417,
+      "OutDiscards": 0,
+      "OutNoRoutes": 4,
+      "ReasmTimeout": 0,
+      "ReasmReqds": 7,
+      "ReasmOKs": 3,
+      "ReasmFails": 0,
+      "FragOKs": 3,
+      "FragFails": 0,
+      "FragCreates": 7,
+      "OutTransmits": 1421
+    },
+    "client": {
+      "Forwarding": 1,
+      "DefaultTTL": 64,
+      "InReceives": 5845,
+      "InHdrErrors": 0,
+      "InAddrErrors": 0,
+      "ForwDatagrams": 3591,
+      "InUnknownProtos": 0,
+      "InDiscards": 0,
+      "InDelivers": 2246,
+      "OutRequests": 1750,
+      "OutDiscards": 0,
+      "OutNoRoutes": 0,
+      "ReasmTimeout": 0,
+      "ReasmReqds": 14,
+      "ReasmOKs": 6,
+      "ReasmFails": 0,
+      "FragOKs": 6,
+      "FragFails": 1,
+      "FragCreates": 14,
+      "OutTransmits": 5347
+    },
+    "server": {
+      "Forwarding": 1,
+      "DefaultTTL": 64,
+      "InReceives": 3848,
+      "InHdrErrors": 0,
+      "InAddrErrors": 0,
+      "ForwDatagrams": 2064,
+      "InUnknownProtos": 0,
+      "InDiscards": 0,
+      "InDelivers": 1775,
+      "OutRequests": 2267,
+      "OutDiscards": 0,
+      "OutNoRoutes": 0,
+      "ReasmTimeout": 0,
+      "ReasmReqds": 12,
+      "ReasmOKs": 5,
+      "ReasmFails": 0,
+      "FragOKs": 6,
+      "FragFails": 1,
+      "FragCreates": 14,
+      "OutTransmits": 4338
+    },
+    "resource": {
+      "Forwarding": 1,
+      "DefaultTTL": 64,
+      "InReceives": 1586,
+      "InHdrErrors": 0,
+      "InAddrErrors": 0,
+      "ForwDatagrams": 0,
+      "InUnknownProtos": 0,
+      "InDiscards": 0,
+      "InDelivers": 1581,
+      "OutRequests": 488,
+      "OutDiscards": 0,
+      "OutNoRoutes": 0,
+      "ReasmTimeout": 0,
+      "ReasmReqds": 7,
+      "ReasmOKs": 3,
+      "ReasmFails": 0,
+      "FragOKs": 2,
+      "FragFails": 0,
+      "FragCreates": 5,
+      "OutTransmits": 491
+    }
+  },
+  "ip_fragment_deltas": {
+    "app": {
+      "FragOKs": 3,
+      "FragFails": 0,
+      "FragCreates": 7,
+      "ReasmReqds": 7,
+      "ReasmOKs": 3,
+      "ReasmFails": 0
+    },
+    "client": {
+      "FragOKs": 6,
+      "FragFails": 1,
+      "FragCreates": 14,
+      "ReasmReqds": 14,
+      "ReasmOKs": 6,
+      "ReasmFails": 0
+    },
+    "server": {
+      "FragOKs": 6,
+      "FragFails": 1,
+      "FragCreates": 14,
+      "ReasmReqds": 12,
+      "ReasmOKs": 5,
+      "ReasmFails": 0
+    },
+    "resource": {
+      "FragOKs": 2,
+      "FragFails": 0,
+      "FragCreates": 5,
+      "ReasmReqds": 7,
+      "ReasmOKs": 3,
+      "ReasmFails": 0
+    }
+  },
+  "nft_rules": {
+    "client": [
+      {
+        "chain": "forward",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate"
+        ],
+        "counters": [
+          {
+            "bytes": 351721,
+            "packets": 1415
+          }
+        ]
+      },
+      {
+        "chain": "forward",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate"
+        ],
+        "counters": [
+          {
+            "bytes": 2750708,
+            "packets": 2173
+          }
+        ]
+      },
+      {
+        "chain": "forward",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate"
+        ],
+        "counters": [
+          {
+            "bytes": 576,
+            "packets": 1
+          }
+        ]
+      },
+      {
+        "chain": "forward",
+        "expressions": [
+          "counter"
+        ],
+        "counters": [
+          {
+            "bytes": 40,
+            "packets": 1
+          }
+        ]
+      },
+      {
+        "chain": "prerouting",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate",
+          "nat"
+        ],
+        "counters": [
+          {
+            "bytes": 17350,
+            "packets": 26
+          }
+        ]
+      },
+      {
+        "chain": "prerouting",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate",
+          "nat"
+        ],
+        "counters": [
+          {
+            "bytes": 40,
+            "packets": 1
+          }
+        ]
+      }
+    ],
+    "server": [
+      {
+        "chain": "forward",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate"
+        ],
+        "counters": [
+          {
+            "bytes": 358864,
+            "packets": 1578
+          }
+        ]
+      },
+      {
+        "chain": "forward",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate"
+        ],
+        "counters": [
+          {
+            "bytes": 2662925,
+            "packets": 485
+          }
+        ]
+      },
+      {
+        "chain": "forward",
+        "expressions": [
+          "counter"
+        ],
+        "counters": [
+          {
+            "bytes": 0,
+            "packets": 0
+          }
+        ]
+      },
+      {
+        "chain": "postrouting",
+        "expressions": [
+          "payload",
+          "cmp",
+          "payload",
+          "cmp",
+          "counter",
+          "immediate",
+          "nat"
+        ],
+        "counters": [
+          {
+            "bytes": 14616,
+            "packets": 25
+          }
+        ]
+      }
+    ]
+  },
+  "after_stop": {
+    "resource_unreachable_after_stop": true,
+    "error": "TimeoutError",
+    "cap_eff": "0000000000000000"
+  },
+  "resource_and_trap_alive_after_stop": {
+    "resource_direct_positive": true,
+    "trap_direct_positive": true
+  },
+  "client_tun_removed_after_stop": true,
+  "client_events": [
+    {
+      "event": "kernel_rules_installed",
+      "role": "client",
+      "rules": [
+        {
+          "chain": "forward",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "forward",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "forward",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "forward",
+          "expressions": [
+            "counter"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "prerouting",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate",
+            "nat"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "prerouting",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate",
+            "nat"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "event": "authenticated",
+      "role": "client",
+      "tls": "TLSv1.3",
+      "tcp_nodelay": 0
+    },
+    {
+      "event": "relay_stopped",
+      "role": "client",
+      "counters": {
+        "sent": 1582,
+        "received": 2178,
+        "rejected_out": 3,
+        "rejected_in": 0,
+        "icmp_errors_sent": 0,
+        "icmp_errors_received": 1
+      },
+      "rejected_samples": [
+        {
+          "direction": "out",
+          "length": 48,
+          "ip_version": 6
+        },
+        {
+          "direction": "out",
+          "length": 48,
+          "ip_version": 6
+        },
+        {
+          "direction": "out",
+          "length": 48,
+          "ip_version": 6
+        }
+      ]
+    }
+  ],
+  "cleanup_ok": true,
+  "temporary_directory_removed": true
+}

@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "time": "2026-11-14T20:15:02.783145+00:00",
+  "seed": 20261114,
+  "per_cell": 1,
+  "groups": [
+    "tls",
+    "h2",
+    "xray",
+    "https"
+  ],
+  "loads": [
+    "short",
+    "large",
+    "sequential",
+    "long"
+  ],
+  "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "xray_image_id": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75",
+  "prefix": "10.249",
+  "project": "rogue-xray-b1e7dfda726f4075",
+  "runner_sha256": "507b74dc6be887bbc81a2265ab57ac5b3a81c222632f09de68cf6453ca5e2000",
+  "workload_spec": {
+    "version": "http1-lab-v1",
+    "loads": {
+      "short": {
+        "path": "/short",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "large": {
+        "path": "/large",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "sequential": {
+        "path": "/short",
+        "requests": 3,
+        "pause_seconds": 0
+      },
+      "long": {
+        "path": "/short",
+        "requests": 2,
+        "pause_seconds": 1.0
+      }
+    },
+    "responses": {
+      "/short": {
+        "bytes": 24,
+        "sha256": "0388b0411431f887f15ea8b40180d6f6c7aad1a871dc657c6423af093b2a09ad"
+      },
+      "/large": {
+        "bytes": 786432,
+        "sha256": "19b37b48ffd9db0b1a2f8981ad40b4aa677944fa23cbcede1bb28c4b2f2dd9d6"
+      }
+    },
+    "request_template": "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: {connection}\r\n\r\n"
+  },
+  "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+  "measurement_mode": "cold_transport_tcp_session",
+  "workload_alignment_test_sha256": "290c9be231ea62196d70ba5d7f61203d83b667241de38b88a6673f884b3d9020",
+  "workload_alignment_verified": false,
+  "mode": "fingerprint_observe",
+  "sessions": [],
+  "status": "incomplete",
+  "limitations": [
+    "local TCP only; one host, not TSPU or real-world performance",
+    "Xray VLESS/TLS differs from mTLS prototype; routes and ports differ",
+    "Xray observation attribution is sequential and time-based",
+    "no external or host reachability probes; internal networks are not a complete isolation proof",
+    "seed controls task ordering only"
+  ],
+  "error": "RuntimeError: local listener heartbeats unavailable: app,client,dpi,relay,relay_backup,exit,control,https",
+  "failure_stage": "listener_readiness",
+  "service_diagnostics": {
+    "app": {
+      "status": "restarting",
+      "exit_code": 1,
+      "oom_killed": false,
+      "logs": "\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\n"
+    },
+    "client": {
+      "status": "restarting",
+      "exit_code": 1,
+      "oom_killed": false,
+      "logs": "\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\n"
+    },
+    "dpi": {
+      "status": "restarting",
+      "exit_code": 1,
+      "oom_killed": false,
+      "logs": "\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\n"
+    },
+    "relay": {
+      "status": "restarting",
+      "exit_code": 1,
+      "oom_killed": false,
+      "logs": "\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\n"
+    },
+    "relay_backup": {
+      "status": "restarting",
+      "exit_code": 1,
+      "oom_killed": false,
+      "logs": "\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\n"
+    },
+    "exit": {
+      "status": "restarting",
+      "exit_code": 1,
+      "oom_killed": false,
+      "logs": "\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\n"
+    },
+    "control": {
+      "status": "restarting",
+      "exit_code": 1,
+      "oom_killed": false,
+      "logs": "\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\n"
+    },
+    "https": {
+      "status": "restarting",
+      "exit_code": 1,
+      "oom_killed": false,
+      "logs": "\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\nTraceback (most recent call last):\n  File \"/lab/lab.py\", line 23, in <module>\n    if not 1 <= DASHBOARD_PORT <= 65535: raise ValueError(\"invalid LAB_DASHBOARD_PORT\")\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: invalid LAB_DASHBOARD_PORT\n"
+    }
+  },
+  "cleanup_ok": true
+}

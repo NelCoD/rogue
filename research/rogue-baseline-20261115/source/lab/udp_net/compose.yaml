@@ -1,0 +1,77 @@
+services:
+  client:
+    image: ${UDP_LAB_IMAGE:?set UDP_LAB_IMAGE to a local image ID}
+    pull_policy: never
+    command: ["python", "/lab/udp_net/session.py", "client"]
+    environment: &env
+      UDP_LAB_PROFILE: ${UDP_LAB_PROFILE:-baseline}
+      UDP_LAB_SEED: ${UDP_LAB_SEED:-20261114}
+      UDP_LAB_QUIC_OBSERVE: ${UDP_LAB_QUIC_OBSERVE:-0}
+      UDP_LAB_QUIC_NAMES: ${UDP_LAB_QUIC_NAMES:-[]}
+      UDP_LAB_QUIC_VECTOR: ${UDP_LAB_QUIC_VECTOR:-0}
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes: &code
+      - type: bind
+        source: ../udp_impair.py
+        target: /lab/udp_impair.py
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ../udp_benchmark.py
+        target: /lab/udp_benchmark.py
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./session.py
+        target: /lab/udp_net/session.py
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./quic_observation.py
+        target: /lab/udp_net/quic_observation.py
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ../quic_observer.py
+        target: /lab/quic_observer.py
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ../quic_test_vectors.py
+        target: /lab/quic_test_vectors.py
+        read_only: true
+        bind: {create_host_path: false}
+    networks:
+      front: {}
+  proxy:
+    image: ${UDP_LAB_IMAGE:?set UDP_LAB_IMAGE to a local image ID}
+    pull_policy: never
+    command: ["python", "/lab/udp_net/session.py", "proxy"]
+    environment: *env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes: *code
+    networks:
+      front:
+        aliases: [proxy-front]
+      back:
+        aliases: [proxy-back]
+  server:
+    image: ${UDP_LAB_IMAGE:?set UDP_LAB_IMAGE to a local image ID}
+    pull_policy: never
+    command: ["python", "/lab/udp_net/session.py", "server"]
+    environment: *env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes: *code
+    networks:
+      back: {}
+networks:
+  front: {internal: true}
+  back: {internal: true}

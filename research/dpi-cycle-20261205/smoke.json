@@ -1,0 +1,135 @@
+{
+  "schema": "rogue-dpi-cycle-smoke-v1",
+  "project": "rogue-dpi-smoke-07c6b286b0",
+  "runtime_image_id": "sha256:b56b905442397f573ea93c52fcd01f4d8b0a834e3947b0f49777c1db649020f1",
+  "seed": 20261205,
+  "size": "smoke",
+  "prefix": "10.244",
+  "loopback_dashboard_port": 53167,
+  "source_sha256": {
+    "lab.py": "3470b4a056e188756b22afaaf03ac0d689947c967776b9da5e7ba62ade486b4b",
+    "tls_identity_observer.py": "07bfa21f3a1b93c619d76cc5fcf93da5db528391ffa03fcbee06ed550b6c52e2",
+    "client_hello_window.py": "a4852b27457f9976ae201bc80df0809e2f66f5312be1f75ed5c8f7d0cb21b0d1",
+    "tunnel_tls.py": "e279fc905176a8b0471ba12a563d42406d97abcf351321fd583cc076361365be",
+    "h2_tunnel.py": "4e1b363885f55eed4b8be114aeea600454c5976989d97a72fd90f9a40ec10d97",
+    "h2_control.py": "a1a014ba59c29d2d06402e06ca834e11b9bb1fa1c0dc3be6d8160984cb3c0eec",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+  },
+  "temporary_pki": true,
+  "isolated_data_plane_and_loopback_dashboard": true,
+  "time": "2026-12-05T12:33:25.417591+00:00",
+  "status": "ok",
+  "per_group": 2,
+  "rule_version": "lab-rules-v4",
+  "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+  "requirements_sha256": "67f00ed8605eaf552a1e5c4aa5caeb0d4745c93e755a3be45f7eb87e09e1a53c",
+  "dependencies": {
+    "h2": "4.4.1",
+    "hpack": "4.2.0",
+    "hyperframe": "6.1.0"
+  },
+  "bypass": {
+    "dpi": "unreachable",
+    "dpi_backup": "unreachable",
+    "relay": "unreachable",
+    "relay_backup": "unreachable",
+    "exit": "unreachable",
+    "exit_backup": "unreachable",
+    "control": "unreachable"
+  },
+  "unauthenticated_probe": {
+    "authenticated": false,
+    "access_granted": false,
+    "server_responded": true,
+    "note": "Handshake or request rejected without client certificate; no credentials sent."
+  },
+  "classes": {
+    "https_h2/baseline": {
+      "sessions": 8,
+      "successful": 8,
+      "matched": 8,
+      "certificate_visibility": {
+        "not_visible": 8
+      },
+      "client_hello_group_status": {
+        "lower_bound": 8
+      },
+      "min_group_count": 1,
+      "max_group_count": 15
+    },
+    "vpn/baseline": {
+      "sessions": 8,
+      "successful": 8,
+      "matched": 8,
+      "certificate_visibility": {
+        "not_visible": 8
+      },
+      "client_hello_group_status": {
+        "lower_bound": 8
+      },
+      "min_group_count": 1,
+      "max_group_count": 16
+    },
+    "vpn/paced": {
+      "sessions": 8,
+      "successful": 8,
+      "matched": 8,
+      "certificate_visibility": {
+        "not_visible": 8
+      },
+      "client_hello_group_status": {
+        "lower_bound": 8
+      },
+      "min_group_count": 2,
+      "max_group_count": 12
+    },
+    "https/baseline": {
+      "sessions": 8,
+      "successful": 8,
+      "matched": 8,
+      "certificate_visibility": {
+        "not_visible": 8
+      },
+      "client_hello_group_status": {
+        "lower_bound": 8
+      },
+      "min_group_count": 3,
+      "max_group_count": 16
+    },
+    "vpn/h2": {
+      "sessions": 8,
+      "successful": 8,
+      "matched": 8,
+      "certificate_visibility": {
+        "not_visible": 8
+      },
+      "client_hello_group_status": {
+        "lower_bound": 8
+      },
+      "min_group_count": 1,
+      "max_group_count": 8
+    },
+    "https_no_alpn/baseline": {
+      "sessions": 8,
+      "successful": 8,
+      "matched": 8,
+      "certificate_visibility": {
+        "not_visible": 8
+      },
+      "client_hello_group_status": {
+        "lower_bound": 8
+      },
+      "min_group_count": 1,
+      "max_group_count": 8
+    }
+  },
+  "sessions": 48,
+  "successful": 48,
+  "matched_observations": 48,
+  "cleanup": {
+    "remaining_project_containers": 0,
+    "remaining_project_networks": 0,
+    "remaining_project_volumes": 0,
+    "temporary_pki_and_state_removed": true
+  }
+}

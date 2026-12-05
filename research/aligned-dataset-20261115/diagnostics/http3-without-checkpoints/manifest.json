@@ -1,0 +1,41 @@
+{
+  "status": "pass",
+  "utc": "2026-11-15T12:37:31.046804+00:00",
+  "seed": 20261115,
+  "repeats": 2,
+  "cases": [
+    {
+      "repetition": 1,
+      "report": "01-http3.json",
+      "status": "pass",
+      "cleanup_ok": true
+    },
+    {
+      "repetition": 2,
+      "report": "02-http3.json",
+      "status": "pass",
+      "cleanup_ok": true
+    }
+  ],
+  "images": {
+    "lab": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+    "quic": "sha256:d454dcfdcaeb85854522b57debda93d3a89508c3a49ad47ee9a7c3df7614b8c1"
+  },
+  "scenario_sha256": "d8396042dc4f143324ba090e66f3e5d7b72f2d9f3e1abb35f6815bfca4f2119e",
+  "source_sha256": {
+    "aligned/run_http3.py": "cc0435419bc278873bea696a68f4586d97c145f1e9626ba84f86db6a904825fb",
+    "aligned/http3.py": "9302d6b74d24d7c3c6b02b09685fcf8bcb2d0ab28a94faee6bd8f871240d32cb",
+    "aligned/observer.py": "fc0070dbedb343caaef5b7dc6565b3397b65f67ceba03185b625d7f29a772a44",
+    "aligned/capture.py": "20fe91132ee4492930d1232f9c7ad1666adbec848243d83493e6637c75192720",
+    "packet_capture.py": "b78dcc7cacc49ea1b34e9b9b409d223165753c80606308a9717598fb9a5dcc15",
+    "packet_dataset/run_controls.py": "820664a2f2bc123edd535d4ae18abebfb409786ba24f0ec39939b9d1ee2fd7d3",
+    "packet_dataset/scenarios.py": "1bb1b652fb5dcd61943ea0622a29ba06803a601098b6caef23b1a716b81bbe6f",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+  },
+  "limits": [
+    "HTTP/3 control uses aioquic, not a browser",
+    "warm means a verified prior request on the same QUIC connection",
+    "markers and observer use the same Docker Linux VM clock",
+    "host and IPv6 isolation are not established"
+  ]
+}

@@ -1,4 +1,4 @@
-import hashlib, base64, collections, contextlib, datetime, http.server, json, os, random, select, shutil, socket, ssl, statistics, struct, sys, threading, time, urllib.request, urllib.error
+import hashlib, collections, contextlib, datetime, http.server, json, os, random, select, shutil, socket, ssl, sys, threading, time, urllib.request, urllib.error
 from pathlib import Path
 import h2_tunnel
 import h2_control
@@ -7,6 +7,11 @@ import experiment_transaction
 import h2.exceptions
 import importlib.metadata
 import ipaddress
+import workload_contract
+from workload_contract import BODIES, REQUEST_TEMPLATE
+from tunnel_tls import server_context, tunnel_client_context
+from tls_identity_observer import ClientCertificateObserver
+from client_hello_window import ClientHelloWindow
 
 def _network_prefix():
     prefix = os.environ.get("LAB_NET_PREFIX", "172.29")
@@ -96,7 +101,7 @@ def guard(fn,c):
 
 def connect(host,port): return socket.create_connection((host,port),timeout=3)
 
-def pump(a,b,counts=None,delay=0,pace=False,observation=None,low_latency=False):
+def pump(a,b,counts=None,delay=0,pace=False,observation=None,low_latency=False,uplink_observer=None):
     counts=counts if counts is not None else [0,0]
     if low_latency:
         for sock in (a,b): sock.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
@@ -114,6 +119,9 @@ def pump(a,b,counts=None,delay=0,pace=False,observation=None,low_latency=False):
                 with contextlib.suppress(OSError): dst.shutdown(socket.SHUT_WR)
                 continue
             last=time.monotonic(); counts[0 if src is a else 1]+=len(data)
+            if uplink_observer is not None and src is a:
+                uplink_observer.feed(data)
+                if uplink_observer.done: uplink_observer=None
             if delay: time.sleep(delay)
             dst.setblocking(True); dst.settimeout(5)
             try:
@@ -252,13 +260,21 @@ def record_mapping(c, upstream):
         with path.open('a') as f: f.write(json.dumps(item)+'\n')
 
 
+client_hello_window=ClientHelloWindow()
+
 def dpi_handler(port):
     def handler(c):
-        began=time.time(); started=time.monotonic(); first_size=None; source_port=c.getpeername()[1]; cfg=readjson('/dpi/config.json',DEFAULT); mode=cfg.get('mode','pass'); counts=[0,0]; action='pass'; reason=''; alpn=None; metadata=None; observation={}
+        began=time.time(); started=time.monotonic(); first_size=None; source_ip,source_port=c.getpeername()[:2]; cfg=readjson('/dpi/config.json',DEFAULT); mode=cfg.get('mode','pass'); counts=[0,0]; action='pass'; reason=''; alpn=None; metadata=None; observation={}
+        identity_observer=None
+        hello_group={'count':None, 'status':'unavailable_hello'}
         target=addr('146.3') if port==8002 else PRIMARY_RELAY; upstream_port=9001 if port==8001 else 9000
         try:
             first,metadata,first_size=read_hello(c,include_metadata=True); counts[0]+=len(first)
             alpn=None if metadata is None else metadata['alpn']
+            hello_group=client_hello_window.observe(source_ip,port,metadata)
+            if metadata is not None:
+                identity_observer=ClientCertificateObserver()
+                identity_observer.feed(first)
             match=alpn is not None and 'http/1.1' not in alpn
             if mode=='block_address' and target==cfg.get('blocked'): action='blocked'; reason='destination rule'
             elif mode=='allowlist' and target not in cfg.get('allow',[]): action='blocked'; reason='allowlist rule'
@@ -274,7 +290,7 @@ def dpi_handler(port):
                 with connect(target,upstream_port) as upstream:
                     delay=max(0,min(int(cfg.get('delay_ms',0)),2000))/1000
                     if delay: time.sleep(delay)
-                    upstream.sendall(first); pump(c,upstream,counts,delay,observation=observation,low_latency=True)
+                    upstream.sendall(first); pump(c,upstream,counts,delay,observation=observation,low_latency=True,uplink_observer=identity_observer)
         except (OSError,EOFError,ValueError,ssl.SSLError):
             if action=='pass': action='error'; reason='connection or timeout'
         finally:
@@ -282,6 +298,8 @@ def dpi_handler(port):
             complete=action=='pass' and observation.get('complete',False)
             rules=evaluate_rules(alpn,first_size,duration_ms,counts[0],complete)
             record={'time':began,'source_port':source_port,'listen_port':port,'duration_ms':duration_ms,'destination':target+':'+str(upstream_port),'mode':mode,'rule_version':RULE_VERSION,'rules':rules,'first_record_bytes':first_size,'alpn':diagnostic_alpn(alpn),'sni_present':None if metadata is None else metadata['sni'] is not None,'ech_extension':None if metadata is None else metadata['ech_extension'],'tls_fingerprint':None if metadata is None else metadata['fingerprint'],'matched':None if alpn is None else 'http/1.1' not in alpn,'action':action,'reason':reason,'up_bytes':counts[0],'down_bytes':counts[1]}
+            record['plaintext_client_certificate_visible']=identity_observer.visible if identity_observer is not None else None
+            record['client_hello_group_60s']=hello_group
             try:
                 if reason: writejson('/dpi/last_error.json',{'time':began,'reason':reason})
                 append_event(record)
@@ -332,8 +350,7 @@ def client_socks(c):
         c.sendall(b'\x05\x02\x00\x01'+b'\x00'*6); return
     config=readjson('/client/config.json',{})
     try:
-        ctx=ssl.create_default_context(cafile='/certs/ca.crt'); ctx.minimum_version=ssl.TLSVersion.TLSv1_2
-        ctx.load_cert_chain('/certs/client.crt','/certs/client.key')
+        ctx=tunnel_client_context()
     except (OSError,ssl.SSLError):
         with contextlib.suppress(OSError): writejson('/client/last_path_error.json',{'time':time.time(),'path':None,'reason':'TLS credentials or configuration error'})
         with contextlib.suppress(OSError): c.sendall(b'\x05\x01\x00\x01'+b'\x00'*6)
@@ -394,15 +411,6 @@ def forward_handler(target):
             pump(c,s)
     return handler
 
-def server_context(client_cert=False, https=False):
-    ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.minimum_version=ssl.TLSVersion.TLSv1_2
-    name='https' if https else 'server'; ctx.load_cert_chain('/certs/'+name+'.crt','/certs/'+name+'.key')
-    if client_cert:
-        ctx.load_verify_locations('/certs/ca.crt'); ctx.verify_mode=ssl.CERT_REQUIRED
-    if https: ctx.set_alpn_protocols(['h2','http/1.1'])
-    if client_cert: ctx.set_alpn_protocols(['h2'])
-    return ctx
-
 def exit_handler(ctx):
     def handler(c):
         with ctx.wrap_socket(c,server_side=True) as secured:
@@ -413,12 +421,9 @@ def exit_handler(ctx):
                 else: pump(secured,dst)
     return handler
 
-BODY=(b'Local control resource.\n'*1024)
-LOADS={'short': {'path':'/short','requests':1,'pause_seconds':0},
-       'large': {'path':'/large','requests':1,'pause_seconds':0},
-       'sequential': {'path':'/short','requests':3,'pause_seconds':0},
-       'long': {'path':'/short','requests':2,'pause_seconds':1.0}}
-BODIES={'/':BODY, '/short':b'Local control resource.\n', '/large':BODY*32}
+# Experiment adapters can extend the load table for a single probe process.
+LOADS = workload_contract.LOADS.copy()
+
 def http_reply(c):
     # A bounded, sequential HTTP/1.1 connection; no request pipelining or user content.
     c.settimeout(4); pending=b''
@@ -500,7 +505,7 @@ def request(kind,variant='baseline',load='legacy'):
                     attempt.update(outcome='success',latency_ms=round((time.monotonic()-t)*1000,2))
                     continue
                 close=i==spec['requests']-1
-                query=('GET '+spec['path']+' HTTP/1.1\r\nHost: localhost\r\nConnection: '+('close' if close else 'keep-alive')+'\r\n\r\n').encode()
+                query=REQUEST_TEMPLATE.format(path=spec['path'], connection='close' if close else 'keep-alive').encode()
                 s.sendall(query)
                 while b'\r\n\r\n' not in pending:
                     part=s.recv(65536)
@@ -741,7 +746,7 @@ def _run_experiment_locked(size,seed,n,on_row):
     for kind,variant,load in tasks:
         row=measured(kind,variant,load); rows.append(row); on_row(row)
     setmode('pass'); probe=auth_probe(); isolation=bypass()
-    report={'schema':3,'rule_parameters':RULES,'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'size':size,'seed':int(seed),'code_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'h2_tunnel_sha256':hashlib.sha256(Path('/lab/h2_tunnel.py').read_bytes()).hexdigest(),'h2_control_sha256':hashlib.sha256(Path('/lab/h2_control.py').read_bytes()).hexdigest(),'requirements_sha256':hashlib.sha256(Path('/tmp/requirements.txt').read_bytes()).hexdigest(),'dependencies':{name:importlib.metadata.version(name) for name in ('h2','hpack','hyperframe')},'rule_version':RULE_VERSION,'mode':'fingerprint_observe','per_group':n,'loads':LOADS,'controls':{'https':'Python ssl/OpenSSL, ALPN http/1.1','https_h2':'Python ssl/OpenSSL, hyper-h2, ALPN h2','https_no_alpn':'Python ssl/OpenSSL, no ALPN'},'summary':summarize(rows),'sessions':rows,'unauthenticated_probe':probe,'bypass':isolation,'status':'ok' if all(r['outcome']=='success' and 'observer' in r and all(r['observer'].get('rules',{}).get(name) is not None for name in RULES) for r in rows) and probe['server_responded'] and not probe['access_granted'] and all(x=='unreachable' for x in isolation.values()) else 'fail'}
+    report={'schema':3,'workload_spec_sha256':workload_contract.SPEC_SHA256,'rule_parameters':RULES,'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'size':size,'seed':int(seed),'code_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'h2_tunnel_sha256':hashlib.sha256(Path('/lab/h2_tunnel.py').read_bytes()).hexdigest(),'h2_control_sha256':hashlib.sha256(Path('/lab/h2_control.py').read_bytes()).hexdigest(),'requirements_sha256':hashlib.sha256(Path('/tmp/requirements.txt').read_bytes()).hexdigest(),'dependencies':{name:importlib.metadata.version(name) for name in ('h2','hpack','hyperframe')},'rule_version':RULE_VERSION,'mode':'fingerprint_observe','per_group':n,'loads':LOADS,'controls':{'https':'Python ssl/OpenSSL, ALPN http/1.1','https_h2':'Python ssl/OpenSSL, hyper-h2, ALPN h2','https_no_alpn':'Python ssl/OpenSSL, no ALPN'},'summary':summarize(rows),'sessions':rows,'unauthenticated_probe':probe,'bypass':isolation,'status':'ok' if all(r['outcome']=='success' and 'observer' in r and all(r['observer'].get('rules',{}).get(name) is not None for name in RULES) for r in rows) and probe['server_responded'] and not probe['access_granted'] and all(x=='unreachable' for x in isolation.values()) else 'fail'}
     return report
 
 def api_response(handler,data,status=200):

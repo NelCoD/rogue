@@ -1,0 +1,35 @@
+name: rogue-vps
+services:
+  gateway:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${ROGUE_BIND_IP:-0.0.0.0}:${ROGUE_PORT:-4433}:4433/tcp"
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    devices:
+      - /dev/net/tun:/dev/net/tun:rw
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    environment:
+      ROGUE_BLOCKED_NETWORKS: "${ROGUE_BLOCKED_NETWORKS:?Set this to all public VPS IPv4 addresses and provider service networks in CIDR notation}"
+    volumes:
+      - type: bind
+        source: "${ROGUE_CONFIG_DIR:?Set the absolute path to the runtime credentials directory}"
+        target: /etc/rogue
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", "ss -4Hlnt 'sport = :4433' | grep -q LISTEN"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "3"

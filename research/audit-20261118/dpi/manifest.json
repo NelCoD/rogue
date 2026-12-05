@@ -1,0 +1,122 @@
+{
+  "status": "descriptive_only",
+  "utc": "2026-11-18T16:19:40.271044+00:00",
+  "seed": 20261118,
+  "prefix": "10.249",
+  "repeats": 1,
+  "awg_profile": "junk3",
+  "images": {
+    "lab": "sha256:b56b905442397f573ea93c52fcd01f4d8b0a834e3947b0f49777c1db649020f1",
+    "xray": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75",
+    "awg": "sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613"
+  },
+  "source_sha256": {
+    "dpi_compare/run.py": "70d73f3b4bf4677220de272eaeec5c7b07219dc2932345ad4334ec5b23440fe5",
+    "dpi_tcp_poc/run.py": "f83c8edd349f5fc99a5b11a87e1ad5f30f1e0da012a1611203b93e0843daf9a9",
+    "dpi_tcp_poc/observer.py": "de717b7d1f59b9ef5244c9157068779e7a87d7c3bc297a3d314054f15c24e5c8",
+    "dpi_udp_awg/run.py": "55fdabbcc8114e423af28af1e8467fe5ee7d9a08f64b9e6aa036aee6c0b7d4ce",
+    "dpi_udp_awg/observer.py": "c220fcd10dfc5f5093e856bd00fad405ebd8b617e44a59baa452845ba5667d73",
+    "xray_compare/run.py": "14cfe5233cc5f180cc27e52204a0a7a4e1cb185e5c70620d9350dfc8c74e0b59",
+    "lab.py": "eab35a86a2131a1af5dd55f3d7c6ea2699941afce64c110da3c87836c0a7f2b8",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+  },
+  "plan": [
+    {
+      "block": 1,
+      "kind": "xray",
+      "seed": 20261118
+    },
+    {
+      "block": 1,
+      "kind": "rogue",
+      "seed": 20261118
+    },
+    {
+      "block": 1,
+      "kind": "awg",
+      "seed": 20261118
+    }
+  ],
+  "runs": [
+    {
+      "block": 1,
+      "kind": "xray",
+      "seed": 20261118,
+      "report": "01-xray-block1.json",
+      "exit_code": 0,
+      "duration_seconds": 47.943,
+      "verified": true,
+      "cleanup_ok": true,
+      "raw_status": "ok",
+      "details": {
+        "sni_cases": 4,
+        "xray_attempts": [
+          1,
+          5
+        ]
+      },
+      "report_sha256": "60c2f84d71d86bb1fcd7e50f3fc296b95718e8211c20b97cd492c86ce0b0bc53"
+    },
+    {
+      "block": 1,
+      "kind": "rogue",
+      "seed": 20261118,
+      "report": "02-rogue-block1/manifest.json",
+      "exit_code": 0,
+      "duration_seconds": 38.423,
+      "verified": true,
+      "cleanup_ok": true,
+      "raw_status": "pass",
+      "details": {
+        "cases": [
+          {
+            "mode": "block",
+            "report": "01-block-block1.json",
+            "sha256": "3a437891fae1ccfa6726f52569ae0594b664b9bc03c29a91093728951b56eb48"
+          },
+          {
+            "mode": "nonmatch",
+            "report": "02-nonmatch-block1.json",
+            "sha256": "97810b782a25b28a6930dc27c4a2f77a1d6e83fc1119bd0f462f72684abf95a8"
+          }
+        ]
+      },
+      "report_sha256": "4f0f443dc5292e7cc0a70c1b31cf39d155f93469deb5435ab863b6ba53f8784e"
+    },
+    {
+      "block": 1,
+      "kind": "awg",
+      "seed": 20261118,
+      "report": "03-awg-block1/manifest.json",
+      "exit_code": 0,
+      "duration_seconds": 40.057,
+      "verified": true,
+      "cleanup_ok": true,
+      "raw_status": "pass",
+      "details": {
+        "cases": [
+          {
+            "mode": "drop",
+            "report": "01-drop-block1.json",
+            "sha256": "0e8f2ea6539290f35441b6e85c0b98c00bf6ae32a824b3a5dd4509217804b0df"
+          },
+          {
+            "mode": "pass",
+            "report": "02-pass-block1.json",
+            "sha256": "f906641682b48a208cf6166a66b5ad16bad89299a6d6f3e1637028d10545548a"
+          }
+        ]
+      },
+      "report_sha256": "e34afb1a002b6e0450e8520d9df80d8db8f86568f838e50ca5bcad8fdc316e35"
+    }
+  ],
+  "strict_cross_participant_comparison": "rejected",
+  "limitations": [
+    "Rogue and Xray use SNI blocking; AWG uses unconditional UDP drop, not a DPI classifier",
+    "Xray and HTTPS use same SNI but separate routes; Rogue HTTPS uses different SNI and backend",
+    "Rogue uses a warmed TUN, Xray starts a new outer TCP/TLS per app session, AWG records first and second sessions",
+    "AWG uses fixed TCP adapters, unlike Rogue; no common app UDP path, no meaningful ranking",
+    "different routes and ports leak group identity; one HTTPS stack is not representative of ordinary traffic",
+    "small local functional runs do not estimate reliability, false-positive rates, real DPI, internet or Windows"
+  ]
+}

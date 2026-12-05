@@ -1,0 +1,42 @@
+{
+  "status": "expected_fixture_failure",
+  "manifest_sha256": "744839c188769f221f7961b84befef1aaf1b948fa49da66fd3a302351deebc86",
+  "audit_sha256": "f6d41336567c08cf158878a7f07125b91ea02fc42a2e52b43d2301ee666d9a49",
+  "cases": [
+    {
+      "mode": "nonmatch",
+      "block": 1,
+      "report": "01-nonmatch-block1.json",
+      "sha256": "84346acf0b703e617f81afc156a0e506045b17a7f059827a0a280dbe122a7766",
+      "candidate": {
+        "observer_status": "matched",
+        "observer_match_count": 1,
+        "observer_accept_count": 1,
+        "observer_action": "pass",
+        "application_outcome": "success",
+        "application_reason": null,
+        "tunnel_state": "warm_tunnel_tcp_session",
+        "classification": "passed",
+        "measurement_complete": true
+      }
+    },
+    {
+      "mode": "block",
+      "block": 1,
+      "report": "02-block-block1.json",
+      "sha256": "1f12e7bb8100092a46f91bddc1621131828f75ebeedefeb159352faa18dd131a",
+      "candidate": {
+        "observer_status": "matched",
+        "observer_match_count": 1,
+        "observer_accept_count": 1,
+        "observer_action": "blocked",
+        "application_outcome": "error",
+        "application_reason": "connection or response failure",
+        "tunnel_state": "tunnel_not_established",
+        "classification": "blocked",
+        "measurement_complete": true
+      }
+    }
+  ],
+  "scope": "report consistency only; not a security audit or real-world DPI test"
+}

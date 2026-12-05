@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "status": "fail",
+  "utc": "2026-11-14T19:17:19.871736+00:00",
+  "project": "rogue-tun-poc-e1beef717a895a32",
+  "temporary_directory": "/var/folders/31/p_ptbty963qdytm6wvpknvs40000gn/T/rogue-tun-poc-ya8b4o5p",
+  "image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "mtu": 1400,
+  "tls": "1.3 / OpenSSL / mutual certificate authentication",
+  "fault_after_start": true,
+  "tunnel_state": "not established",
+  "workload_spec": {
+    "version": "http1-lab-v1",
+    "loads": {
+      "short": {
+        "path": "/short",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "large": {
+        "path": "/large",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "sequential": {
+        "path": "/short",
+        "requests": 3,
+        "pause_seconds": 0
+      },
+      "long": {
+        "path": "/short",
+        "requests": 2,
+        "pause_seconds": 1.0
+      }
+    },
+    "responses": {
+      "/short": {
+        "bytes": 24,
+        "sha256": "0388b0411431f887f15ea8b40180d6f6c7aad1a871dc657c6423af093b2a09ad"
+      },
+      "/large": {
+        "bytes": 786432,
+        "sha256": "19b37b48ffd9db0b1a2f8981ad40b4aa677944fa23cbcede1bb28c4b2f2dd9d6"
+      }
+    },
+    "request_template": "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: {connection}\r\n\r\n"
+  },
+  "source_sha256": {
+    "run.py": "8ec46a98bbf1e43fd1b8fa73199a5429cf3caab795dc32282f43e5f2bfcac171",
+    "peer.py": "0d0631059cfbbfd1b18c7f956b42971a4c6934f96bf0c17d0e3ac1ad3595cb94",
+    "control.py": "561b17e9dc8b626b3bf2b7e06b30fb47d9bc8b4736402101d232638024e382bd",
+    "checks.py": "96ef9cbdf27e2ba830e099a0b03fb5545ebccd69639ca38ddcc9d85966d910b7",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+  },
+  "limitations": [
+    "local Docker Linux only; no Windows, internet or DPI test",
+    "TCP-over-TCP; no loss/reordering, DNS or IPv6 tests",
+    "single tunnel and one sample per workload; not comparable to Xray or AWG",
+    "local image provenance and full host isolation not established"
+  ],
+  "docker_version": "27.5.1 linux/arm64",
+  "host_openssl": "OpenSSL 3.6.0 1 Oct 2025 (Library: OpenSSL 3.6.0 1 Oct 2025)",
+  "reason": "intentional failure after server start",
+  "server_log": "{\"event\": \"listening\"}",
+  "cleanup_ok": true,
+  "temporary_directory_removed": true
+}

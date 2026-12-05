@@ -1,0 +1,79 @@
+{
+  "status": "pass",
+  "images": {
+    "rogue-vps-server:amd64-acceptance": "sha256:0ac367e6d1b08e9c9b6d07070b68914f6bc7403f5a820e975ee0e08535c2ed2d"
+  },
+  "checks": {
+    "direct_resource": {
+      "direct_udp_controls": [
+        "10.230.244.10"
+      ]
+    },
+    "direct_trap": {
+      "direct_udp_controls": [
+        "10.230.244.11"
+      ]
+    },
+    "credentials": {
+      "missing_client_certificate": true,
+      "foreign_ca": true,
+      "unenrolled_same_ca": true,
+      "wrong_name": true
+    },
+    "private_exception": {
+      "tcp_echo_bytes": 262144,
+      "udp_echo_sizes": [
+        1,
+        1200,
+        4000
+      ],
+      "egress_source": "10.230.244.2",
+      "duplicate_denied": true,
+      "icmp_echo": true,
+      "df_payload_maximum": 1372,
+      "path_mtu": 1400
+    },
+    "reconnect": {
+      "tcp_echo_bytes": 262144,
+      "udp_echo_sizes": [
+        1,
+        1200,
+        4000
+      ],
+      "egress_source": "10.230.244.2",
+      "duplicate_denied": true,
+      "icmp_echo": true,
+      "df_payload_maximum": 1372,
+      "path_mtu": 1400
+    },
+    "active_revocation": {
+      "active_session_closed": true
+    },
+    "revocation": {
+      "revoked_peer_rejected": true
+    },
+    "restored_peer_default_policy": {
+      "private_destination_denied": true
+    },
+    "public_controls": {
+      "direct_udp_controls": [
+        "93.184.216.202",
+        "93.184.216.203"
+      ]
+    },
+    "public_egress_and_operator_exclusion": {
+      "tcp_echo_bytes": 262144,
+      "udp_echo_sizes": [
+        1,
+        1200,
+        4000
+      ],
+      "egress_source": "93.184.216.194",
+      "duplicate_denied": true,
+      "icmp_echo": true,
+      "df_payload_maximum": 1372,
+      "path_mtu": 1400
+    }
+  },
+  "cleanup_ok": true
+}

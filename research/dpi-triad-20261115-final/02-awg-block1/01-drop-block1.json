@@ -1,0 +1,119 @@
+{
+  "mode": "drop",
+  "project": "rogue-awg-dpi-ce45e71ee52f64d0",
+  "status": "pass",
+  "stage": "complete",
+  "cleanup_ok": true,
+  "tun_probes": {
+    "without_device": {
+      "device_open": false,
+      "created": false,
+      "errno": 2
+    },
+    "without_net_admin": {
+      "device_open": true,
+      "created": false,
+      "errno": 1
+    },
+    "with_net_admin": {
+      "device_open": true,
+      "created": true,
+      "errno": null
+    }
+  },
+  "peer_profiles": {
+    "awg_client": {
+      "role": "client",
+      "status": "profile_verified",
+      "backend": "uapi",
+      "profile": "junk3",
+      "junk": {
+        "jc": 3,
+        "jmin": 40,
+        "jmax": 80
+      }
+    },
+    "awg_server": {
+      "role": "server",
+      "status": "profile_verified",
+      "backend": "uapi",
+      "profile": "default",
+      "junk": {
+        "jc": 0,
+        "jmin": 0,
+        "jmax": 0
+      }
+    }
+  },
+  "app_direct_bypass": "unreachable",
+  "resource_direct_positive": true,
+  "sessions": [
+    {
+      "kind": "awg",
+      "variant": "junk3",
+      "load": "short",
+      "repetition": 1,
+      "tunnel_id": "rogue-awg-dpi-ce45e71ee52f64d0",
+      "measurement_mode": "first_app_session_no_prewarm",
+      "outcome": "error",
+      "latency_ms": null,
+      "connect_ms": 7.7,
+      "first_verified_ms": null,
+      "useful_up": 0,
+      "useful_down": 0,
+      "attempts": [
+        {
+          "outcome": "error",
+          "latency_ms": null
+        }
+      ],
+      "reason": "timeout",
+      "session_duration_ms": 8015.44,
+      "state": "first_attempt"
+    },
+    {
+      "kind": "awg",
+      "variant": "junk3",
+      "load": "short",
+      "repetition": 2,
+      "tunnel_id": "rogue-awg-dpi-ce45e71ee52f64d0",
+      "measurement_mode": "app_session_after_failed_tunnel",
+      "outcome": "error",
+      "latency_ms": null,
+      "connect_ms": 6.63,
+      "first_verified_ms": null,
+      "useful_up": 0,
+      "useful_down": 0,
+      "attempts": [
+        {
+          "outcome": "error",
+          "latency_ms": null
+        }
+      ],
+      "reason": "timeout",
+      "session_duration_ms": 8022.96,
+      "state": "after_failed_attempt"
+    }
+  ],
+  "observer": {
+    "event": "stopped",
+    "mode": "drop",
+    "directions": {
+      "client_to_server": {
+        "received": 16,
+        "forwarded": 0,
+        "dropped": 16,
+        "send_errors": 0,
+        "bytes": 1251
+      },
+      "server_to_client": {
+        "received": 0,
+        "forwarded": 0,
+        "dropped": 0,
+        "send_errors": 0,
+        "bytes": 0
+      }
+    },
+    "ignored": 0
+  }
+}

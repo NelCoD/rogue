@@ -1,0 +1,744 @@
+{
+  "status": "descriptive_only",
+  "utc": "2026-11-18T16:14:52.995016+00:00",
+  "prefix": "10.249",
+  "seed": 20261118,
+  "repeats": 1,
+  "images": {
+    "lab": "sha256:b56b905442397f573ea93c52fcd01f4d8b0a834e3947b0f49777c1db649020f1",
+    "xray": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75",
+    "awg": "sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613"
+  },
+  "awg_profile": "junk3",
+  "bulk": true,
+  "source_sha256": {
+    "shared_compare/run.py": "078d469b5e29b4dd53e0697937ed65015580dc5e9d11e8ea8cf17a02e8d2d9c6",
+    "shared_compare/summary.py": "335076377bad23c36a44b8f2e2e89efd2cf73bd1a2f415863d468d8c5dcbd41b",
+    "resource_metrics.py": "ce955be41026d3da934084e708450de3a0ab94641eac6695e6fe7ed3074ba7f8",
+    "dpi_tcp_poc/run.py": "f83c8edd349f5fc99a5b11a87e1ad5f30f1e0da012a1611203b93e0843daf9a9",
+    "dpi_tcp_poc/observer.py": "de717b7d1f59b9ef5244c9157068779e7a87d7c3bc297a3d314054f15c24e5c8",
+    "dpi_tcp_poc/web_probe.py": "f109d0908a6ff8edb80a104c7a5069ff4b4ebd4f345067a364981388adcbcef4",
+    "dpi_udp_awg/run.py": "55fdabbcc8114e423af28af1e8467fe5ee7d9a08f64b9e6aa036aee6c0b7d4ce",
+    "dpi_udp_awg/observer.py": "c220fcd10dfc5f5093e856bd00fad405ebd8b617e44a59baa452845ba5667d73",
+    "dpi_udp_awg/udp_control.py": "9c2d51ab6931dbb935e87e7dca746cf3bdf0e90840339ac087d6677e7d0622b4",
+    "xray_compare/run.py": "14cfe5233cc5f180cc27e52204a0a7a4e1cb185e5c70620d9350dfc8c74e0b59",
+    "lab.py": "eab35a86a2131a1af5dd55f3d7c6ea2699941afce64c110da3c87836c0a7f2b8",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+  },
+  "plan": [
+    {
+      "block": 1,
+      "kind": "xray",
+      "seed": 20261118
+    },
+    {
+      "block": 1,
+      "kind": "rogue",
+      "seed": 20261118
+    },
+    {
+      "block": 1,
+      "kind": "awg",
+      "seed": 20261118
+    }
+  ],
+  "runs": [
+    {
+      "block": 1,
+      "kind": "xray",
+      "seed": 20261118,
+      "report": "01-xray-block1.json",
+      "exit_code": 0,
+      "cleanup_ok": true,
+      "duration_seconds": 81.478,
+      "verified": true,
+      "raw_status": "ok",
+      "report_sha256": "fe571ec30bdb66cd42e6e0f42c1e5acca4a12f603795458d82d73b300e58b1b6"
+    },
+    {
+      "block": 1,
+      "kind": "rogue",
+      "seed": 20261118,
+      "report": "02-rogue-block1/manifest.json",
+      "exit_code": 0,
+      "cleanup_ok": true,
+      "duration_seconds": 56.388,
+      "verified": true,
+      "raw_status": "pass",
+      "report_sha256": "410633e3b22530d93ebd51f60fa74bb6add3a6f1d1e6afea4d15f693aa1fa138"
+    },
+    {
+      "block": 1,
+      "kind": "awg",
+      "seed": 20261118,
+      "report": "03-awg-block1/manifest.json",
+      "exit_code": 0,
+      "cleanup_ok": true,
+      "duration_seconds": 74.182,
+      "verified": true,
+      "raw_status": "pass",
+      "report_sha256": "190476d055984f921ef32d6a9fc799c649c261be70e18af61e41eb66ff04f034"
+    }
+  ],
+  "rows": [
+    {
+      "block": 1,
+      "kind": "xray",
+      "seed": 20261118,
+      "mode": "pass",
+      "verified": true,
+      "application_outcome": "success",
+      "control_outcome": "success",
+      "first_verified_ms": 15.02275001257658,
+      "session_duration_ms": 15.07,
+      "measurement_mode": "cold_transport_tcp_session",
+      "peer_cpu_ns": 8455000,
+      "peer_ethernet_bytes": 13735,
+      "visible_unit": "TLS first record",
+      "candidate_first_unit_bytes": 1917,
+      "control_first_unit_bytes": 1531,
+      "candidate_gt_1024": true,
+      "control_gt_1024": true,
+      "bulk": {
+        "outcome": "success",
+        "measurement_mode": "cold_transport_tcp_session",
+        "session_duration_ms": 12.93,
+        "first_verified_ms": 12.876291002612561,
+        "verified_useful_down_bytes": 786432,
+        "useful_MB_per_second": 60.822,
+        "peer_cpu_ns": 10225000,
+        "peer_ethernet_bytes": 3192997,
+        "verified": true
+      }
+    },
+    {
+      "block": 1,
+      "kind": "xray",
+      "seed": 20261118,
+      "mode": "drop",
+      "verified": true,
+      "application_outcome": "error",
+      "control_outcome": "error",
+      "first_verified_ms": null,
+      "session_duration_ms": 2033.41,
+      "measurement_mode": "cold_transport_tcp_session",
+      "peer_cpu_ns": 9147000,
+      "peer_ethernet_bytes": 13187,
+      "visible_unit": "TLS first record",
+      "candidate_first_unit_bytes": null,
+      "control_first_unit_bytes": 1531,
+      "candidate_gt_1024": null,
+      "control_gt_1024": true,
+      "candidate_first_unit_status": "ambiguous_multiple_events",
+      "bulk": {
+        "outcome": "error",
+        "measurement_mode": "cold_transport_tcp_session",
+        "session_duration_ms": 2045.7,
+        "first_verified_ms": null,
+        "verified_useful_down_bytes": null,
+        "useful_MB_per_second": null,
+        "peer_cpu_ns": 14215000,
+        "peer_ethernet_bytes": 13027,
+        "verified": true
+      }
+    },
+    {
+      "block": 1,
+      "kind": "rogue",
+      "seed": 20261118,
+      "mode": "drop",
+      "verified": true,
+      "application_outcome": "error",
+      "control_outcome": "error",
+      "first_verified_ms": null,
+      "session_duration_ms": 8.41,
+      "measurement_mode": "tunnel_setup_blocked",
+      "peer_cpu_ns": 0,
+      "peer_ethernet_bytes": 344,
+      "bulk": {
+        "outcome": "error",
+        "measurement_mode": "tunnel_setup_blocked",
+        "session_duration_ms": 7.57,
+        "first_verified_ms": null,
+        "verified_useful_down_bytes": null,
+        "useful_MB_per_second": null,
+        "peer_cpu_ns": 0,
+        "peer_ethernet_bytes": 176,
+        "verified": true
+      },
+      "visible_unit": "TLS first record",
+      "candidate_first_unit_bytes": 1472,
+      "control_first_unit_bytes": 1516,
+      "candidate_gt_1024": true,
+      "control_gt_1024": true
+    },
+    {
+      "block": 1,
+      "kind": "rogue",
+      "seed": 20261118,
+      "mode": "pass",
+      "verified": true,
+      "application_outcome": "success",
+      "control_outcome": "success",
+      "first_verified_ms": 95.03725002286956,
+      "session_duration_ms": 95.09,
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "peer_cpu_ns": 9607000,
+      "peer_ethernet_bytes": 6876,
+      "bulk": {
+        "outcome": "success",
+        "measurement_mode": "warm_tunnel_tcp_session",
+        "session_duration_ms": 86.61,
+        "first_verified_ms": 86.55795798404142,
+        "verified_useful_down_bytes": 786432,
+        "useful_MB_per_second": 9.08,
+        "peer_cpu_ns": 69281000,
+        "peer_ethernet_bytes": 3487250,
+        "verified": true
+      },
+      "visible_unit": "TLS first record",
+      "candidate_first_unit_bytes": 1472,
+      "control_first_unit_bytes": 1516,
+      "candidate_gt_1024": true,
+      "control_gt_1024": true
+    },
+    {
+      "block": 1,
+      "kind": "awg",
+      "seed": 20261118,
+      "mode": "drop",
+      "verified": true,
+      "application_outcome": "error",
+      "control_outcome": "error",
+      "first_verified_ms": null,
+      "session_duration_ms": 8019.44,
+      "measurement_mode": "first_app_session_no_prewarm",
+      "peer_cpu_ns": 34337000,
+      "peer_ethernet_bytes": 1822,
+      "bulk": {
+        "outcome": "error",
+        "measurement_mode": "app_session_after_failed_tunnel",
+        "session_duration_ms": 8015.05,
+        "first_verified_ms": null,
+        "verified_useful_down_bytes": null,
+        "useful_MB_per_second": null,
+        "peer_cpu_ns": 29973000,
+        "peer_ethernet_bytes": 2056,
+        "verified": true
+      },
+      "visible_unit": "UDP first datagram",
+      "candidate_first_unit_bytes": 58,
+      "control_first_unit_bytes": 29,
+      "candidate_gt_1024": false,
+      "control_gt_1024": false
+    },
+    {
+      "block": 1,
+      "kind": "awg",
+      "seed": 20261118,
+      "mode": "pass",
+      "verified": true,
+      "application_outcome": "success",
+      "control_outcome": "success",
+      "first_verified_ms": 22.979124973062426,
+      "session_duration_ms": 23.03,
+      "measurement_mode": "first_app_session_no_prewarm",
+      "peer_cpu_ns": 21397000,
+      "peer_ethernet_bytes": 6210,
+      "bulk": {
+        "outcome": "success",
+        "measurement_mode": "warm_tunnel_tcp_session",
+        "session_duration_ms": 27.06,
+        "first_verified_ms": 26.993916020728648,
+        "verified_useful_down_bytes": 786432,
+        "useful_MB_per_second": 29.063,
+        "peer_cpu_ns": 44613000,
+        "peer_ethernet_bytes": 3405810,
+        "verified": true
+      },
+      "visible_unit": "UDP first datagram",
+      "candidate_first_unit_bytes": 50,
+      "control_first_unit_bytes": 29,
+      "candidate_gt_1024": false,
+      "control_gt_1024": false
+    }
+  ],
+  "observer_policy": {
+    "pass": "forward all observed flows",
+    "drop": "deny all observed flows on the outer transport"
+  },
+  "offline_observer_rule": {
+    "name": "first_visible_unit_gt_1024_v1",
+    "threshold_bytes": 1024,
+    "effect": "observation only; no live action",
+    "unknown": "missing or invalid unit size remains unknown",
+    "limitation": "TLS record and UDP datagram are different units; no IP packet claims"
+  },
+  "strict_cross_participant_comparison": "rejected",
+  "limitations": [
+    "common policy is unconditional blocking, not a protocol classifier",
+    "Rogue/Xray control is HTTPS; AWG control is UDP echo; endpoints and routes identify traffic",
+    "first AWG session is not prewarmed; Rogue tunnel is warm; Xray uses new outer TLS per session",
+    "peer cgroup CPU and ethernet RX/TX cover all peer interfaces, including multiple boundaries; no wire overhead inference",
+    "snapshots are sequential and include API/probe overhead; small samples cannot estimate availability or p95",
+    "ordinary controls are not representative of browsers, QUIC, DNS or real networks"
+  ],
+  "summary": {
+    "rogue": {
+      "pass": {
+        "planned_independent_projects": 1,
+        "recorded_projects": 1,
+        "not_recorded": 0,
+        "verified_projects": 1,
+        "unverified_projects": 0,
+        "raw_application_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "verified_application_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "raw_ordinary_control_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "verified_ordinary_control_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "planned_sample_success_bounds": {
+          "lower": 1.0,
+          "upper": 1.0,
+          "unresolved": 0,
+          "meaning": "accounting bounds over planned projects, not a confidence interval or population availability"
+        },
+        "bulk_raw_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "bulk_verified_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "first_unit_over_1024": {
+          "candidate_flagged": 1,
+          "candidate_not_flagged": 0,
+          "candidate_unknown": 0,
+          "ordinary_flagged": 1,
+          "ordinary_not_flagged": 0,
+          "ordinary_unknown": 0
+        },
+        "measurements": [
+          {
+            "block": 1,
+            "measurement_mode": "warm_tunnel_tcp_session",
+            "first_verified_ms": 95.03725002286956,
+            "session_duration_ms": 95.09,
+            "peer_cpu_ns": 9607000,
+            "peer_ethernet_bytes": 6876,
+            "visible_unit": "TLS first record",
+            "candidate_first_unit_bytes": 1472,
+            "control_first_unit_bytes": 1516,
+            "bulk": {
+              "outcome": "success",
+              "measurement_mode": "warm_tunnel_tcp_session",
+              "session_duration_ms": 86.61,
+              "first_verified_ms": 86.55795798404142,
+              "verified_useful_down_bytes": 786432,
+              "useful_MB_per_second": 9.08,
+              "peer_cpu_ns": 69281000,
+              "peer_ethernet_bytes": 3487250,
+              "verified": true
+            }
+          }
+        ]
+      },
+      "drop": {
+        "planned_independent_projects": 1,
+        "recorded_projects": 1,
+        "not_recorded": 0,
+        "verified_projects": 1,
+        "unverified_projects": 0,
+        "raw_application_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "verified_application_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "raw_ordinary_control_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "verified_ordinary_control_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "planned_sample_success_bounds": {
+          "lower": 0.0,
+          "upper": 0.0,
+          "unresolved": 0,
+          "meaning": "accounting bounds over planned projects, not a confidence interval or population availability"
+        },
+        "bulk_raw_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "bulk_verified_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "first_unit_over_1024": {
+          "candidate_flagged": 1,
+          "candidate_not_flagged": 0,
+          "candidate_unknown": 0,
+          "ordinary_flagged": 1,
+          "ordinary_not_flagged": 0,
+          "ordinary_unknown": 0
+        },
+        "measurements": [
+          {
+            "block": 1,
+            "measurement_mode": "tunnel_setup_blocked",
+            "first_verified_ms": null,
+            "session_duration_ms": 8.41,
+            "peer_cpu_ns": 0,
+            "peer_ethernet_bytes": 344,
+            "visible_unit": "TLS first record",
+            "candidate_first_unit_bytes": 1472,
+            "control_first_unit_bytes": 1516,
+            "bulk": {
+              "outcome": "error",
+              "measurement_mode": "tunnel_setup_blocked",
+              "session_duration_ms": 7.57,
+              "first_verified_ms": null,
+              "verified_useful_down_bytes": null,
+              "useful_MB_per_second": null,
+              "peer_cpu_ns": 0,
+              "peer_ethernet_bytes": 176,
+              "verified": true
+            }
+          }
+        ]
+      }
+    },
+    "xray": {
+      "pass": {
+        "planned_independent_projects": 1,
+        "recorded_projects": 1,
+        "not_recorded": 0,
+        "verified_projects": 1,
+        "unverified_projects": 0,
+        "raw_application_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "verified_application_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "raw_ordinary_control_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "verified_ordinary_control_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "planned_sample_success_bounds": {
+          "lower": 1.0,
+          "upper": 1.0,
+          "unresolved": 0,
+          "meaning": "accounting bounds over planned projects, not a confidence interval or population availability"
+        },
+        "bulk_raw_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "bulk_verified_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "first_unit_over_1024": {
+          "candidate_flagged": 1,
+          "candidate_not_flagged": 0,
+          "candidate_unknown": 0,
+          "ordinary_flagged": 1,
+          "ordinary_not_flagged": 0,
+          "ordinary_unknown": 0
+        },
+        "measurements": [
+          {
+            "block": 1,
+            "measurement_mode": "cold_transport_tcp_session",
+            "first_verified_ms": 15.02275001257658,
+            "session_duration_ms": 15.07,
+            "peer_cpu_ns": 8455000,
+            "peer_ethernet_bytes": 13735,
+            "visible_unit": "TLS first record",
+            "candidate_first_unit_bytes": 1917,
+            "control_first_unit_bytes": 1531,
+            "bulk": {
+              "outcome": "success",
+              "measurement_mode": "cold_transport_tcp_session",
+              "session_duration_ms": 12.93,
+              "first_verified_ms": 12.876291002612561,
+              "verified_useful_down_bytes": 786432,
+              "useful_MB_per_second": 60.822,
+              "peer_cpu_ns": 10225000,
+              "peer_ethernet_bytes": 3192997,
+              "verified": true
+            }
+          }
+        ]
+      },
+      "drop": {
+        "planned_independent_projects": 1,
+        "recorded_projects": 1,
+        "not_recorded": 0,
+        "verified_projects": 1,
+        "unverified_projects": 0,
+        "raw_application_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "verified_application_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "raw_ordinary_control_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "verified_ordinary_control_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "planned_sample_success_bounds": {
+          "lower": 0.0,
+          "upper": 0.0,
+          "unresolved": 0,
+          "meaning": "accounting bounds over planned projects, not a confidence interval or population availability"
+        },
+        "bulk_raw_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "bulk_verified_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "first_unit_over_1024": {
+          "candidate_flagged": 0,
+          "candidate_not_flagged": 0,
+          "candidate_unknown": 1,
+          "ordinary_flagged": 1,
+          "ordinary_not_flagged": 0,
+          "ordinary_unknown": 0
+        },
+        "measurements": [
+          {
+            "block": 1,
+            "measurement_mode": "cold_transport_tcp_session",
+            "first_verified_ms": null,
+            "session_duration_ms": 2033.41,
+            "peer_cpu_ns": 9147000,
+            "peer_ethernet_bytes": 13187,
+            "visible_unit": "TLS first record",
+            "candidate_first_unit_bytes": null,
+            "control_first_unit_bytes": 1531,
+            "bulk": {
+              "outcome": "error",
+              "measurement_mode": "cold_transport_tcp_session",
+              "session_duration_ms": 2045.7,
+              "first_verified_ms": null,
+              "verified_useful_down_bytes": null,
+              "useful_MB_per_second": null,
+              "peer_cpu_ns": 14215000,
+              "peer_ethernet_bytes": 13027,
+              "verified": true
+            }
+          }
+        ]
+      }
+    },
+    "awg": {
+      "pass": {
+        "planned_independent_projects": 1,
+        "recorded_projects": 1,
+        "not_recorded": 0,
+        "verified_projects": 1,
+        "unverified_projects": 0,
+        "raw_application_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "verified_application_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "raw_ordinary_control_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "verified_ordinary_control_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "planned_sample_success_bounds": {
+          "lower": 1.0,
+          "upper": 1.0,
+          "unresolved": 0,
+          "meaning": "accounting bounds over planned projects, not a confidence interval or population availability"
+        },
+        "bulk_raw_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "bulk_verified_outcomes": {
+          "success": 1,
+          "error": 0,
+          "unknown": 0
+        },
+        "first_unit_over_1024": {
+          "candidate_flagged": 0,
+          "candidate_not_flagged": 1,
+          "candidate_unknown": 0,
+          "ordinary_flagged": 0,
+          "ordinary_not_flagged": 1,
+          "ordinary_unknown": 0
+        },
+        "measurements": [
+          {
+            "block": 1,
+            "measurement_mode": "first_app_session_no_prewarm",
+            "first_verified_ms": 22.979124973062426,
+            "session_duration_ms": 23.03,
+            "peer_cpu_ns": 21397000,
+            "peer_ethernet_bytes": 6210,
+            "visible_unit": "UDP first datagram",
+            "candidate_first_unit_bytes": 50,
+            "control_first_unit_bytes": 29,
+            "bulk": {
+              "outcome": "success",
+              "measurement_mode": "warm_tunnel_tcp_session",
+              "session_duration_ms": 27.06,
+              "first_verified_ms": 26.993916020728648,
+              "verified_useful_down_bytes": 786432,
+              "useful_MB_per_second": 29.063,
+              "peer_cpu_ns": 44613000,
+              "peer_ethernet_bytes": 3405810,
+              "verified": true
+            }
+          }
+        ]
+      },
+      "drop": {
+        "planned_independent_projects": 1,
+        "recorded_projects": 1,
+        "not_recorded": 0,
+        "verified_projects": 1,
+        "unverified_projects": 0,
+        "raw_application_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "verified_application_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "raw_ordinary_control_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "verified_ordinary_control_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "planned_sample_success_bounds": {
+          "lower": 0.0,
+          "upper": 0.0,
+          "unresolved": 0,
+          "meaning": "accounting bounds over planned projects, not a confidence interval or population availability"
+        },
+        "bulk_raw_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "bulk_verified_outcomes": {
+          "success": 0,
+          "error": 1,
+          "unknown": 0
+        },
+        "first_unit_over_1024": {
+          "candidate_flagged": 0,
+          "candidate_not_flagged": 1,
+          "candidate_unknown": 0,
+          "ordinary_flagged": 0,
+          "ordinary_not_flagged": 1,
+          "ordinary_unknown": 0
+        },
+        "measurements": [
+          {
+            "block": 1,
+            "measurement_mode": "first_app_session_no_prewarm",
+            "first_verified_ms": null,
+            "session_duration_ms": 8019.44,
+            "peer_cpu_ns": 34337000,
+            "peer_ethernet_bytes": 1822,
+            "visible_unit": "UDP first datagram",
+            "candidate_first_unit_bytes": 58,
+            "control_first_unit_bytes": 29,
+            "bulk": {
+              "outcome": "error",
+              "measurement_mode": "app_session_after_failed_tunnel",
+              "session_duration_ms": 8015.05,
+              "first_verified_ms": null,
+              "verified_useful_down_bytes": null,
+              "useful_MB_per_second": null,
+              "peer_cpu_ns": 29973000,
+              "peer_ethernet_bytes": 2056,
+              "verified": true
+            }
+          }
+        ]
+      }
+    }
+  }
+}

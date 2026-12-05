@@ -7,13 +7,13 @@ import argparse
 import json
 import random
 import socket
-import ssl
 import time
 from collections import Counter
 
 import h2.config
 import h2.connection
 import h2.events
+from tunnel_tls import tunnel_client_context
 
 BODY = b'Local control resource.\n'
 
@@ -25,9 +25,7 @@ def probe(load, nodelay):
     def mark(name):
         marks.setdefault(name, (time.monotonic_ns() - started) / 1e6)
 
-    ctx = ssl.create_default_context(cafile='/certs/ca.crt')
-    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
-    ctx.load_cert_chain('/certs/client.crt', '/certs/client.key')
+    ctx = tunnel_client_context()
     ctx.set_alpn_protocols(['h2'])
     mark('context_ready_ms')
     counters = Counter()

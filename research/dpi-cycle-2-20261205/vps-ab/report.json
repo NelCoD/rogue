@@ -1,0 +1,404 @@
+{
+  "schema": "rogue-vps-detection-ab-v1",
+  "status": "pass",
+  "images": {
+    "before": {
+      "id": "sha256:2ce6bb0d8921a68ebc5a3b97b5376d1997028cb1ad4873e1475dd9e54a018e36",
+      "platform": "linux/arm64",
+      "gateway_sha256": "3edbdcd40a406024a628c361b9fc0ea571a79c0d6fe75f90b208076eb7c1338e"
+    },
+    "after": {
+      "id": "sha256:1cfb4f23f3ff664bf7bae3ce92509e4420bd6b28b78f3ad483962669506846fb",
+      "platform": "linux/arm64",
+      "gateway_sha256": "3edbdcd40a406024a628c361b9fc0ea571a79c0d6fe75f90b208076eb7c1338e"
+    }
+  },
+  "probe_image_id": "sha256:2ce6bb0d8921a68ebc5a3b97b5376d1997028cb1ad4873e1475dd9e54a018e36",
+  "utc": "2026-12-05T12:53:04.973201+00:00",
+  "seed": 2632,
+  "order": [
+    [
+      1,
+      "after"
+    ],
+    [
+      1,
+      "before"
+    ],
+    [
+      2,
+      "after"
+    ],
+    [
+      2,
+      "before"
+    ],
+    [
+      3,
+      "before"
+    ],
+    [
+      3,
+      "after"
+    ]
+  ],
+  "workload": "one fresh mTLS session; 262144-byte TCP echo, then UDP echoes of 1, 1200, 4000 bytes",
+  "capture_point": "gateway-facing eth0, peer IPv4 and gateway TCP port 4433",
+  "reference_count": 92,
+  "published_references_sha256": "e0deb581c8024a565ae937d3e761f4d7b32a00c2932bffb96c23caa4d688f24a",
+  "sessions": [
+    {
+      "pair": 1,
+      "version": "after",
+      "workload_verified": {
+        "tcp_echo_bytes": 262144,
+        "udp_echo_sizes": [
+          1,
+          1200,
+          4000
+        ],
+        "egress_source": "10.230.247.2"
+      },
+      "decision": {
+        "flow_id": 1,
+        "transport": "tcp",
+        "packets": 384,
+        "udp_handshakes": {
+          "status": "unsupported_transport",
+          "inspected_datagrams": 0,
+          "signals": {}
+        },
+        "verdict": "inconclusive",
+        "reason": "overlapping_reference_classes",
+        "behavior": {
+          "verdict": "inconclusive",
+          "reason": "overlapping_reference_classes",
+          "distances": {
+            "web": 0.14678,
+            "tunnel": 0.15996
+          },
+          "nearest_components": {
+            "packet_sizes": 0.17051,
+            "directions_and_count": 0.11184,
+            "timing": 0.0799
+          }
+        }
+      },
+      "totals": {
+        "client_to_server": {
+          "packets": 254,
+          "ip_bytes": 312155
+        },
+        "server_to_client": {
+          "packets": 130,
+          "ip_bytes": 298951
+        }
+      },
+      "capture": "after-01.json.gz",
+      "capture_json_sha256": "c8f4c5e73c4d297942e68c4c82df82b84ec7060714e4642a2e16fcb091e66ff7",
+      "quality": "no_known_capture_loss",
+      "kernel": {
+        "packets": 975,
+        "drops": 0
+      },
+      "cleanup_verified": true
+    },
+    {
+      "pair": 1,
+      "version": "before",
+      "workload_verified": {
+        "tcp_echo_bytes": 262144,
+        "udp_echo_sizes": [
+          1,
+          1200,
+          4000
+        ],
+        "egress_source": "10.230.247.2"
+      },
+      "decision": {
+        "flow_id": 1,
+        "transport": "tcp",
+        "packets": 403,
+        "udp_handshakes": {
+          "status": "unsupported_transport",
+          "inspected_datagrams": 0,
+          "signals": {}
+        },
+        "verdict": "inconclusive",
+        "reason": "overlapping_reference_classes",
+        "behavior": {
+          "verdict": "inconclusive",
+          "reason": "overlapping_reference_classes",
+          "distances": {
+            "web": 0.15766,
+            "tunnel": 0.16313
+          },
+          "nearest_components": {
+            "packet_sizes": 0.19557,
+            "directions_and_count": 0.09067,
+            "timing": 0.07873
+          }
+        }
+      },
+      "totals": {
+        "client_to_server": {
+          "packets": 259,
+          "ip_bytes": 311958
+        },
+        "server_to_client": {
+          "packets": 144,
+          "ip_bytes": 297205
+        }
+      },
+      "capture": "before-01.json.gz",
+      "capture_json_sha256": "aa2c8c99ded0578b0ec6dfcd041ef6f4e63ddc3e191776e0b1b634b4eef10a7d",
+      "quality": "no_known_capture_loss",
+      "kernel": {
+        "packets": 975,
+        "drops": 0
+      },
+      "cleanup_verified": true
+    },
+    {
+      "pair": 2,
+      "version": "after",
+      "workload_verified": {
+        "tcp_echo_bytes": 262144,
+        "udp_echo_sizes": [
+          1,
+          1200,
+          4000
+        ],
+        "egress_source": "10.230.247.2"
+      },
+      "decision": {
+        "flow_id": 1,
+        "transport": "tcp",
+        "packets": 396,
+        "udp_handshakes": {
+          "status": "unsupported_transport",
+          "inspected_datagrams": 0,
+          "signals": {}
+        },
+        "verdict": "inconclusive",
+        "reason": "overlapping_reference_classes",
+        "behavior": {
+          "verdict": "inconclusive",
+          "reason": "overlapping_reference_classes",
+          "distances": {
+            "web": 0.14153,
+            "tunnel": 0.16008
+          },
+          "nearest_components": {
+            "packet_sizes": 0.17051,
+            "directions_and_count": 0.09067,
+            "timing": 0.08031
+          }
+        }
+      },
+      "totals": {
+        "client_to_server": {
+          "packets": 255,
+          "ip_bytes": 312512
+        },
+        "server_to_client": {
+          "packets": 141,
+          "ip_bytes": 298628
+        }
+      },
+      "capture": "after-02.json.gz",
+      "capture_json_sha256": "b757ac747df0ba9db40088429dd01419b6280a07132e8c47a7c589910134f074",
+      "quality": "no_known_capture_loss",
+      "kernel": {
+        "packets": 976,
+        "drops": 0
+      },
+      "cleanup_verified": true
+    },
+    {
+      "pair": 2,
+      "version": "before",
+      "workload_verified": {
+        "tcp_echo_bytes": 262144,
+        "udp_echo_sizes": [
+          1,
+          1200,
+          4000
+        ],
+        "egress_source": "10.230.247.2"
+      },
+      "decision": {
+        "flow_id": 1,
+        "transport": "tcp",
+        "packets": 390,
+        "udp_handshakes": {
+          "status": "unsupported_transport",
+          "inspected_datagrams": 0,
+          "signals": {}
+        },
+        "verdict": "inconclusive",
+        "reason": "overlapping_reference_classes",
+        "behavior": {
+          "verdict": "inconclusive",
+          "reason": "overlapping_reference_classes",
+          "distances": {
+            "web": 0.15765,
+            "tunnel": 0.16293
+          },
+          "nearest_components": {
+            "packet_sizes": 0.19557,
+            "directions_and_count": 0.09067,
+            "timing": 0.07863
+          }
+        }
+      },
+      "totals": {
+        "client_to_server": {
+          "packets": 254,
+          "ip_bytes": 311015
+        },
+        "server_to_client": {
+          "packets": 136,
+          "ip_bytes": 298885
+        }
+      },
+      "capture": "before-02.json.gz",
+      "capture_json_sha256": "0b1b6441aee26e06c0903b22e998b597002f8c77ddb2d59d3ed4835f19b9de3d",
+      "quality": "no_known_capture_loss",
+      "kernel": {
+        "packets": 989,
+        "drops": 0
+      },
+      "cleanup_verified": true
+    },
+    {
+      "pair": 3,
+      "version": "before",
+      "workload_verified": {
+        "tcp_echo_bytes": 262144,
+        "udp_echo_sizes": [
+          1,
+          1200,
+          4000
+        ],
+        "egress_source": "10.230.247.2"
+      },
+      "decision": {
+        "flow_id": 1,
+        "transport": "tcp",
+        "packets": 387,
+        "udp_handshakes": {
+          "status": "unsupported_transport",
+          "inspected_datagrams": 0,
+          "signals": {}
+        },
+        "verdict": "inconclusive",
+        "reason": "overlapping_reference_classes",
+        "behavior": {
+          "verdict": "inconclusive",
+          "reason": "overlapping_reference_classes",
+          "distances": {
+            "web": 0.16078,
+            "tunnel": 0.16355
+          },
+          "nearest_components": {
+            "packet_sizes": 0.19213,
+            "directions_and_count": 0.11217,
+            "timing": 0.07847
+          }
+        }
+      },
+      "totals": {
+        "client_to_server": {
+          "packets": 251,
+          "ip_bytes": 311998
+        },
+        "server_to_client": {
+          "packets": 136,
+          "ip_bytes": 297781
+        }
+      },
+      "capture": "before-03.json.gz",
+      "capture_json_sha256": "e0780a7a959af151a1a84e8f666e4603f8b9dbaed8712dee4dc59d3180450397",
+      "quality": "no_known_capture_loss",
+      "kernel": {
+        "packets": 986,
+        "drops": 0
+      },
+      "cleanup_verified": true
+    },
+    {
+      "pair": 3,
+      "version": "after",
+      "workload_verified": {
+        "tcp_echo_bytes": 262144,
+        "udp_echo_sizes": [
+          1,
+          1200,
+          4000
+        ],
+        "egress_source": "10.230.247.2"
+      },
+      "decision": {
+        "flow_id": 1,
+        "transport": "tcp",
+        "packets": 383,
+        "udp_handshakes": {
+          "status": "unsupported_transport",
+          "inspected_datagrams": 0,
+          "signals": {}
+        },
+        "verdict": "inconclusive",
+        "reason": "overlapping_reference_classes",
+        "behavior": {
+          "verdict": "inconclusive",
+          "reason": "overlapping_reference_classes",
+          "distances": {
+            "web": 0.14417,
+            "tunnel": 0.16272
+          },
+          "nearest_components": {
+            "packet_sizes": 0.17051,
+            "directions_and_count": 0.10108,
+            "timing": 0.08064
+          }
+        }
+      },
+      "totals": {
+        "client_to_server": {
+          "packets": 252,
+          "ip_bytes": 312126
+        },
+        "server_to_client": {
+          "packets": 131,
+          "ip_bytes": 298154
+        }
+      },
+      "capture": "after-03.json.gz",
+      "capture_json_sha256": "28a0fd4e0c7386478e7988affc716812f5d2c3e4faead28cbe02e12abdb6232f",
+      "quality": "no_known_capture_loss",
+      "kernel": {
+        "packets": 962,
+        "drops": 0
+      },
+      "cleanup_verified": true
+    }
+  ],
+  "source_sha256": {
+    "detection_ab.py": "280b271a85ca63381a593f8e497775cb7b386073d5d60c78b37af56ac9d41108",
+    "classify.py": "a50caa7ac74a89a27b12f020a01df32943b4828426960362b2f628633b93b560",
+    "runtime.py": "5e61e28acbe5691817e69c2c3e5ce1fb43975b1634ee225a372ca689ee4a9f1e",
+    "fixture.py": "2eb34917899e330bc24ecf1d00a13dccafbe5f893bcdf853edb5019d88d0bc53",
+    "run.py": "d21fe8366010fbe753de3b86d68669e259a180c7e36cc3f3227d866d9621ea53",
+    "packet_capture.py": "6fbb318ae7301c95dab73bc74d125403f747c987a28cefda81fda46d39ae8ae9",
+    "packet_capture_lab.py": "bf0a265bc94f87a717060046c865a8c541ae8126dee76c7a6fb05a3f60284b5f"
+  },
+  "verdicts": {
+    "before": {
+      "inconclusive": 3
+    },
+    "after": {
+      "inconclusive": 3
+    }
+  }
+}

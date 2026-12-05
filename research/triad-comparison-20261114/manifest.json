@@ -1,0 +1,1957 @@
+{
+  "schema": 1,
+  "status": "descriptive_only",
+  "created_utc": "2026-11-14T20:18:08.420605+00:00",
+  "seed": 20261114,
+  "repeats": 3,
+  "per_load_per_tunnel": 1,
+  "prefix": "10.249",
+  "awg_profile": "junk3",
+  "workload_spec": {
+    "version": "http1-lab-v1",
+    "loads": {
+      "short": {
+        "path": "/short",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "large": {
+        "path": "/large",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "sequential": {
+        "path": "/short",
+        "requests": 3,
+        "pause_seconds": 0
+      },
+      "long": {
+        "path": "/short",
+        "requests": 2,
+        "pause_seconds": 1.0
+      }
+    },
+    "responses": {
+      "/short": {
+        "bytes": 24,
+        "sha256": "0388b0411431f887f15ea8b40180d6f6c7aad1a871dc657c6423af093b2a09ad"
+      },
+      "/large": {
+        "bytes": 786432,
+        "sha256": "19b37b48ffd9db0b1a2f8981ad40b4aa677944fa23cbcede1bb28c4b2f2dd9d6"
+      }
+    },
+    "request_template": "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: {connection}\r\n\r\n"
+  },
+  "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+  "plan": [
+    {
+      "kind": "xray",
+      "block": 1,
+      "seed": 20261114
+    },
+    {
+      "kind": "awg",
+      "block": 1,
+      "seed": 20261114
+    },
+    {
+      "kind": "rogue",
+      "block": 1,
+      "seed": 20261114
+    },
+    {
+      "kind": "rogue",
+      "block": 2,
+      "seed": 20261115
+    },
+    {
+      "kind": "xray",
+      "block": 2,
+      "seed": 20261115
+    },
+    {
+      "kind": "awg",
+      "block": 2,
+      "seed": 20261115
+    },
+    {
+      "kind": "xray",
+      "block": 3,
+      "seed": 20261116
+    },
+    {
+      "kind": "rogue",
+      "block": 3,
+      "seed": 20261116
+    },
+    {
+      "kind": "awg",
+      "block": 3,
+      "seed": 20261116
+    }
+  ],
+  "runs": [
+    {
+      "kind": "xray",
+      "block": 1,
+      "seed": 20261114,
+      "raw_report": "01-xray-block1.json",
+      "duration_seconds": 49.68,
+      "exit_code": 0,
+      "verified": true,
+      "raw_status": "ok",
+      "cleanup_ok": true,
+      "project": "rogue-xray-1ee8e288616ea2ad",
+      "udp": {
+        "app_path": "unsupported",
+        "reason": "this Xray SOCKS adapter has UDP disabled; not a statement about Xray generally"
+      },
+      "validated_rows": [
+        {
+          "load": "sequential",
+          "outcome": "success",
+          "first_verified_ms": 13.284208020195365,
+          "duration_ms": 14.35,
+          "useful_down": 72,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 5.23
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.52
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.47
+            }
+          ],
+          "tunnel": "rogue-xray-1ee8e288616ea2ad:session-2",
+          "rules": {
+            "alpn_no_http11": "false",
+            "hello_over_1024": "true",
+            "duration_ge_1000ms": "false",
+            "up_ge_4096": "false"
+          }
+        },
+        {
+          "load": "long",
+          "outcome": "success",
+          "first_verified_ms": 10.637582978233695,
+          "duration_ms": 1015.87,
+          "useful_down": 48,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 4.0
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 3.54
+            }
+          ],
+          "tunnel": "rogue-xray-1ee8e288616ea2ad:session-8",
+          "rules": {
+            "alpn_no_http11": "false",
+            "hello_over_1024": "true",
+            "duration_ge_1000ms": "true",
+            "up_ge_4096": "false"
+          }
+        },
+        {
+          "load": "large",
+          "outcome": "success",
+          "first_verified_ms": 13.669416948687285,
+          "duration_ms": 13.73,
+          "useful_down": 786432,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 6.74
+            }
+          ],
+          "tunnel": "rogue-xray-1ee8e288616ea2ad:session-12",
+          "rules": {
+            "alpn_no_http11": "false",
+            "hello_over_1024": "true",
+            "duration_ge_1000ms": "false",
+            "up_ge_4096": "false"
+          }
+        },
+        {
+          "load": "short",
+          "outcome": "success",
+          "first_verified_ms": 11.977041023783386,
+          "duration_ms": 12.02,
+          "useful_down": 24,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 4.51
+            }
+          ],
+          "tunnel": "rogue-xray-1ee8e288616ea2ad:session-13",
+          "rules": {
+            "alpn_no_http11": "false",
+            "hello_over_1024": "true",
+            "duration_ge_1000ms": "false",
+            "up_ge_4096": "false"
+          }
+        }
+      ],
+      "software_identity": {
+        "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+        "xray_image_id": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75",
+        "app_sha256": "f62ef9b4d3a0046af46b96e79b29c13c126db4492b0ffa21a60eb83e7db90886",
+        "runner_sha256": "982a05bbc3f1c83427e8324305e126c03520ffd6e94e3d5c6a2b84fb4e48b563",
+        "xray_version": "Xray 26.11.9 (Xray, Penetrates Everything.) Custom (go1.27.4 linux/arm64)"
+      }
+    },
+    {
+      "kind": "awg",
+      "block": 1,
+      "seed": 20261114,
+      "raw_report": "02-awg-block1.json",
+      "duration_seconds": 24.301,
+      "exit_code": 0,
+      "verified": true,
+      "raw_status": "ok",
+      "cleanup_ok": true,
+      "project": "rogue-awg-5ec08adc2bfa34d0",
+      "udp": {
+        "app_path": "unsupported",
+        "reason": "existing app adapter is TCP-only",
+        "peer_tun_probe": {
+          "status": "pass",
+          "scope": "peer_TUN_only",
+          "positive_control": {
+            "success": true,
+            "verified_sizes": [
+              32,
+              512,
+              1200
+            ],
+            "role": "control"
+          },
+          "peer": {
+            "success": true,
+            "verified_sizes": [
+              32,
+              512,
+              1200
+            ],
+            "role": "client"
+          },
+          "limitations": [
+            "not from the app container or to the external control container"
+          ]
+        }
+      },
+      "validated_rows": [
+        {
+          "load": "sequential",
+          "outcome": "success",
+          "first_verified_ms": 4.7108749859035015,
+          "duration_ms": 6.65,
+          "useful_down": 72,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 4.55
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.91
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.95
+            }
+          ],
+          "tunnel": "rogue-awg-5ec08adc2bfa34d0:rogue-awg-5ec08adc2bfa34d0",
+          "rules": {
+            "alpn_no_http11": "not_applicable",
+            "hello_over_1024": "not_applicable",
+            "duration_ge_1000ms": "not_applicable",
+            "up_ge_4096": "not_applicable"
+          }
+        },
+        {
+          "load": "large",
+          "outcome": "success",
+          "first_verified_ms": 18.404958012979478,
+          "duration_ms": 18.51,
+          "useful_down": 786432,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 18.18
+            }
+          ],
+          "tunnel": "rogue-awg-5ec08adc2bfa34d0:rogue-awg-5ec08adc2bfa34d0",
+          "rules": {
+            "alpn_no_http11": "not_applicable",
+            "hello_over_1024": "not_applicable",
+            "duration_ge_1000ms": "not_applicable",
+            "up_ge_4096": "not_applicable"
+          }
+        },
+        {
+          "load": "long",
+          "outcome": "success",
+          "first_verified_ms": 1.3955410104244947,
+          "duration_ms": 1003.13,
+          "useful_down": 48,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 1.22
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 1.32
+            }
+          ],
+          "tunnel": "rogue-awg-5ec08adc2bfa34d0:rogue-awg-5ec08adc2bfa34d0",
+          "rules": {
+            "alpn_no_http11": "not_applicable",
+            "hello_over_1024": "not_applicable",
+            "duration_ge_1000ms": "not_applicable",
+            "up_ge_4096": "not_applicable"
+          }
+        },
+        {
+          "load": "short",
+          "outcome": "success",
+          "first_verified_ms": 1.5226249815896153,
+          "duration_ms": 1.57,
+          "useful_down": 24,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 1.29
+            }
+          ],
+          "tunnel": "rogue-awg-5ec08adc2bfa34d0:rogue-awg-5ec08adc2bfa34d0",
+          "rules": {
+            "alpn_no_http11": "not_applicable",
+            "hello_over_1024": "not_applicable",
+            "duration_ge_1000ms": "not_applicable",
+            "up_ge_4096": "not_applicable"
+          }
+        }
+      ],
+      "software_identity": {
+        "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+        "awg_image_id": "sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613",
+        "backend": "uapi",
+        "awg_profile": "junk3",
+        "source_sha256": {
+          "run.py": "656c68e018a1aaa29c5b330f51db2554cc0b032a6f77f9bee2287f71473a94d7",
+          "prepare.py": "a451e381475482193574098bb65bd012f77d0cda2f97733ab7bdea60b5dc041a",
+          "roles.py": "4707675f2d88dc9c251eb1ce76c7f4db7c214f248806a0643ab24143a852d52a",
+          "keys.py": "f056a29804446b257058637ce695f8c35ca26cccef4831a94a65b682265e631c",
+          "udp_impair.py": "e5c912f40222dc8ed44e12859ffda0f812180563f263e08486916c66560a11bf",
+          "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+        }
+      }
+    },
+    {
+      "kind": "rogue",
+      "block": 1,
+      "seed": 20261114,
+      "raw_report": "03-rogue-block1.json",
+      "duration_seconds": 40.299,
+      "exit_code": 0,
+      "verified": true,
+      "raw_status": "pass",
+      "cleanup_ok": true,
+      "project": "rogue-nat-f2372be91b81df65",
+      "udp": {
+        "app_path": "pass",
+        "verified_payload_sizes": [
+          0,
+          1,
+          100,
+          1372
+        ],
+        "fragmentation": {
+          "fragmentation_udp_verified_sizes": [
+            1372,
+            1373,
+            2600,
+            4000
+          ],
+          "pmtudisc": "DONT"
+        },
+        "scope": "app through NAT tunnel to controlled resource; not equivalent to peer-only AWG probe"
+      },
+      "validated_rows": [
+        {
+          "load": "sequential",
+          "outcome": "success",
+          "first_verified_ms": 93.83604198228568,
+          "duration_ms": 136.34,
+          "useful_down": 72,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 84.86
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 41.92
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.48
+            }
+          ],
+          "tunnel": "rogue-nat-f2372be91b81df65:rogue-nat-f2372be91b81df65",
+          "rules": {
+            "alpn_no_http11": "missing",
+            "hello_over_1024": "missing",
+            "duration_ge_1000ms": "missing",
+            "up_ge_4096": "missing"
+          }
+        },
+        {
+          "load": "large",
+          "outcome": "success",
+          "first_verified_ms": 90.30995896318927,
+          "duration_ms": 90.36,
+          "useful_down": 786432,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 82.47
+            }
+          ],
+          "tunnel": "rogue-nat-f2372be91b81df65:rogue-nat-f2372be91b81df65",
+          "rules": {
+            "alpn_no_http11": "missing",
+            "hello_over_1024": "missing",
+            "duration_ge_1000ms": "missing",
+            "up_ge_4096": "missing"
+          }
+        },
+        {
+          "load": "long",
+          "outcome": "success",
+          "first_verified_ms": 95.65162501530722,
+          "duration_ms": 1097.17,
+          "useful_down": 48,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 87.42
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.76
+            }
+          ],
+          "tunnel": "rogue-nat-f2372be91b81df65:rogue-nat-f2372be91b81df65",
+          "rules": {
+            "alpn_no_http11": "missing",
+            "hello_over_1024": "missing",
+            "duration_ge_1000ms": "missing",
+            "up_ge_4096": "missing"
+          }
+        },
+        {
+          "load": "short",
+          "outcome": "success",
+          "first_verified_ms": 91.85037499992177,
+          "duration_ms": 91.91,
+          "useful_down": 24,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 83.24
+            }
+          ],
+          "tunnel": "rogue-nat-f2372be91b81df65:rogue-nat-f2372be91b81df65",
+          "rules": {
+            "alpn_no_http11": "missing",
+            "hello_over_1024": "missing",
+            "duration_ge_1000ms": "missing",
+            "up_ge_4096": "missing"
+          }
+        }
+      ],
+      "software_identity": {
+        "image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+        "source_sha256": {
+          "nat_poc/run.py": "2e737e04691695fc6bbf167858a8f29bb1c36269fd5ea503429d0cb971cb5aa0",
+          "nat_poc/peer.py": "ff4ccf78c37a6f7d854c4f4fef5be0fafc8407569f98fa06b2e1c181b0a872f5",
+          "nat_poc/nft_kernel.py": "ad9b6eab424fb2d9b76ebc4a93ece6a4afe42a9262aa7a7b4c08e6ad39a083bf",
+          "nat_poc/resource.py": "65349d07c325e6018f23243ca24b7cde5d0cd9c777bc3a135df62042b67c7b4b",
+          "nat_poc/probes.py": "3d4a7e19ab928c7714a2f27d0766bbbb94a40f63a6b3a4aebd9a6dd8fa1fa53d",
+          "gateway_poc/run.py": "53720e1849fbefea01f266977d10b2e4f1354b364061e68acf82730613a11901",
+          "gateway_poc/probes.py": "239d9cd6aa7cf17153ae226d9f63190e95b5c3132935f9d922c1496c8f76a7a5",
+          "gateway_poc/resource.py": "749967b799d449d8b1d87719cc132282e976311da7d671378c2f1f043615740f",
+          "tun_poc/run.py": "8ec46a98bbf1e43fd1b8fa73199a5429cf3caab795dc32282f43e5f2bfcac171",
+          "tun_poc/peer.py": "0d0631059cfbbfd1b18c7f956b42971a4c6934f96bf0c17d0e3ac1ad3595cb94",
+          "tun_poc/checks.py": "96ef9cbdf27e2ba830e099a0b03fb5545ebccd69639ca38ddcc9d85966d910b7",
+          "tun_poc/control.py": "561b17e9dc8b626b3bf2b7e06b30fb47d9bc8b4736402101d232638024e382bd",
+          "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+          "nat_poc/workload.py": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7"
+        },
+        "nat_backend": "Linux kernel nf_tables / conntrack"
+      }
+    },
+    {
+      "kind": "rogue",
+      "block": 2,
+      "seed": 20261115,
+      "raw_report": "04-rogue-block2.json",
+      "duration_seconds": 40.285,
+      "exit_code": 0,
+      "verified": true,
+      "raw_status": "pass",
+      "cleanup_ok": true,
+      "project": "rogue-nat-d994954b17d92dfb",
+      "udp": {
+        "app_path": "pass",
+        "verified_payload_sizes": [
+          0,
+          1,
+          100,
+          1372
+        ],
+        "fragmentation": {
+          "fragmentation_udp_verified_sizes": [
+            1372,
+            1373,
+            2600,
+            4000
+          ],
+          "pmtudisc": "DONT"
+        },
+        "scope": "app through NAT tunnel to controlled resource; not equivalent to peer-only AWG probe"
+      },
+      "validated_rows": [
+        {
+          "load": "long",
+          "outcome": "success",
+          "first_verified_ms": 91.8105419841595,
+          "duration_ms": 1096.26,
+          "useful_down": 48,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 84.42
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 3.19
+            }
+          ],
+          "tunnel": "rogue-nat-d994954b17d92dfb:rogue-nat-d994954b17d92dfb",
+          "rules": {
+            "alpn_no_http11": "missing",
+            "hello_over_1024": "missing",
+            "duration_ge_1000ms": "missing",
+            "up_ge_4096": "missing"
+          }
+        },
+        {
+          "load": "large",
+          "outcome": "success",
+          "first_verified_ms": 106.80912499083206,
+          "duration_ms": 106.87,
+          "useful_down": 786432,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 99.28
+            }
+          ],
+          "tunnel": "rogue-nat-d994954b17d92dfb:rogue-nat-d994954b17d92dfb",
+          "rules": {
+            "alpn_no_http11": "missing",
+            "hello_over_1024": "missing",
+            "duration_ge_1000ms": "missing",
+            "up_ge_4096": "missing"
+          }
+        },
+        {
+          "load": "short",
+          "outcome": "success",
+          "first_verified_ms": 95.15291696880013,
+          "duration_ms": 95.22,
+          "useful_down": 24,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 85.89
+            }
+          ],
+          "tunnel": "rogue-nat-d994954b17d92dfb:rogue-nat-d994954b17d92dfb",
+          "rules": {
+            "alpn_no_http11": "missing",
+            "hello_over_1024": "missing",
+            "duration_ge_1000ms": "missing",
+            "up_ge_4096": "missing"
+          }
+        },
+        {
+          "load": "sequential",
+          "outcome": "success",
+          "first_verified_ms": 93.29658304341137,
+          "duration_ms": 135.69,
+          "useful_down": 72,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 84.82
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 41.83
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.46
+            }
+          ],
+          "tunnel": "rogue-nat-d994954b17d92dfb:rogue-nat-d994954b17d92dfb",
+          "rules": {
+            "alpn_no_http11": "missing",
+            "hello_over_1024": "missing",
+            "duration_ge_1000ms": "missing",
+            "up_ge_4096": "missing"
+          }
+        }
+      ],
+      "software_identity": {
+        "image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+        "source_sha256": {
+          "nat_poc/run.py": "2e737e04691695fc6bbf167858a8f29bb1c36269fd5ea503429d0cb971cb5aa0",
+          "nat_poc/peer.py": "ff4ccf78c37a6f7d854c4f4fef5be0fafc8407569f98fa06b2e1c181b0a872f5",
+          "nat_poc/nft_kernel.py": "ad9b6eab424fb2d9b76ebc4a93ece6a4afe42a9262aa7a7b4c08e6ad39a083bf",
+          "nat_poc/resource.py": "65349d07c325e6018f23243ca24b7cde5d0cd9c777bc3a135df62042b67c7b4b",
+          "nat_poc/probes.py": "3d4a7e19ab928c7714a2f27d0766bbbb94a40f63a6b3a4aebd9a6dd8fa1fa53d",
+          "gateway_poc/run.py": "53720e1849fbefea01f266977d10b2e4f1354b364061e68acf82730613a11901",
+          "gateway_poc/probes.py": "239d9cd6aa7cf17153ae226d9f63190e95b5c3132935f9d922c1496c8f76a7a5",
+          "gateway_poc/resource.py": "749967b799d449d8b1d87719cc132282e976311da7d671378c2f1f043615740f",
+          "tun_poc/run.py": "8ec46a98bbf1e43fd1b8fa73199a5429cf3caab795dc32282f43e5f2bfcac171",
+          "tun_poc/peer.py": "0d0631059cfbbfd1b18c7f956b42971a4c6934f96bf0c17d0e3ac1ad3595cb94",
+          "tun_poc/checks.py": "96ef9cbdf27e2ba830e099a0b03fb5545ebccd69639ca38ddcc9d85966d910b7",
+          "tun_poc/control.py": "561b17e9dc8b626b3bf2b7e06b30fb47d9bc8b4736402101d232638024e382bd",
+          "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+          "nat_poc/workload.py": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7"
+        },
+        "nat_backend": "Linux kernel nf_tables / conntrack"
+      }
+    },
+    {
+      "kind": "xray",
+      "block": 2,
+      "seed": 20261115,
+      "raw_report": "05-xray-block2.json",
+      "duration_seconds": 50.047,
+      "exit_code": 0,
+      "verified": true,
+      "raw_status": "ok",
+      "cleanup_ok": true,
+      "project": "rogue-xray-565060ecb05fa940",
+      "udp": {
+        "app_path": "unsupported",
+        "reason": "this Xray SOCKS adapter has UDP disabled; not a statement about Xray generally"
+      },
+      "validated_rows": [
+        {
+          "load": "short",
+          "outcome": "success",
+          "first_verified_ms": 16.19308302178979,
+          "duration_ms": 16.25,
+          "useful_down": 24,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 7.47
+            }
+          ],
+          "tunnel": "rogue-xray-565060ecb05fa940:session-2",
+          "rules": {
+            "alpn_no_http11": "false",
+            "hello_over_1024": "true",
+            "duration_ge_1000ms": "false",
+            "up_ge_4096": "false"
+          }
+        },
+        {
+          "load": "sequential",
+          "outcome": "success",
+          "first_verified_ms": 13.921457983087748,
+          "duration_ms": 15.05,
+          "useful_down": 72,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 7.04
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.55
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.49
+            }
+          ],
+          "tunnel": "rogue-xray-565060ecb05fa940:session-10",
+          "rules": {
+            "alpn_no_http11": "false",
+            "hello_over_1024": "true",
+            "duration_ge_1000ms": "false",
+            "up_ge_4096": "false"
+          }
+        },
+        {
+          "load": "long",
+          "outcome": "success",
+          "first_verified_ms": 12.233457993716002,
+          "duration_ms": 1016.91,
+          "useful_down": 48,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 5.46
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 2.65
+            }
+          ],
+          "tunnel": "rogue-xray-565060ecb05fa940:session-12",
+          "rules": {
+            "alpn_no_http11": "false",
+            "hello_over_1024": "true",
+            "duration_ge_1000ms": "true",
+            "up_ge_4096": "false"
+          }
+        },
+        {
+          "load": "large",
+          "outcome": "success",
+          "first_verified_ms": 13.852541975211352,
+          "duration_ms": 13.9,
+          "useful_down": 786432,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 6.61
+            }
+          ],
+          "tunnel": "rogue-xray-565060ecb05fa940:session-15",
+          "rules": {
+            "alpn_no_http11": "false",
+            "hello_over_1024": "true",
+            "duration_ge_1000ms": "false",
+            "up_ge_4096": "false"
+          }
+        }
+      ],
+      "software_identity": {
+        "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+        "xray_image_id": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75",
+        "app_sha256": "f62ef9b4d3a0046af46b96e79b29c13c126db4492b0ffa21a60eb83e7db90886",
+        "runner_sha256": "982a05bbc3f1c83427e8324305e126c03520ffd6e94e3d5c6a2b84fb4e48b563",
+        "xray_version": "Xray 26.11.9 (Xray, Penetrates Everything.) Custom (go1.27.4 linux/arm64)"
+      }
+    },
+    {
+      "kind": "awg",
+      "block": 2,
+      "seed": 20261115,
+      "raw_report": "06-awg-block2.json",
+      "duration_seconds": 24.286,
+      "exit_code": 0,
+      "verified": true,
+      "raw_status": "ok",
+      "cleanup_ok": true,
+      "project": "rogue-awg-218647fc5dd01275",
+      "udp": {
+        "app_path": "unsupported",
+        "reason": "existing app adapter is TCP-only",
+        "peer_tun_probe": {
+          "status": "pass",
+          "scope": "peer_TUN_only",
+          "positive_control": {
+            "success": true,
+            "verified_sizes": [
+              32,
+              512,
+              1200
+            ],
+            "role": "control"
+          },
+          "peer": {
+            "success": true,
+            "verified_sizes": [
+              32,
+              512,
+              1200
+            ],
+            "role": "client"
+          },
+          "limitations": [
+            "not from the app container or to the external control container"
+          ]
+        }
+      },
+      "validated_rows": [
+        {
+          "load": "long",
+          "outcome": "success",
+          "first_verified_ms": 1.4507920132018626,
+          "duration_ms": 1004.35,
+          "useful_down": 48,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 1.23
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 1.96
+            }
+          ],
+          "tunnel": "rogue-awg-218647fc5dd01275:rogue-awg-218647fc5dd01275",
+          "rules": {
+            "alpn_no_http11": "not_applicable",
+            "hello_over_1024": "not_applicable",
+            "duration_ge_1000ms": "not_applicable",
+            "up_ge_4096": "not_applicable"
+          }
+        },
+        {
+          "load": "large",
+          "outcome": "success",
+          "first_verified_ms": 26.240500039421022,
+          "duration_ms": 26.3,
+          "useful_down": 786432,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 25.93
+            }
+          ],
+          "tunnel": "rogue-awg-218647fc5dd01275:rogue-awg-218647fc5dd01275",
+          "rules": {
+            "alpn_no_http11": "not_applicable",
+            "hello_over_1024": "not_applicable",
+            "duration_ge_1000ms": "not_applicable",
+            "up_ge_4096": "not_applicable"
+          }
+        },
+        {
+          "load": "short",
+          "outcome": "success",
+          "first_verified_ms": 1.6362079768441617,
+          "duration_ms": 1.67,
+          "useful_down": 24,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 1.46
+            }
+          ],
+          "tunnel": "rogue-awg-218647fc5dd01275:rogue-awg-218647fc5dd01275",
+          "rules": {
+            "alpn_no_http11": "not_applicable",
+            "hello_over_1024": "not_applicable",
+            "duration_ge_1000ms": "not_applicable",
+            "up_ge_4096": "not_applicable"
+          }
+        },
+        {
+          "load": "sequential",
+          "outcome": "success",
+          "first_verified_ms": 1.655208005104214,
+          "duration_ms": 3.61,
+          "useful_down": 72,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 1.5
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.91
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.98
+            }
+          ],
+          "tunnel": "rogue-awg-218647fc5dd01275:rogue-awg-218647fc5dd01275",
+          "rules": {
+            "alpn_no_http11": "not_applicable",
+            "hello_over_1024": "not_applicable",
+            "duration_ge_1000ms": "not_applicable",
+            "up_ge_4096": "not_applicable"
+          }
+        }
+      ],
+      "software_identity": {
+        "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+        "awg_image_id": "sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613",
+        "backend": "uapi",
+        "awg_profile": "junk3",
+        "source_sha256": {
+          "run.py": "656c68e018a1aaa29c5b330f51db2554cc0b032a6f77f9bee2287f71473a94d7",
+          "prepare.py": "a451e381475482193574098bb65bd012f77d0cda2f97733ab7bdea60b5dc041a",
+          "roles.py": "4707675f2d88dc9c251eb1ce76c7f4db7c214f248806a0643ab24143a852d52a",
+          "keys.py": "f056a29804446b257058637ce695f8c35ca26cccef4831a94a65b682265e631c",
+          "udp_impair.py": "e5c912f40222dc8ed44e12859ffda0f812180563f263e08486916c66560a11bf",
+          "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+        }
+      }
+    },
+    {
+      "kind": "xray",
+      "block": 3,
+      "seed": 20261116,
+      "raw_report": "07-xray-block3.json",
+      "duration_seconds": 49.396,
+      "exit_code": 0,
+      "verified": true,
+      "raw_status": "ok",
+      "cleanup_ok": true,
+      "project": "rogue-xray-88b17c47cbbe8cd9",
+      "udp": {
+        "app_path": "unsupported",
+        "reason": "this Xray SOCKS adapter has UDP disabled; not a statement about Xray generally"
+      },
+      "validated_rows": [
+        {
+          "load": "large",
+          "outcome": "success",
+          "first_verified_ms": 13.231791963335127,
+          "duration_ms": 13.28,
+          "useful_down": 786432,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 6.33
+            }
+          ],
+          "tunnel": "rogue-xray-88b17c47cbbe8cd9:session-6",
+          "rules": {
+            "alpn_no_http11": "false",
+            "hello_over_1024": "true",
+            "duration_ge_1000ms": "false",
+            "up_ge_4096": "false"
+          }
+        },
+        {
+          "load": "long",
+          "outcome": "success",
+          "first_verified_ms": 12.328667042311281,
+          "duration_ms": 1014.19,
+          "useful_down": 48,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 4.3
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 1.27
+            }
+          ],
+          "tunnel": "rogue-xray-88b17c47cbbe8cd9:session-9",
+          "rules": {
+            "alpn_no_http11": "false",
+            "hello_over_1024": "true",
+            "duration_ge_1000ms": "true",
+            "up_ge_4096": "false"
+          }
+        },
+        {
+          "load": "short",
+          "outcome": "success",
+          "first_verified_ms": 10.411416995339096,
+          "duration_ms": 10.45,
+          "useful_down": 24,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 3.82
+            }
+          ],
+          "tunnel": "rogue-xray-88b17c47cbbe8cd9:session-10",
+          "rules": {
+            "alpn_no_http11": "false",
+            "hello_over_1024": "true",
+            "duration_ge_1000ms": "false",
+            "up_ge_4096": "false"
+          }
+        },
+        {
+          "load": "sequential",
+          "outcome": "success",
+          "first_verified_ms": 13.163041032385081,
+          "duration_ms": 14.24,
+          "useful_down": 72,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 4.87
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.48
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.53
+            }
+          ],
+          "tunnel": "rogue-xray-88b17c47cbbe8cd9:session-13",
+          "rules": {
+            "alpn_no_http11": "false",
+            "hello_over_1024": "true",
+            "duration_ge_1000ms": "false",
+            "up_ge_4096": "false"
+          }
+        }
+      ],
+      "software_identity": {
+        "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+        "xray_image_id": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75",
+        "app_sha256": "f62ef9b4d3a0046af46b96e79b29c13c126db4492b0ffa21a60eb83e7db90886",
+        "runner_sha256": "982a05bbc3f1c83427e8324305e126c03520ffd6e94e3d5c6a2b84fb4e48b563",
+        "xray_version": "Xray 26.11.9 (Xray, Penetrates Everything.) Custom (go1.27.4 linux/arm64)"
+      }
+    },
+    {
+      "kind": "rogue",
+      "block": 3,
+      "seed": 20261116,
+      "raw_report": "08-rogue-block3.json",
+      "duration_seconds": 40.419,
+      "exit_code": 0,
+      "verified": true,
+      "raw_status": "pass",
+      "cleanup_ok": true,
+      "project": "rogue-nat-67c033c18707e600",
+      "udp": {
+        "app_path": "pass",
+        "verified_payload_sizes": [
+          0,
+          1,
+          100,
+          1372
+        ],
+        "fragmentation": {
+          "fragmentation_udp_verified_sizes": [
+            1372,
+            1373,
+            2600,
+            4000
+          ],
+          "pmtudisc": "DONT"
+        },
+        "scope": "app through NAT tunnel to controlled resource; not equivalent to peer-only AWG probe"
+      },
+      "validated_rows": [
+        {
+          "load": "sequential",
+          "outcome": "success",
+          "first_verified_ms": 91.3849999778904,
+          "duration_ms": 134.18,
+          "useful_down": 72,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 83.58
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 42.13
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.57
+            }
+          ],
+          "tunnel": "rogue-nat-67c033c18707e600:rogue-nat-67c033c18707e600",
+          "rules": {
+            "alpn_no_http11": "missing",
+            "hello_over_1024": "missing",
+            "duration_ge_1000ms": "missing",
+            "up_ge_4096": "missing"
+          }
+        },
+        {
+          "load": "long",
+          "outcome": "success",
+          "first_verified_ms": 91.21350001078099,
+          "duration_ms": 1094.37,
+          "useful_down": 48,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 83.29
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 2.1
+            }
+          ],
+          "tunnel": "rogue-nat-67c033c18707e600:rogue-nat-67c033c18707e600",
+          "rules": {
+            "alpn_no_http11": "missing",
+            "hello_over_1024": "missing",
+            "duration_ge_1000ms": "missing",
+            "up_ge_4096": "missing"
+          }
+        },
+        {
+          "load": "short",
+          "outcome": "success",
+          "first_verified_ms": 92.83070801757276,
+          "duration_ms": 92.91,
+          "useful_down": 24,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 83.99
+            }
+          ],
+          "tunnel": "rogue-nat-67c033c18707e600:rogue-nat-67c033c18707e600",
+          "rules": {
+            "alpn_no_http11": "missing",
+            "hello_over_1024": "missing",
+            "duration_ge_1000ms": "missing",
+            "up_ge_4096": "missing"
+          }
+        },
+        {
+          "load": "large",
+          "outcome": "success",
+          "first_verified_ms": 84.0417500003241,
+          "duration_ms": 84.1,
+          "useful_down": 786432,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 75.55
+            }
+          ],
+          "tunnel": "rogue-nat-67c033c18707e600:rogue-nat-67c033c18707e600",
+          "rules": {
+            "alpn_no_http11": "missing",
+            "hello_over_1024": "missing",
+            "duration_ge_1000ms": "missing",
+            "up_ge_4096": "missing"
+          }
+        }
+      ],
+      "software_identity": {
+        "image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+        "source_sha256": {
+          "nat_poc/run.py": "2e737e04691695fc6bbf167858a8f29bb1c36269fd5ea503429d0cb971cb5aa0",
+          "nat_poc/peer.py": "ff4ccf78c37a6f7d854c4f4fef5be0fafc8407569f98fa06b2e1c181b0a872f5",
+          "nat_poc/nft_kernel.py": "ad9b6eab424fb2d9b76ebc4a93ece6a4afe42a9262aa7a7b4c08e6ad39a083bf",
+          "nat_poc/resource.py": "65349d07c325e6018f23243ca24b7cde5d0cd9c777bc3a135df62042b67c7b4b",
+          "nat_poc/probes.py": "3d4a7e19ab928c7714a2f27d0766bbbb94a40f63a6b3a4aebd9a6dd8fa1fa53d",
+          "gateway_poc/run.py": "53720e1849fbefea01f266977d10b2e4f1354b364061e68acf82730613a11901",
+          "gateway_poc/probes.py": "239d9cd6aa7cf17153ae226d9f63190e95b5c3132935f9d922c1496c8f76a7a5",
+          "gateway_poc/resource.py": "749967b799d449d8b1d87719cc132282e976311da7d671378c2f1f043615740f",
+          "tun_poc/run.py": "8ec46a98bbf1e43fd1b8fa73199a5429cf3caab795dc32282f43e5f2bfcac171",
+          "tun_poc/peer.py": "0d0631059cfbbfd1b18c7f956b42971a4c6934f96bf0c17d0e3ac1ad3595cb94",
+          "tun_poc/checks.py": "96ef9cbdf27e2ba830e099a0b03fb5545ebccd69639ca38ddcc9d85966d910b7",
+          "tun_poc/control.py": "561b17e9dc8b626b3bf2b7e06b30fb47d9bc8b4736402101d232638024e382bd",
+          "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+          "nat_poc/workload.py": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7"
+        },
+        "nat_backend": "Linux kernel nf_tables / conntrack"
+      }
+    },
+    {
+      "kind": "awg",
+      "block": 3,
+      "seed": 20261116,
+      "raw_report": "09-awg-block3.json",
+      "duration_seconds": 24.158,
+      "exit_code": 0,
+      "verified": true,
+      "raw_status": "ok",
+      "cleanup_ok": true,
+      "project": "rogue-awg-f106ce994dcc8543",
+      "udp": {
+        "app_path": "unsupported",
+        "reason": "existing app adapter is TCP-only",
+        "peer_tun_probe": {
+          "status": "pass",
+          "scope": "peer_TUN_only",
+          "positive_control": {
+            "success": true,
+            "verified_sizes": [
+              32,
+              512,
+              1200
+            ],
+            "role": "control"
+          },
+          "peer": {
+            "success": true,
+            "verified_sizes": [
+              32,
+              512,
+              1200
+            ],
+            "role": "client"
+          },
+          "limitations": [
+            "not from the app container or to the external control container"
+          ]
+        }
+      },
+      "validated_rows": [
+        {
+          "load": "sequential",
+          "outcome": "success",
+          "first_verified_ms": 1.5870830393396318,
+          "duration_ms": 3.22,
+          "useful_down": 72,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 1.4
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.78
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 0.78
+            }
+          ],
+          "tunnel": "rogue-awg-f106ce994dcc8543:rogue-awg-f106ce994dcc8543",
+          "rules": {
+            "alpn_no_http11": "not_applicable",
+            "hello_over_1024": "not_applicable",
+            "duration_ge_1000ms": "not_applicable",
+            "up_ge_4096": "not_applicable"
+          }
+        },
+        {
+          "load": "long",
+          "outcome": "success",
+          "first_verified_ms": 1.2276250054128468,
+          "duration_ms": 1004.24,
+          "useful_down": 48,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 1.09
+            },
+            {
+              "outcome": "success",
+              "latency_ms": 2.18
+            }
+          ],
+          "tunnel": "rogue-awg-f106ce994dcc8543:rogue-awg-f106ce994dcc8543",
+          "rules": {
+            "alpn_no_http11": "not_applicable",
+            "hello_over_1024": "not_applicable",
+            "duration_ge_1000ms": "not_applicable",
+            "up_ge_4096": "not_applicable"
+          }
+        },
+        {
+          "load": "short",
+          "outcome": "success",
+          "first_verified_ms": 1.960249966941774,
+          "duration_ms": 2.08,
+          "useful_down": 24,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 1.56
+            }
+          ],
+          "tunnel": "rogue-awg-f106ce994dcc8543:rogue-awg-f106ce994dcc8543",
+          "rules": {
+            "alpn_no_http11": "not_applicable",
+            "hello_over_1024": "not_applicable",
+            "duration_ge_1000ms": "not_applicable",
+            "up_ge_4096": "not_applicable"
+          }
+        },
+        {
+          "load": "large",
+          "outcome": "success",
+          "first_verified_ms": 20.780958991963416,
+          "duration_ms": 20.85,
+          "useful_down": 786432,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 20.63
+            }
+          ],
+          "tunnel": "rogue-awg-f106ce994dcc8543:rogue-awg-f106ce994dcc8543",
+          "rules": {
+            "alpn_no_http11": "not_applicable",
+            "hello_over_1024": "not_applicable",
+            "duration_ge_1000ms": "not_applicable",
+            "up_ge_4096": "not_applicable"
+          }
+        }
+      ],
+      "software_identity": {
+        "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+        "awg_image_id": "sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613",
+        "backend": "uapi",
+        "awg_profile": "junk3",
+        "source_sha256": {
+          "run.py": "656c68e018a1aaa29c5b330f51db2554cc0b032a6f77f9bee2287f71473a94d7",
+          "prepare.py": "a451e381475482193574098bb65bd012f77d0cda2f97733ab7bdea60b5dc041a",
+          "roles.py": "4707675f2d88dc9c251eb1ce76c7f4db7c214f248806a0643ab24143a852d52a",
+          "keys.py": "f056a29804446b257058637ce695f8c35ca26cccef4831a94a65b682265e631c",
+          "udp_impair.py": "e5c912f40222dc8ed44e12859ffda0f812180563f263e08486916c66560a11bf",
+          "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+        }
+      }
+    }
+  ],
+  "runner_sha256": "25ec9905f871e21a468f0ebd3bfc78d02ee18f1e7fc5ae36c08bfba307df07e7",
+  "analyzer_sha256": "517ee7b4ea9821d41a5a6dd37cc877924e5e16094c052dd87f7b065db36cb883",
+  "images": {
+    "lab": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+    "awg": "sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613",
+    "xray": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75"
+  },
+  "measurement_modes": {
+    "rogue": "warm_tunnel_tcp_session",
+    "awg": "warm_tunnel_tcp_session",
+    "xray": "cold_transport_tcp_session"
+  },
+  "tunnel_state_mismatch": true,
+  "strict_cross_participant_comparison": "rejected",
+  "warnings": [
+    "descriptive only: Xray opens a new TLS transport per application session; Rogue and AWG use warm shared tunnels",
+    "separate isolated Docker projects, paths, ports, authentication, workloads adapters and service timing differ",
+    "three randomized blocks do not measure network censorship, internet, Windows or representative performance",
+    "successful run summaries exclude failed/incomplete runs; inspect all planned, failed and missing runs",
+    "UDP app paths are not equivalent: Xray and AWG adapters do not provide app UDP; AWG peer-only probe is separate",
+    "existing HTTPS control is HTTP/1.1 only; AWG UDP observer is not applicable to TCP TLS",
+    "resource state, CPU and other local containers are not controlled or measured"
+  ],
+  "rogue_workload_fixture_sha256": "b7c5f2b100ec624be63b450edf8092d0c9356048a6cf04f69eddc8c84d0a84df",
+  "rogue_workload_fixture_passed": true,
+  "summary": {
+    "rogue": {
+      "runs_planned": 3,
+      "runs_started": 3,
+      "runs_verified": 3,
+      "runs_not_verified": 0,
+      "runs_not_started": 0,
+      "planned_sessions": 12,
+      "verified_sessions": 12,
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "loads": {
+        "short": {
+          "sessions": 3,
+          "independent_tunnel_attempts": 3,
+          "successful": 3,
+          "blocked": 0,
+          "errors": 0,
+          "attempts_started": 3,
+          "attempts_successful": 3,
+          "first_verified_n": 3,
+          "first_verified_p50_ms": 92.83070801757276,
+          "first_verified_p95_ms": null,
+          "successful_first_verified_n": 3,
+          "successful_first_verified_p50_ms": 92.83070801757276,
+          "useful_down_bytes_successful": 72,
+          "successful_session_duration_ms": 280.04,
+          "useful_down_bytes_per_second": 257.11,
+          "rules": {
+            "alpn_no_http11": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            },
+            "hello_over_1024": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            },
+            "duration_ge_1000ms": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            },
+            "up_ge_4096": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            }
+          }
+        },
+        "large": {
+          "sessions": 3,
+          "independent_tunnel_attempts": 3,
+          "successful": 3,
+          "blocked": 0,
+          "errors": 0,
+          "attempts_started": 3,
+          "attempts_successful": 3,
+          "first_verified_n": 3,
+          "first_verified_p50_ms": 90.30995896318927,
+          "first_verified_p95_ms": null,
+          "successful_first_verified_n": 3,
+          "successful_first_verified_p50_ms": 90.30995896318927,
+          "useful_down_bytes_successful": 2359296,
+          "successful_session_duration_ms": 281.33,
+          "useful_down_bytes_per_second": 8386222.59,
+          "rules": {
+            "alpn_no_http11": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            },
+            "hello_over_1024": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            },
+            "duration_ge_1000ms": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            },
+            "up_ge_4096": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            }
+          }
+        },
+        "sequential": {
+          "sessions": 3,
+          "independent_tunnel_attempts": 3,
+          "successful": 3,
+          "blocked": 0,
+          "errors": 0,
+          "attempts_started": 9,
+          "attempts_successful": 9,
+          "first_verified_n": 3,
+          "first_verified_p50_ms": 93.29658304341137,
+          "first_verified_p95_ms": null,
+          "successful_first_verified_n": 3,
+          "successful_first_verified_p50_ms": 93.29658304341137,
+          "useful_down_bytes_successful": 216,
+          "successful_session_duration_ms": 406.21,
+          "useful_down_bytes_per_second": 531.74,
+          "rules": {
+            "alpn_no_http11": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            },
+            "hello_over_1024": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            },
+            "duration_ge_1000ms": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            },
+            "up_ge_4096": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            }
+          }
+        },
+        "long": {
+          "sessions": 3,
+          "independent_tunnel_attempts": 3,
+          "successful": 3,
+          "blocked": 0,
+          "errors": 0,
+          "attempts_started": 6,
+          "attempts_successful": 6,
+          "first_verified_n": 3,
+          "first_verified_p50_ms": 91.8105419841595,
+          "first_verified_p95_ms": null,
+          "successful_first_verified_n": 3,
+          "successful_first_verified_p50_ms": 91.8105419841595,
+          "useful_down_bytes_successful": 144,
+          "successful_session_duration_ms": 3287.8,
+          "useful_down_bytes_per_second": 43.8,
+          "rules": {
+            "alpn_no_http11": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            },
+            "hello_over_1024": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            },
+            "duration_ge_1000ms": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            },
+            "up_ge_4096": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 3,
+              "not_applicable": 0
+            }
+          }
+        }
+      }
+    },
+    "xray": {
+      "runs_planned": 3,
+      "runs_started": 3,
+      "runs_verified": 3,
+      "runs_not_verified": 0,
+      "runs_not_started": 0,
+      "planned_sessions": 12,
+      "verified_sessions": 12,
+      "measurement_mode": "cold_transport_tcp_session",
+      "loads": {
+        "short": {
+          "sessions": 3,
+          "independent_tunnel_attempts": 3,
+          "successful": 3,
+          "blocked": 0,
+          "errors": 0,
+          "attempts_started": 3,
+          "attempts_successful": 3,
+          "first_verified_n": 3,
+          "first_verified_p50_ms": 11.977041023783386,
+          "first_verified_p95_ms": null,
+          "successful_first_verified_n": 3,
+          "successful_first_verified_p50_ms": 11.977041023783386,
+          "useful_down_bytes_successful": 72,
+          "successful_session_duration_ms": 38.72,
+          "useful_down_bytes_per_second": 1859.5,
+          "rules": {
+            "alpn_no_http11": {
+              "true": 0,
+              "false": 3,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            },
+            "hello_over_1024": {
+              "true": 3,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            },
+            "duration_ge_1000ms": {
+              "true": 0,
+              "false": 3,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            },
+            "up_ge_4096": {
+              "true": 0,
+              "false": 3,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            }
+          }
+        },
+        "large": {
+          "sessions": 3,
+          "independent_tunnel_attempts": 3,
+          "successful": 3,
+          "blocked": 0,
+          "errors": 0,
+          "attempts_started": 3,
+          "attempts_successful": 3,
+          "first_verified_n": 3,
+          "first_verified_p50_ms": 13.669416948687285,
+          "first_verified_p95_ms": null,
+          "successful_first_verified_n": 3,
+          "successful_first_verified_p50_ms": 13.669416948687285,
+          "useful_down_bytes_successful": 2359296,
+          "successful_session_duration_ms": 40.91,
+          "useful_down_bytes_per_second": 57670398.44,
+          "rules": {
+            "alpn_no_http11": {
+              "true": 0,
+              "false": 3,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            },
+            "hello_over_1024": {
+              "true": 3,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            },
+            "duration_ge_1000ms": {
+              "true": 0,
+              "false": 3,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            },
+            "up_ge_4096": {
+              "true": 0,
+              "false": 3,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            }
+          }
+        },
+        "sequential": {
+          "sessions": 3,
+          "independent_tunnel_attempts": 3,
+          "successful": 3,
+          "blocked": 0,
+          "errors": 0,
+          "attempts_started": 9,
+          "attempts_successful": 9,
+          "first_verified_n": 3,
+          "first_verified_p50_ms": 13.284208020195365,
+          "first_verified_p95_ms": null,
+          "successful_first_verified_n": 3,
+          "successful_first_verified_p50_ms": 13.284208020195365,
+          "useful_down_bytes_successful": 216,
+          "successful_session_duration_ms": 43.64,
+          "useful_down_bytes_per_second": 4949.59,
+          "rules": {
+            "alpn_no_http11": {
+              "true": 0,
+              "false": 3,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            },
+            "hello_over_1024": {
+              "true": 3,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            },
+            "duration_ge_1000ms": {
+              "true": 0,
+              "false": 3,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            },
+            "up_ge_4096": {
+              "true": 0,
+              "false": 3,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            }
+          }
+        },
+        "long": {
+          "sessions": 3,
+          "independent_tunnel_attempts": 3,
+          "successful": 3,
+          "blocked": 0,
+          "errors": 0,
+          "attempts_started": 6,
+          "attempts_successful": 6,
+          "first_verified_n": 3,
+          "first_verified_p50_ms": 12.233457993716002,
+          "first_verified_p95_ms": null,
+          "successful_first_verified_n": 3,
+          "successful_first_verified_p50_ms": 12.233457993716002,
+          "useful_down_bytes_successful": 144,
+          "successful_session_duration_ms": 3046.97,
+          "useful_down_bytes_per_second": 47.26,
+          "rules": {
+            "alpn_no_http11": {
+              "true": 0,
+              "false": 3,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            },
+            "hello_over_1024": {
+              "true": 3,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            },
+            "duration_ge_1000ms": {
+              "true": 3,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            },
+            "up_ge_4096": {
+              "true": 0,
+              "false": 3,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 0
+            }
+          }
+        }
+      }
+    },
+    "awg": {
+      "runs_planned": 3,
+      "runs_started": 3,
+      "runs_verified": 3,
+      "runs_not_verified": 0,
+      "runs_not_started": 0,
+      "planned_sessions": 12,
+      "verified_sessions": 12,
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "loads": {
+        "short": {
+          "sessions": 3,
+          "independent_tunnel_attempts": 3,
+          "successful": 3,
+          "blocked": 0,
+          "errors": 0,
+          "attempts_started": 3,
+          "attempts_successful": 3,
+          "first_verified_n": 3,
+          "first_verified_p50_ms": 1.6362079768441617,
+          "first_verified_p95_ms": null,
+          "successful_first_verified_n": 3,
+          "successful_first_verified_p50_ms": 1.6362079768441617,
+          "useful_down_bytes_successful": 72,
+          "successful_session_duration_ms": 5.32,
+          "useful_down_bytes_per_second": 13533.83,
+          "rules": {
+            "alpn_no_http11": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            },
+            "hello_over_1024": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            },
+            "duration_ge_1000ms": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            },
+            "up_ge_4096": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            }
+          }
+        },
+        "large": {
+          "sessions": 3,
+          "independent_tunnel_attempts": 3,
+          "successful": 3,
+          "blocked": 0,
+          "errors": 0,
+          "attempts_started": 3,
+          "attempts_successful": 3,
+          "first_verified_n": 3,
+          "first_verified_p50_ms": 20.780958991963416,
+          "first_verified_p95_ms": null,
+          "successful_first_verified_n": 3,
+          "successful_first_verified_p50_ms": 20.780958991963416,
+          "useful_down_bytes_successful": 2359296,
+          "successful_session_duration_ms": 65.66,
+          "useful_down_bytes_per_second": 35932013.4,
+          "rules": {
+            "alpn_no_http11": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            },
+            "hello_over_1024": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            },
+            "duration_ge_1000ms": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            },
+            "up_ge_4096": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            }
+          }
+        },
+        "sequential": {
+          "sessions": 3,
+          "independent_tunnel_attempts": 3,
+          "successful": 3,
+          "blocked": 0,
+          "errors": 0,
+          "attempts_started": 9,
+          "attempts_successful": 9,
+          "first_verified_n": 3,
+          "first_verified_p50_ms": 1.655208005104214,
+          "first_verified_p95_ms": null,
+          "successful_first_verified_n": 3,
+          "successful_first_verified_p50_ms": 1.655208005104214,
+          "useful_down_bytes_successful": 216,
+          "successful_session_duration_ms": 13.48,
+          "useful_down_bytes_per_second": 16023.74,
+          "rules": {
+            "alpn_no_http11": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            },
+            "hello_over_1024": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            },
+            "duration_ge_1000ms": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            },
+            "up_ge_4096": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            }
+          }
+        },
+        "long": {
+          "sessions": 3,
+          "independent_tunnel_attempts": 3,
+          "successful": 3,
+          "blocked": 0,
+          "errors": 0,
+          "attempts_started": 6,
+          "attempts_successful": 6,
+          "first_verified_n": 3,
+          "first_verified_p50_ms": 1.3955410104244947,
+          "first_verified_p95_ms": null,
+          "successful_first_verified_n": 3,
+          "successful_first_verified_p50_ms": 1.3955410104244947,
+          "useful_down_bytes_successful": 144,
+          "successful_session_duration_ms": 3011.72,
+          "useful_down_bytes_per_second": 47.81,
+          "rules": {
+            "alpn_no_http11": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            },
+            "hello_over_1024": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            },
+            "duration_ge_1000ms": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            },
+            "up_ge_4096": {
+              "true": 0,
+              "false": 0,
+              "unknown": 0,
+              "missing": 0,
+              "not_applicable": 3
+            }
+          }
+        }
+      }
+    }
+  },
+  "finished_utc": "2026-11-14T20:23:52.478665+00:00"
+}

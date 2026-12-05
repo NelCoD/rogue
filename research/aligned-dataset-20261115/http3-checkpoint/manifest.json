@@ -1,0 +1,50 @@
+{
+  "status": "pass",
+  "utc": "2026-11-15T12:56:18.978599+00:00",
+  "seed": 20261115,
+  "repeats": 2,
+  "loads": [
+    "short",
+    "large",
+    "sequential",
+    "long",
+    "idle3",
+    "sustained"
+  ],
+  "cases": [
+    {
+      "repetition": 1,
+      "report": "01-http3.json",
+      "status": "pass",
+      "cleanup_ok": true
+    },
+    {
+      "repetition": 2,
+      "report": "02-http3.json",
+      "status": "pass",
+      "cleanup_ok": true
+    }
+  ],
+  "images": {
+    "lab": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+    "quic": "sha256:d454dcfdcaeb85854522b57debda93d3a89508c3a49ad47ee9a7c3df7614b8c1"
+  },
+  "scenario_sha256": "d8396042dc4f143324ba090e66f3e5d7b72f2d9f3e1abb35f6815bfca4f2119e",
+  "source_sha256": {
+    "aligned/run_http3.py": "c856e082b3dd5e8ddf19ebe66c21db869b16fbcbebcd5c8b474d7ffcc2ea8436",
+    "aligned/http3.py": "5168e563ed6f42748c15f5fed7769d3f2a6fcfa32dfa771bc0cab1cbf6b6f240",
+    "aligned/observer.py": "58ee076c10bc4f148506f1ef64e1e389963fb0caa535711cddc94dcb259c63ff",
+    "aligned/capture.py": "b7fc7683c7937e364e04077cfb2097ad5fff3c9bb397f0ca6ea579fd9e4d6f44",
+    "aligned/process.py": "2e85d62e337975f71368ec3f6db81e4a71b6c80eb729e98d03dbcd263235ea93",
+    "packet_capture.py": "b78dcc7cacc49ea1b34e9b9b409d223165753c80606308a9717598fb9a5dcc15",
+    "packet_dataset/run_controls.py": "820664a2f2bc123edd535d4ae18abebfb409786ba24f0ec39939b9d1ee2fd7d3",
+    "packet_dataset/scenarios.py": "1bb1b652fb5dcd61943ea0622a29ba06803a601098b6caef23b1a716b81bbe6f",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+  },
+  "limits": [
+    "HTTP/3 control uses aioquic, not a browser",
+    "warm means a verified prior request on the same QUIC connection",
+    "phase boundaries are sensor checkpoints after draining its socket queue",
+    "host and IPv6 isolation are not established"
+  ]
+}

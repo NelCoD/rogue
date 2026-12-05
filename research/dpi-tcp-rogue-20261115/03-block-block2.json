@@ -1,0 +1,25 @@
+{
+  "mode": "block",
+  "project": "rogue-dpi-tcp-06ecbcadc89ff3e3",
+  "status": "fail",
+  "cleanup_ok": true,
+  "direct_underlay_bypass": "unreachable",
+  "controls": [
+    {
+      "sni": "control.local",
+      "outcome": "error",
+      "error_type": "SSLCertVerificationError"
+    },
+    {
+      "sni": "rogue-server",
+      "outcome": "error",
+      "error_type": "SSLEOFError"
+    }
+  ],
+  "reason": "TLS control outcomes did not match the predeclared scenario",
+  "server_log": "{\"event\": \"kernel_rules_installed\", \"role\": \"server\", \"rules\": [{\"chain\": \"forward\", \"expressions\": [\"payload\", \"cmp\", \"payload\", \"cmp\", \"counter\", \"immediate\"], \"counters\": [{\"bytes\": 0, \"packets\": 0}]}, {\"chain\": \"forward\", \"expressions\": [\"payload\", \"cmp\", \"payload\", \"cmp\", \"counter\", \"immediate\"], \"counters\": [{\"bytes\": 0, \"packets\": 0}]}, {\"chain\": \"forward\", \"expressions\": [\"counter\"], \"counters\": [{\"bytes\": 0, \"packets\": 0}]}, {\"chain\": \"postrouting\", \"expressions\": [\"payload\", \"cmp\", \"payload\", \"cmp\", \"counter\", \"immediate\", \"nat\"], \"counters\": [{\"bytes\": 0, \"packets\": 0}]}]}\n{\"event\": \"listening\"}\n{\"event\": \"authentication_failed\"}",
+  "observer_log": "{\"event\": \"listening\"}\n{\"event\": \"decision\", \"mode\": \"block\", \"observation\": \"known\", \"action\": \"pass\", \"first_record_bytes\": 1473, \"sni\": \"control.local\", \"fingerprint\": \"5a73e6404c531a5bd8a9cc422bffa976faa318714376d5f12784e3b54ff0426f\"}\n{\"event\": \"decision\", \"mode\": \"block\", \"observation\": \"known\", \"action\": \"blocked\", \"first_record_bytes\": 1472, \"sni\": \"rogue-server\", \"fingerprint\": \"5a73e6404c531a5bd8a9cc422bffa976faa318714376d5f12784e3b54ff0426f\"}",
+  "client_log": "",
+  "resource_log": "{\"event\": \"resource_started\", \"address\": \"10.249.3.3\"}",
+  "web_log": "{\"event\": \"listening\"}"
+}

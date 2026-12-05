@@ -1,0 +1,2106 @@
+{
+  "schema": 1,
+  "time": "2026-11-15T09:11:01.466474+00:00",
+  "seed": 20261119,
+  "per_cell": 1,
+  "groups": [
+    "tls",
+    "h2",
+    "xray",
+    "https"
+  ],
+  "loads": [
+    "short",
+    "large",
+    "sequential",
+    "long"
+  ],
+  "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "xray_image_id": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75",
+  "prefix": "10.249",
+  "project": "rogue-xray-d3a30ae66d12650a",
+  "runner_sha256": "a9e14bc010211445f6e8ac0aaa55eb8eb74fbddf040409fc5fc6a63a1171be11",
+  "resource_metrics_sha256": "795176d1a77d932de3554cd1a2232561dc6e73fae6ed0d0be540fdc6c3407ff9",
+  "workload_spec": {
+    "version": "http1-lab-v1",
+    "loads": {
+      "short": {
+        "path": "/short",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "large": {
+        "path": "/large",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "sequential": {
+        "path": "/short",
+        "requests": 3,
+        "pause_seconds": 0
+      },
+      "long": {
+        "path": "/short",
+        "requests": 2,
+        "pause_seconds": 1.0
+      }
+    },
+    "responses": {
+      "/short": {
+        "bytes": 24,
+        "sha256": "0388b0411431f887f15ea8b40180d6f6c7aad1a871dc657c6423af093b2a09ad"
+      },
+      "/large": {
+        "bytes": 786432,
+        "sha256": "19b37b48ffd9db0b1a2f8981ad40b4aa677944fa23cbcede1bb28c4b2f2dd9d6"
+      }
+    },
+    "request_template": "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: {connection}\r\n\r\n"
+  },
+  "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+  "measurement_mode": "cold_transport_tcp_session",
+  "workload_alignment_test_sha256": "290c9be231ea62196d70ba5d7f61203d83b667241de38b88a6673f884b3d9020",
+  "workload_alignment_verified": true,
+  "mode": "fingerprint_observe",
+  "sessions": [
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "large",
+      "outcome": "success",
+      "latency_ms": 68.08,
+      "connect_ms": 53.75,
+      "first_verified_ms": 67.9836249910295,
+      "useful_down": 786432,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 14.22
+        }
+      ],
+      "session_duration_ms": 68.09,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794733874.7668588,
+        "source_port": 46762,
+        "listen_port": 8000,
+        "duration_ms": 42.92,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1516,
+        "alpn": [],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "d1bda32b98fb76bc28e102217426829fd5b55c1152839278d4d075149a18a02d",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 3987,
+        "down_bytes": 793669
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "tls"
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 12.85,
+      "connect_ms": 6.63,
+      "first_verified_ms": 11.66079199174419,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 5.01
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.56
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.6
+        }
+      ],
+      "session_duration_ms": 12.86,
+      "observer": {
+        "time": 1794733875.5751517,
+        "source_port": 52682,
+        "listen_port": 8000,
+        "duration_ms": 5.62,
+        "destination": "10.249.143.4:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1981,
+        "alpn": [
+          "h2",
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": true,
+        "tls_fingerprint": "79bd036907adb589a4eb98264da260097fcb2d9c68351c836d12357b2ec37392",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 2348,
+        "down_bytes": 3005
+      },
+      "group": "xray"
+    },
+    {
+      "kind": "https",
+      "variant": "baseline",
+      "load": "large",
+      "outcome": "success",
+      "latency_ms": 18.88,
+      "connect_ms": 13.34,
+      "first_verified_ms": 18.811500049196184,
+      "useful_down": 786432,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 5.47
+        }
+      ],
+      "session_duration_ms": 18.89,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794733876.3102562,
+        "source_port": 33544,
+        "listen_port": 8001,
+        "duration_ms": 9.97,
+        "destination": "10.249.143.3:9001",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1531,
+        "alpn": [
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 1692,
+        "down_bytes": 790737
+      },
+      "observer_status": "matched",
+      "group": "https"
+    },
+    {
+      "kind": "vpn",
+      "variant": "h2",
+      "load": "large",
+      "outcome": "success",
+      "latency_ms": 27.73,
+      "connect_ms": 18.07,
+      "first_verified_ms": 27.681916020810604,
+      "useful_down": 786432,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 9.6
+        }
+      ],
+      "session_duration_ms": 27.74,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794733877.0862677,
+        "source_port": 34848,
+        "listen_port": 8000,
+        "duration_ms": 17.59,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": true
+        },
+        "first_record_bytes": 1525,
+        "alpn": [
+          "h2"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 5321,
+        "down_bytes": 795329
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "h2"
+    },
+    {
+      "kind": "vpn",
+      "variant": "h2",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 15.97,
+      "connect_ms": 14.29,
+      "first_verified_ms": 14.992249954957515,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 0.69
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.49
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.45
+        }
+      ],
+      "session_duration_ms": 15.97,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794733877.8453147,
+        "source_port": 34852,
+        "listen_port": 8000,
+        "duration_ms": 7.31,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": true
+        },
+        "first_record_bytes": 1525,
+        "alpn": [
+          "h2"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 4359,
+        "down_bytes": 6652
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "h2"
+    },
+    {
+      "kind": "https",
+      "variant": "baseline",
+      "load": "short",
+      "outcome": "success",
+      "latency_ms": 12.99,
+      "connect_ms": 12.04,
+      "first_verified_ms": 12.94683403102681,
+      "useful_down": 24,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 0.9
+        }
+      ],
+      "session_duration_ms": 13.0,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794733878.580459,
+        "source_port": 33554,
+        "listen_port": 8001,
+        "duration_ms": 4.38,
+        "destination": "10.249.143.3:9001",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1531,
+        "alpn": [
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 1692,
+        "down_bytes": 3269
+      },
+      "observer_status": "matched",
+      "group": "https"
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 61.95,
+      "connect_ms": 15.04,
+      "first_verified_ms": 60.65454101189971,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 45.61
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.62
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.64
+        }
+      ],
+      "session_duration_ms": 61.96,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794733879.3374703,
+        "source_port": 34862,
+        "listen_port": 8000,
+        "duration_ms": 51.55,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": true
+        },
+        "first_record_bytes": 1516,
+        "alpn": [],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "d1bda32b98fb76bc28e102217426829fd5b55c1152839278d4d075149a18a02d",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 4159,
+        "down_bytes": 6471
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "tls"
+    },
+    {
+      "kind": "vpn",
+      "variant": "h2",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1019.83,
+      "connect_ms": 15.34,
+      "first_verified_ms": 16.153791977558285,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 0.8
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 3.22
+        }
+      ],
+      "session_duration_ms": 1019.86,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794733880.1505618,
+        "source_port": 34870,
+        "listen_port": 8000,
+        "duration_ms": 1011.87,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": true,
+          "up_ge_4096": true
+        },
+        "first_record_bytes": 1525,
+        "alpn": [
+          "h2"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 4264,
+        "down_bytes": 6508
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "h2"
+    },
+    {
+      "kind": "vpn",
+      "variant": "h2",
+      "load": "short",
+      "outcome": "success",
+      "latency_ms": 14.87,
+      "connect_ms": 14.15,
+      "first_verified_ms": 14.847917016595602,
+      "useful_down": 24,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 0.69
+        }
+      ],
+      "session_duration_ms": 14.88,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794733881.9420168,
+        "source_port": 34886,
+        "listen_port": 8000,
+        "duration_ms": 6.16,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": true
+        },
+        "first_record_bytes": 1525,
+        "alpn": [
+          "h2"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 4169,
+        "down_bytes": 6364
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "h2"
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "short",
+      "outcome": "success",
+      "latency_ms": 14.47,
+      "connect_ms": 13.38,
+      "first_verified_ms": 14.450416958425194,
+      "useful_down": 24,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.05
+        }
+      ],
+      "session_duration_ms": 14.48,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794733882.724053,
+        "source_port": 34892,
+        "listen_port": 8000,
+        "duration_ms": 5.05,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1516,
+        "alpn": [],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "d1bda32b98fb76bc28e102217426829fd5b55c1152839278d4d075149a18a02d",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 3987,
+        "down_bytes": 6201
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "tls"
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1067.38,
+      "connect_ms": 13.79,
+      "first_verified_ms": 55.662875005509704,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 41.87
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 7.94
+        }
+      ],
+      "session_duration_ms": 1067.53,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794733883.4883153,
+        "source_port": 34894,
+        "listen_port": 8000,
+        "duration_ms": 1060.29,
+        "destination": "10.249.143.3:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": true,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": true,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1516,
+        "alpn": [],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "d1bda32b98fb76bc28e102217426829fd5b55c1152839278d4d075149a18a02d",
+        "matched": true,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 4073,
+        "down_bytes": 6336
+      },
+      "path": "primary",
+      "observer_status": "matched",
+      "group": "tls"
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "large",
+      "outcome": "success",
+      "latency_ms": 18.92,
+      "connect_ms": 7.32,
+      "first_verified_ms": 18.88062502257526,
+      "useful_down": 786432,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 11.56
+        }
+      ],
+      "session_duration_ms": 18.93,
+      "observer": {
+        "time": 1794733885.435926,
+        "source_port": 55344,
+        "listen_port": 8000,
+        "duration_ms": 12.22,
+        "destination": "10.249.143.4:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1949,
+        "alpn": [
+          "h2",
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": true,
+        "tls_fingerprint": "22a5efa18647382038311b4dfc53be81f380a172bcbdd9831136e1e089fe8d69",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 2144,
+        "down_bytes": 791369
+      },
+      "group": "xray"
+    },
+    {
+      "kind": "https",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 62.17,
+      "connect_ms": 17.82,
+      "first_verified_ms": 60.65254198620096,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 42.82
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.68
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.62
+        }
+      ],
+      "session_duration_ms": 62.18,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794733886.2920606,
+        "source_port": 52356,
+        "listen_port": 8001,
+        "duration_ms": 50.09,
+        "destination": "10.249.143.3:9001",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1531,
+        "alpn": [
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 1864,
+        "down_bytes": 3539
+      },
+      "observer_status": "matched",
+      "group": "https"
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "short",
+      "outcome": "success",
+      "latency_ms": 14.59,
+      "connect_ms": 7.47,
+      "first_verified_ms": 14.537042006850243,
+      "useful_down": 24,
+      "useful_up": 59,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 7.05
+        }
+      ],
+      "session_duration_ms": 14.6,
+      "observer": {
+        "time": 1794733887.17476,
+        "source_port": 57926,
+        "listen_port": 8000,
+        "duration_ms": 6.41,
+        "destination": "10.249.143.4:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": false,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1949,
+        "alpn": [
+          "h2",
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": true,
+        "tls_fingerprint": "57ae0f02845d7a5ae037af07bece85da68966c59ac1bdd4f3bff62518c598962",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 2144,
+        "down_bytes": 2735
+      },
+      "group": "xray"
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1020.13,
+      "connect_ms": 7.21,
+      "first_verified_ms": 11.762792011722922,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 4.54
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 6.7
+        }
+      ],
+      "session_duration_ms": 1020.16,
+      "observer": {
+        "time": 1794733887.9507709,
+        "source_port": 57928,
+        "listen_port": 8000,
+        "duration_ms": 1013.05,
+        "destination": "10.249.143.4:9000",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": true,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 2013,
+        "alpn": [
+          "h2",
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": true,
+        "tls_fingerprint": "7abb5653273a6707d06d61a24055400617c5713d0a298637b2af4b04baee7eba",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 2294,
+        "down_bytes": 2870
+      },
+      "group": "xray"
+    },
+    {
+      "kind": "https",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1066.86,
+      "connect_ms": 12.63,
+      "first_verified_ms": 56.36904202401638,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 43.74
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 3.66
+        }
+      ],
+      "session_duration_ms": 1066.99,
+      "application_outcome": "success",
+      "observer": {
+        "time": 1794733889.7193453,
+        "source_port": 52364,
+        "listen_port": 8001,
+        "duration_ms": 1058.83,
+        "destination": "10.249.143.3:9001",
+        "mode": "fingerprint_observe",
+        "rule_version": "lab-rules-v4",
+        "rules": {
+          "alpn_no_http11": false,
+          "hello_over_1024": true,
+          "duration_ge_1000ms": true,
+          "up_ge_4096": false
+        },
+        "first_record_bytes": 1531,
+        "alpn": [
+          "http/1.1"
+        ],
+        "sni_present": true,
+        "ech_extension": false,
+        "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+        "matched": false,
+        "action": "pass",
+        "reason": "",
+        "up_bytes": 1778,
+        "down_bytes": 3404
+      },
+      "observer_status": "matched",
+      "group": "https"
+    }
+  ],
+  "status": "ok",
+  "limitations": [
+    "local TCP only; one host, not TSPU or real-world performance",
+    "Xray VLESS/TLS differs from mTLS prototype; routes and ports differ",
+    "Xray observation attribution is sequential and time-based",
+    "no external or host reachability probes; internal networks are not a complete isolation proof",
+    "seed controls task ordering only"
+  ],
+  "network_configuration": {
+    "all_compose_networks_internal": true,
+    "published_ports": 0,
+    "dashboard_started": false
+  },
+  "xray_version": "Xray 26.11.9 (Xray, Penetrates Everything.) Custom (go1.27.4 linux/arm64)",
+  "app_sha256": "f62ef9b4d3a0046af46b96e79b29c13c126db4492b0ffa21a60eb83e7db90886",
+  "isolation_checks": {
+    "control_allowed": true,
+    "app_cannot_directly_reach_dpi": true,
+    "app_cannot_directly_reach_xray_server": true,
+    "app_cannot_directly_reach_control": true,
+    "canary_positive_echo": true,
+    "canary_positive_logged": true,
+    "canary_xray_request_sent": true,
+    "canary_no_xray_connection": true,
+    "canary_no_negative_nonce": true,
+    "canary_no_xray_echo": true
+  },
+  "canary_negative_result": "eof_or_other",
+  "plan": [
+    {
+      "group": "tls",
+      "load": "large"
+    },
+    {
+      "group": "xray",
+      "load": "sequential"
+    },
+    {
+      "group": "https",
+      "load": "large"
+    },
+    {
+      "group": "h2",
+      "load": "large"
+    },
+    {
+      "group": "h2",
+      "load": "sequential"
+    },
+    {
+      "group": "https",
+      "load": "short"
+    },
+    {
+      "group": "tls",
+      "load": "sequential"
+    },
+    {
+      "group": "h2",
+      "load": "long"
+    },
+    {
+      "group": "h2",
+      "load": "short"
+    },
+    {
+      "group": "tls",
+      "load": "short"
+    },
+    {
+      "group": "tls",
+      "load": "long"
+    },
+    {
+      "group": "xray",
+      "load": "large"
+    },
+    {
+      "group": "https",
+      "load": "sequential"
+    },
+    {
+      "group": "xray",
+      "load": "short"
+    },
+    {
+      "group": "xray",
+      "load": "long"
+    },
+    {
+      "group": "https",
+      "load": "long"
+    }
+  ],
+  "shared_experiment": {
+    "plan": [
+      {
+        "mode": "pass",
+        "group": "xray",
+        "load": "short"
+      },
+      {
+        "mode": "pass",
+        "group": "xray",
+        "load": "large"
+      },
+      {
+        "mode": "pass",
+        "group": "https",
+        "load": "short"
+      },
+      {
+        "mode": "drop",
+        "group": "https",
+        "load": "short"
+      },
+      {
+        "mode": "drop",
+        "group": "xray",
+        "load": "short"
+      },
+      {
+        "mode": "drop",
+        "group": "xray",
+        "load": "large"
+      }
+    ],
+    "cases": [
+      {
+        "mode": "pass",
+        "group": "xray",
+        "load": "short",
+        "application": {
+          "kind": "vpn",
+          "variant": "baseline",
+          "load": "short",
+          "outcome": "success",
+          "latency_ms": 14.42,
+          "connect_ms": 7.79,
+          "first_verified_ms": 14.380834007170051,
+          "useful_down": 24,
+          "useful_up": 59,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 6.58
+            }
+          ],
+          "_port": 35464,
+          "session_duration_ms": 14.44,
+          "_began": 1794733895.161598
+        },
+        "observer_events": [
+          {
+            "time": 1794733895.1697326,
+            "source_port": 57944,
+            "listen_port": 8000,
+            "duration_ms": 6.49,
+            "destination": "10.249.143.4:9000",
+            "mode": "pass",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": false,
+              "up_ge_4096": false
+            },
+            "first_record_bytes": 2013,
+            "alpn": [
+              "h2",
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": true,
+            "tls_fingerprint": "4888d67a299065ceb124a8531b5feb8bc6e924e556ea56fb4918b1116d33bdae",
+            "matched": false,
+            "action": "pass",
+            "reason": "",
+            "up_bytes": 2208,
+            "down_bytes": 2735
+          }
+        ],
+        "observer_match_count": 1,
+        "attribution": "sequential time window; Xray retries are multiple transport attempts in one application session",
+        "passed": true,
+        "resource_metrics": {
+          "before": {
+            "status": "ok",
+            "roles": {
+              "xray_client": {
+                "container_id": "193661e42a30bf1c3c5567cecd2d0401bbfdadeac2c2662c6ab44ed5244bc505",
+                "monotonic_ns": 317640009702458,
+                "cpu_total_ns": 94731000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 11143,
+                    "tx_bytes": 821644
+                  },
+                  "eth1": {
+                    "rx_bytes": 837296,
+                    "tx_bytes": 18709
+                  }
+                },
+                "memory_usage_bytes": 12300288
+              },
+              "xray_server": {
+                "container_id": "50c6ee0e369b42e5bc84b84f40aaa1488e114449870655134011b6db8faea01a",
+                "monotonic_ns": 317642024948083,
+                "cpu_total_ns": 113075000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 24183,
+                    "tx_bytes": 840716
+                  },
+                  "eth1": {
+                    "rx_bytes": 816576,
+                    "tx_bytes": 3576
+                  }
+                },
+                "memory_usage_bytes": 11001856
+              }
+            },
+            "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+          },
+          "after": {
+            "status": "ok",
+            "roles": {
+              "xray_client": {
+                "container_id": "193661e42a30bf1c3c5567cecd2d0401bbfdadeac2c2662c6ab44ed5244bc505",
+                "monotonic_ns": 317645375402208,
+                "cpu_total_ns": 102898000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 11751,
+                    "tx_bytes": 822168
+                  },
+                  "eth1": {
+                    "rx_bytes": 840501,
+                    "tx_bytes": 21453
+                  }
+                },
+                "memory_usage_bytes": 14618624
+              },
+              "xray_server": {
+                "container_id": "50c6ee0e369b42e5bc84b84f40aaa1488e114449870655134011b6db8faea01a",
+                "monotonic_ns": 317647408886291,
+                "cpu_total_ns": 115494000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 26927,
+                    "tx_bytes": 843975
+                  },
+                  "eth1": {
+                    "rx_bytes": 817022,
+                    "tx_bytes": 3973
+                  }
+                },
+                "memory_usage_bytes": 11063296
+              }
+            },
+            "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+          },
+          "delta": {
+            "status": "ok",
+            "roles": {
+              "xray_client": {
+                "cpu_ns": 8167000,
+                "elapsed_ns": 5365699750,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 608,
+                    "tx_bytes": 524
+                  },
+                  "eth1": {
+                    "rx_bytes": 3205,
+                    "tx_bytes": 2744
+                  }
+                },
+                "memory_usage_before_bytes": 12300288,
+                "memory_usage_after_bytes": 14618624
+              },
+              "xray_server": {
+                "cpu_ns": 2419000,
+                "elapsed_ns": 5383938208,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 2744,
+                    "tx_bytes": 3259
+                  },
+                  "eth1": {
+                    "rx_bytes": 446,
+                    "tx_bytes": 397
+                  }
+                },
+                "memory_usage_before_bytes": 11001856,
+                "memory_usage_after_bytes": 11063296
+              }
+            },
+            "peer_cpu_ns": 10586000,
+            "peer_ethernet_bytes": 13927,
+            "scope": "sum of peer cgroup CPU and all peer ethernet RX/TX; includes multiple boundaries and measurement overhead"
+          }
+        }
+      },
+      {
+        "mode": "pass",
+        "group": "xray",
+        "load": "large",
+        "application": {
+          "kind": "vpn",
+          "variant": "baseline",
+          "load": "large",
+          "outcome": "success",
+          "latency_ms": 14.32,
+          "connect_ms": 6.67,
+          "first_verified_ms": 14.267084014136344,
+          "useful_down": 786432,
+          "useful_up": 59,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 7.59
+            }
+          ],
+          "_port": 51006,
+          "session_duration_ms": 14.34,
+          "_began": 1794733904.586129
+        },
+        "observer_events": [
+          {
+            "time": 1794733904.593181,
+            "source_port": 54906,
+            "listen_port": 8000,
+            "duration_ms": 7.53,
+            "destination": "10.249.143.4:9000",
+            "mode": "pass",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": false,
+              "up_ge_4096": false
+            },
+            "first_record_bytes": 1981,
+            "alpn": [
+              "h2",
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": true,
+            "tls_fingerprint": "cd6cf95f93d7205a92bfc343e03beb3205b15a5185817ff49cc02ea74dedebcf",
+            "matched": false,
+            "action": "pass",
+            "reason": "",
+            "up_bytes": 2176,
+            "down_bytes": 791369
+          }
+        ],
+        "observer_match_count": 1,
+        "attribution": "sequential time window; Xray retries are multiple transport attempts in one application session",
+        "passed": true,
+        "resource_metrics": {
+          "before": {
+            "status": "ok",
+            "roles": {
+              "xray_client": {
+                "container_id": "193661e42a30bf1c3c5567cecd2d0401bbfdadeac2c2662c6ab44ed5244bc505",
+                "monotonic_ns": 317649423461625,
+                "cpu_total_ns": 102898000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 11751,
+                    "tx_bytes": 822168
+                  },
+                  "eth1": {
+                    "rx_bytes": 840501,
+                    "tx_bytes": 21453
+                  }
+                },
+                "memory_usage_bytes": 14618624
+              },
+              "xray_server": {
+                "container_id": "50c6ee0e369b42e5bc84b84f40aaa1488e114449870655134011b6db8faea01a",
+                "monotonic_ns": 317651443320166,
+                "cpu_total_ns": 115494000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 26927,
+                    "tx_bytes": 843975
+                  },
+                  "eth1": {
+                    "rx_bytes": 817022,
+                    "tx_bytes": 3973
+                  }
+                },
+                "memory_usage_bytes": 11063296
+              }
+            },
+            "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+          },
+          "after": {
+            "status": "ok",
+            "roles": {
+              "xray_client": {
+                "container_id": "193661e42a30bf1c3c5567cecd2d0401bbfdadeac2c2662c6ab44ed5244bc505",
+                "monotonic_ns": 317653815152416,
+                "cpu_total_ns": 107306000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 18809,
+                    "tx_bytes": 1628828
+                  },
+                  "eth1": {
+                    "rx_bytes": 1634782,
+                    "tx_bytes": 26277
+                  }
+                },
+                "memory_usage_bytes": 14659584
+              },
+              "xray_server": {
+                "container_id": "50c6ee0e369b42e5bc84b84f40aaa1488e114449870655134011b6db8faea01a",
+                "monotonic_ns": 317655894692791,
+                "cpu_total_ns": 119620000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 35183,
+                    "tx_bytes": 1642336
+                  },
+                  "eth1": {
+                    "rx_bytes": 1605068,
+                    "tx_bytes": 5228
+                  }
+                },
+                "memory_usage_bytes": 11169792
+              }
+            },
+            "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+          },
+          "delta": {
+            "status": "ok",
+            "roles": {
+              "xray_client": {
+                "cpu_ns": 4408000,
+                "elapsed_ns": 4391690791,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 7058,
+                    "tx_bytes": 806660
+                  },
+                  "eth1": {
+                    "rx_bytes": 794281,
+                    "tx_bytes": 4824
+                  }
+                },
+                "memory_usage_before_bytes": 14618624,
+                "memory_usage_after_bytes": 14659584
+              },
+              "xray_server": {
+                "cpu_ns": 4126000,
+                "elapsed_ns": 4451372625,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 8256,
+                    "tx_bytes": 798361
+                  },
+                  "eth1": {
+                    "rx_bytes": 788046,
+                    "tx_bytes": 1255
+                  }
+                },
+                "memory_usage_before_bytes": 11063296,
+                "memory_usage_after_bytes": 11169792
+              }
+            },
+            "peer_cpu_ns": 8534000,
+            "peer_ethernet_bytes": 3208741,
+            "scope": "sum of peer cgroup CPU and all peer ethernet RX/TX; includes multiple boundaries and measurement overhead"
+          }
+        }
+      },
+      {
+        "mode": "pass",
+        "group": "https",
+        "load": "short",
+        "application": {
+          "kind": "https",
+          "variant": "baseline",
+          "load": "short",
+          "outcome": "success",
+          "latency_ms": 12.31,
+          "connect_ms": 11.39,
+          "first_verified_ms": 12.255166948307306,
+          "useful_down": 24,
+          "useful_up": 59,
+          "attempts": [
+            {
+              "outcome": "success",
+              "latency_ms": 0.86
+            }
+          ],
+          "session_duration_ms": 12.32,
+          "application_outcome": "success",
+          "observer": {
+            "time": 1794733909.0313635,
+            "source_port": 53906,
+            "listen_port": 8001,
+            "duration_ms": 3.88,
+            "destination": "10.249.143.3:9001",
+            "mode": "pass",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": false,
+              "up_ge_4096": false
+            },
+            "first_record_bytes": 1531,
+            "alpn": [
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": false,
+            "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+            "matched": false,
+            "action": "pass",
+            "reason": "",
+            "up_bytes": 1692,
+            "down_bytes": 3269
+          },
+          "observer_status": "matched"
+        },
+        "observer_events": [
+          {
+            "time": 1794733909.0313635,
+            "source_port": 53906,
+            "listen_port": 8001,
+            "duration_ms": 3.88,
+            "destination": "10.249.143.3:9001",
+            "mode": "pass",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": false,
+              "up_ge_4096": false
+            },
+            "first_record_bytes": 1531,
+            "alpn": [
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": false,
+            "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+            "matched": false,
+            "action": "pass",
+            "reason": "",
+            "up_bytes": 1692,
+            "down_bytes": 3269
+          }
+        ],
+        "observer_match_count": 1,
+        "attribution": "sequential time window; Xray retries are multiple transport attempts in one application session",
+        "passed": true
+      },
+      {
+        "mode": "drop",
+        "group": "https",
+        "load": "short",
+        "application": {
+          "kind": "https",
+          "variant": "baseline",
+          "load": "short",
+          "outcome": "blocked",
+          "latency_ms": null,
+          "connect_ms": null,
+          "first_verified_ms": null,
+          "useful_down": 0,
+          "useful_up": 0,
+          "attempts": [],
+          "reason": "forced disconnect",
+          "session_duration_ms": 10.63,
+          "application_outcome": "error",
+          "observer": {
+            "time": 1794733909.8078032,
+            "source_port": 53914,
+            "listen_port": 8001,
+            "duration_ms": 0.75,
+            "destination": "10.249.143.3:9001",
+            "mode": "reset",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": null,
+              "up_ge_4096": null
+            },
+            "first_record_bytes": 1531,
+            "alpn": [
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": false,
+            "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+            "matched": false,
+            "action": "blocked",
+            "reason": "forced disconnect",
+            "up_bytes": 1531,
+            "down_bytes": 0
+          },
+          "observer_status": "matched"
+        },
+        "observer_events": [
+          {
+            "time": 1794733909.8078032,
+            "source_port": 53914,
+            "listen_port": 8001,
+            "duration_ms": 0.75,
+            "destination": "10.249.143.3:9001",
+            "mode": "reset",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": null,
+              "up_ge_4096": null
+            },
+            "first_record_bytes": 1531,
+            "alpn": [
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": false,
+            "tls_fingerprint": "1f2de4f18f5969d87376250916415dd5fb2757c12bb2de644bcb0d7a3980c15f",
+            "matched": false,
+            "action": "blocked",
+            "reason": "forced disconnect",
+            "up_bytes": 1531,
+            "down_bytes": 0
+          }
+        ],
+        "observer_match_count": 1,
+        "attribution": "sequential time window; Xray retries are multiple transport attempts in one application session",
+        "passed": true
+      },
+      {
+        "mode": "drop",
+        "group": "xray",
+        "load": "short",
+        "application": {
+          "kind": "vpn",
+          "variant": "baseline",
+          "load": "short",
+          "outcome": "error",
+          "latency_ms": null,
+          "connect_ms": 6.92,
+          "first_verified_ms": null,
+          "useful_down": 0,
+          "useful_up": 0,
+          "attempts": [
+            {
+              "outcome": "error",
+              "latency_ms": null
+            }
+          ],
+          "_port": 35242,
+          "reason": "connection or authentication failure",
+          "session_duration_ms": 2047.2,
+          "_began": 1794733914.126829
+        },
+        "observer_events": [
+          {
+            "time": 1794733914.1341,
+            "source_port": 50028,
+            "listen_port": 8000,
+            "duration_ms": 0.8,
+            "destination": "10.249.143.4:9000",
+            "mode": "reset",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": null,
+              "up_ge_4096": null
+            },
+            "first_record_bytes": 1917,
+            "alpn": [
+              "h2",
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": true,
+            "tls_fingerprint": "dbcb3767c17df12bced29c4c249abc4e5838ad29cc6300e32cb2c308992d6595",
+            "matched": false,
+            "action": "blocked",
+            "reason": "forced disconnect",
+            "up_bytes": 1917,
+            "down_bytes": 0
+          },
+          {
+            "time": 1794733914.13626,
+            "source_port": 50044,
+            "listen_port": 8000,
+            "duration_ms": 0.43,
+            "destination": "10.249.143.4:9000",
+            "mode": "reset",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": null,
+              "up_ge_4096": null
+            },
+            "first_record_bytes": 1949,
+            "alpn": [
+              "h2",
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": true,
+            "tls_fingerprint": "3627ff9fc403d01bae53166e1bd98f354ea0871302a366567d550e68adfa858f",
+            "matched": false,
+            "action": "blocked",
+            "reason": "forced disconnect",
+            "up_bytes": 1949,
+            "down_bytes": 0
+          },
+          {
+            "time": 1794733914.345101,
+            "source_port": 50058,
+            "listen_port": 8000,
+            "duration_ms": 2.04,
+            "destination": "10.249.143.4:9000",
+            "mode": "reset",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": null,
+              "up_ge_4096": null
+            },
+            "first_record_bytes": 1981,
+            "alpn": [
+              "h2",
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": true,
+            "tls_fingerprint": "0ad841de1b879f55a994f95274473abf83e0f18958901a0ac4bc92e073ad5d4b",
+            "matched": false,
+            "action": "blocked",
+            "reason": "forced disconnect",
+            "up_bytes": 1981,
+            "down_bytes": 0
+          },
+          {
+            "time": 1794733914.757076,
+            "source_port": 50068,
+            "listen_port": 8000,
+            "duration_ms": 3.5,
+            "destination": "10.249.143.4:9000",
+            "mode": "reset",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": null,
+              "up_ge_4096": null
+            },
+            "first_record_bytes": 1949,
+            "alpn": [
+              "h2",
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": true,
+            "tls_fingerprint": "ea6a29ec4531c865927f1d39d0aaef99eff3a2efcfad74039c179f748fa2926d",
+            "matched": false,
+            "action": "blocked",
+            "reason": "forced disconnect",
+            "up_bytes": 1949,
+            "down_bytes": 0
+          },
+          {
+            "time": 1794733915.367303,
+            "source_port": 50076,
+            "listen_port": 8000,
+            "duration_ms": 2.33,
+            "destination": "10.249.143.4:9000",
+            "mode": "reset",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": null,
+              "up_ge_4096": null
+            },
+            "first_record_bytes": 1917,
+            "alpn": [
+              "h2",
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": true,
+            "tls_fingerprint": "263a3a9ca66228bb7bb5df27604de6bdcbda6282506eebe3d1ffef40f9e288f6",
+            "matched": false,
+            "action": "blocked",
+            "reason": "forced disconnect",
+            "up_bytes": 1917,
+            "down_bytes": 0
+          }
+        ],
+        "observer_match_count": 5,
+        "attribution": "sequential time window; Xray retries are multiple transport attempts in one application session",
+        "passed": true,
+        "resource_metrics": {
+          "before": {
+            "status": "ok",
+            "roles": {
+              "xray_client": {
+                "container_id": "193661e42a30bf1c3c5567cecd2d0401bbfdadeac2c2662c6ab44ed5244bc505",
+                "monotonic_ns": 317659000354041,
+                "cpu_total_ns": 107306000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 18809,
+                    "tx_bytes": 1628828
+                  },
+                  "eth1": {
+                    "rx_bytes": 1634782,
+                    "tx_bytes": 26277
+                  }
+                },
+                "memory_usage_bytes": 14655488
+              },
+              "xray_server": {
+                "container_id": "50c6ee0e369b42e5bc84b84f40aaa1488e114449870655134011b6db8faea01a",
+                "monotonic_ns": 317661018494666,
+                "cpu_total_ns": 119620000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 35183,
+                    "tx_bytes": 1642336
+                  },
+                  "eth1": {
+                    "rx_bytes": 1605068,
+                    "tx_bytes": 5228
+                  }
+                },
+                "memory_usage_bytes": 11169792
+              }
+            },
+            "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+          },
+          "after": {
+            "status": "ok",
+            "roles": {
+              "xray_client": {
+                "container_id": "193661e42a30bf1c3c5567cecd2d0401bbfdadeac2c2662c6ab44ed5244bc505",
+                "monotonic_ns": 317665503589375,
+                "cpu_total_ns": 120343000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 19285,
+                    "tx_bytes": 1629244
+                  },
+                  "eth1": {
+                    "rx_bytes": 1635812,
+                    "tx_bytes": 37350
+                  }
+                },
+                "memory_usage_bytes": 14741504
+              },
+              "xray_server": {
+                "container_id": "50c6ee0e369b42e5bc84b84f40aaa1488e114449870655134011b6db8faea01a",
+                "monotonic_ns": 317667542811250,
+                "cpu_total_ns": 119620000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 35183,
+                    "tx_bytes": 1642336
+                  },
+                  "eth1": {
+                    "rx_bytes": 1605068,
+                    "tx_bytes": 5228
+                  }
+                },
+                "memory_usage_bytes": 11169792
+              }
+            },
+            "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+          },
+          "delta": {
+            "status": "ok",
+            "roles": {
+              "xray_client": {
+                "cpu_ns": 13037000,
+                "elapsed_ns": 6503235334,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 476,
+                    "tx_bytes": 416
+                  },
+                  "eth1": {
+                    "rx_bytes": 1030,
+                    "tx_bytes": 11073
+                  }
+                },
+                "memory_usage_before_bytes": 14655488,
+                "memory_usage_after_bytes": 14741504
+              },
+              "xray_server": {
+                "cpu_ns": 0,
+                "elapsed_ns": 6524316584,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 0,
+                    "tx_bytes": 0
+                  },
+                  "eth1": {
+                    "rx_bytes": 0,
+                    "tx_bytes": 0
+                  }
+                },
+                "memory_usage_before_bytes": 11169792,
+                "memory_usage_after_bytes": 11169792
+              }
+            },
+            "peer_cpu_ns": 13037000,
+            "peer_ethernet_bytes": 12995,
+            "scope": "sum of peer cgroup CPU and all peer ethernet RX/TX; includes multiple boundaries and measurement overhead"
+          }
+        }
+      },
+      {
+        "mode": "drop",
+        "group": "xray",
+        "load": "large",
+        "application": {
+          "kind": "vpn",
+          "variant": "baseline",
+          "load": "large",
+          "outcome": "error",
+          "latency_ms": null,
+          "connect_ms": 7.19,
+          "first_verified_ms": null,
+          "useful_down": 0,
+          "useful_up": 0,
+          "attempts": [
+            {
+              "outcome": "error",
+              "latency_ms": null
+            }
+          ],
+          "_port": 37260,
+          "reason": "connection or authentication failure",
+          "session_duration_ms": 2040.22,
+          "_began": 1794733924.7030535
+        },
+        "observer_events": [
+          {
+            "time": 1794733924.7105894,
+            "source_port": 43452,
+            "listen_port": 8000,
+            "duration_ms": 0.62,
+            "destination": "10.249.143.4:9000",
+            "mode": "reset",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": null,
+              "up_ge_4096": null
+            },
+            "first_record_bytes": 1981,
+            "alpn": [
+              "h2",
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": true,
+            "tls_fingerprint": "662d687c8c3cbd94837c5fa306fcbb715633bbb9d682fcb4db4499b1fc1b5a1d",
+            "matched": false,
+            "action": "blocked",
+            "reason": "forced disconnect",
+            "up_bytes": 1981,
+            "down_bytes": 0
+          },
+          {
+            "time": 1794733924.7127144,
+            "source_port": 43462,
+            "listen_port": 8000,
+            "duration_ms": 0.3,
+            "destination": "10.249.143.4:9000",
+            "mode": "reset",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": null,
+              "up_ge_4096": null
+            },
+            "first_record_bytes": 1949,
+            "alpn": [
+              "h2",
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": true,
+            "tls_fingerprint": "4aedaf2550e6c07c8a7ed1359c848778ea4d4520d70488a5717285c384812a22",
+            "matched": false,
+            "action": "blocked",
+            "reason": "forced disconnect",
+            "up_bytes": 1949,
+            "down_bytes": 0
+          },
+          {
+            "time": 1794733924.9203448,
+            "source_port": 43470,
+            "listen_port": 8000,
+            "duration_ms": 1.32,
+            "destination": "10.249.143.4:9000",
+            "mode": "reset",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": null,
+              "up_ge_4096": null
+            },
+            "first_record_bytes": 1917,
+            "alpn": [
+              "h2",
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": true,
+            "tls_fingerprint": "73b772316c73d1ae9b67d8dda22a4549abed3503f489b295edd894682a0e3273",
+            "matched": false,
+            "action": "blocked",
+            "reason": "forced disconnect",
+            "up_bytes": 1917,
+            "down_bytes": 0
+          },
+          {
+            "time": 1794733925.3278582,
+            "source_port": 43474,
+            "listen_port": 8000,
+            "duration_ms": 3.07,
+            "destination": "10.249.143.4:9000",
+            "mode": "reset",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": null,
+              "up_ge_4096": null
+            },
+            "first_record_bytes": 1981,
+            "alpn": [
+              "h2",
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": true,
+            "tls_fingerprint": "806b98490cf566113398c306915503342ee09a225048a9eb32e1a4846ff6b547",
+            "matched": false,
+            "action": "blocked",
+            "reason": "forced disconnect",
+            "up_bytes": 1981,
+            "down_bytes": 0
+          },
+          {
+            "time": 1794733925.9373238,
+            "source_port": 43490,
+            "listen_port": 8000,
+            "duration_ms": 2.8,
+            "destination": "10.249.143.4:9000",
+            "mode": "reset",
+            "rule_version": "lab-rules-v4",
+            "rules": {
+              "alpn_no_http11": false,
+              "hello_over_1024": true,
+              "duration_ge_1000ms": null,
+              "up_ge_4096": null
+            },
+            "first_record_bytes": 2013,
+            "alpn": [
+              "h2",
+              "http/1.1"
+            ],
+            "sni_present": true,
+            "ech_extension": true,
+            "tls_fingerprint": "1fbbd5e7efb3d5c11411c13a80ee891091fd144462e81645a6d1a2a260b35599",
+            "matched": false,
+            "action": "blocked",
+            "reason": "forced disconnect",
+            "up_bytes": 2013,
+            "down_bytes": 0
+          }
+        ],
+        "observer_match_count": 5,
+        "attribution": "sequential time window; Xray retries are multiple transport attempts in one application session",
+        "passed": true,
+        "resource_metrics": {
+          "before": {
+            "status": "ok",
+            "roles": {
+              "xray_client": {
+                "container_id": "193661e42a30bf1c3c5567cecd2d0401bbfdadeac2c2662c6ab44ed5244bc505",
+                "monotonic_ns": 317669554375291,
+                "cpu_total_ns": 120343000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 19285,
+                    "tx_bytes": 1629244
+                  },
+                  "eth1": {
+                    "rx_bytes": 1635812,
+                    "tx_bytes": 37350
+                  }
+                },
+                "memory_usage_bytes": 14737408
+              },
+              "xray_server": {
+                "container_id": "50c6ee0e369b42e5bc84b84f40aaa1488e114449870655134011b6db8faea01a",
+                "monotonic_ns": 317671566996416,
+                "cpu_total_ns": 119620000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 35183,
+                    "tx_bytes": 1642336
+                  },
+                  "eth1": {
+                    "rx_bytes": 1605068,
+                    "tx_bytes": 5228
+                  }
+                },
+                "memory_usage_bytes": 11169792
+              }
+            },
+            "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+          },
+          "after": {
+            "status": "ok",
+            "roles": {
+              "xray_client": {
+                "container_id": "193661e42a30bf1c3c5567cecd2d0401bbfdadeac2c2662c6ab44ed5244bc505",
+                "monotonic_ns": 317676403870375,
+                "cpu_total_ns": 130843000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 19761,
+                    "tx_bytes": 1629660
+                  },
+                  "eth1": {
+                    "rx_bytes": 1636842,
+                    "tx_bytes": 48551
+                  }
+                },
+                "memory_usage_bytes": 14835712
+              },
+              "xray_server": {
+                "container_id": "50c6ee0e369b42e5bc84b84f40aaa1488e114449870655134011b6db8faea01a",
+                "monotonic_ns": 317678424601208,
+                "cpu_total_ns": 119913000,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 35183,
+                    "tx_bytes": 1642336
+                  },
+                  "eth1": {
+                    "rx_bytes": 1605068,
+                    "tx_bytes": 5228
+                  }
+                },
+                "memory_usage_bytes": 11169792
+              }
+            },
+            "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+          },
+          "delta": {
+            "status": "ok",
+            "roles": {
+              "xray_client": {
+                "cpu_ns": 10500000,
+                "elapsed_ns": 6849495084,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 476,
+                    "tx_bytes": 416
+                  },
+                  "eth1": {
+                    "rx_bytes": 1030,
+                    "tx_bytes": 11201
+                  }
+                },
+                "memory_usage_before_bytes": 14737408,
+                "memory_usage_after_bytes": 14835712
+              },
+              "xray_server": {
+                "cpu_ns": 293000,
+                "elapsed_ns": 6857604792,
+                "interfaces": {
+                  "eth0": {
+                    "rx_bytes": 0,
+                    "tx_bytes": 0
+                  },
+                  "eth1": {
+                    "rx_bytes": 0,
+                    "tx_bytes": 0
+                  }
+                },
+                "memory_usage_before_bytes": 11169792,
+                "memory_usage_after_bytes": 11169792
+              }
+            },
+            "peer_cpu_ns": 10793000,
+            "peer_ethernet_bytes": 13123,
+            "scope": "sum of peer cgroup CPU and all peer ethernet RX/TX; includes multiple boundaries and measurement overhead"
+          }
+        }
+      }
+    ],
+    "status": "pass"
+  },
+  "probes_complete": true,
+  "cleanup_ok": true
+}

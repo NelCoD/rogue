@@ -81,6 +81,42 @@ try:
 except OSError as exc: result['errno']=exc.errno
 print(json.dumps(result))'''
 
+UDP_PEER_SERVER=r'''import socket,time
+s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.bind(('10.253.240.1',12001)); s.settimeout(1)
+deadline=time.monotonic()+60
+while time.monotonic()<deadline:
+ try:
+  data,source=s.recvfrom(2048)
+  if source[0] in ('10.253.240.1','10.253.240.2'): s.sendto(data,source)
+ except socket.timeout: pass
+s.close()'''
+
+UDP_PEER_CLIENT=r'''import json,secrets,socket,sys,time
+role=sys.argv[1]; local='10.253.240.1' if role=='control' else '10.253.240.2'
+sizes=(32,512,1200); deadline=time.monotonic()+8; success=False
+while time.monotonic()<deadline:
+ try:
+  with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:
+   s.settimeout(1); s.bind((local,0))
+   for n in sizes:
+    payload=secrets.token_bytes(n); s.sendto(payload,('10.253.240.1',12001)); data,source=s.recvfrom(2048)
+    if data!=payload or source!=('10.253.240.1',12001): raise ValueError('invalid echo')
+  success=True; break
+ except (OSError,ValueError): time.sleep(.1)
+print(json.dumps({'success':success,'verified_sizes':sizes if success else [],'role':role}))
+if not success: raise SystemExit(1)'''
+
+
+def udp_peer_probe(server,client):
+    """Application UDP on the two AWG peer namespaces, not the app adapter."""
+    command(['docker','exec','-d',server,'python','-u','-c',UDP_PEER_SERVER],timeout=15)
+    control=json.loads(command(['docker','exec',server,'python','-c',UDP_PEER_CLIENT,'control'],timeout=20))
+    peer=json.loads(command(['docker','exec',client,'python','-c',UDP_PEER_CLIENT,'client'],timeout=20))
+    if not (control.get('success') is True and peer.get('success') is True and control.get('verified_sizes')==[32,512,1200] and peer.get('verified_sizes')==[32,512,1200]):
+        raise RuntimeError('AWG peer UDP verification failed')
+    return {'status':'pass','scope':'peer_TUN_only','positive_control':control,'peer':peer,
+            'limitations':['not from the app container or to the external control container']}
+
 
 def tun_probe(image,device,capability):
     args=['docker','run','--rm','--pull','never','--network','none','--read-only','--cap-drop','ALL',
@@ -145,6 +181,7 @@ def assess_observer(obs,profile,seed):
 def run(args):
     if args.output.exists() or not args.output.parent.is_dir(): raise ValueError('output must be a new file in an existing directory')
     suite=getattr(args,'suite',False) is True
+    udp_probe=getattr(args,'udp_probe',False) is True
     per_cell=getattr(args,'per_cell',1) if suite else 1
     plan=workload_contract.build_plan(args.seed,per_cell) if suite else []
     local_docker(); ensure_image(args.awg_image); ensure_image(args.lab_image); ensure_subnets(args.prefix)
@@ -174,6 +211,9 @@ def run(args):
               'AWG and other transports are not interleaved session-by-session',
               'observer byte counters include warmup, suite and teardown traffic',
               'workload alignment fixture runs on host Python; container uses copied source and independently verifies responses'])
+    if udp_probe:
+        report['limitations'].extend(['UDP application probe connects directly between the two AWG peer TUN addresses, not through the app adapter',
+                                      'observer counters also include the optional peer UDP probe'])
     fd=os.open(output,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
     with os.fdopen(fd,'w') as f: json.dump(report,f)
     def save():
@@ -225,6 +265,8 @@ def run(args):
         report['app_exit_code']=status; report['app_result']=result
         report['observer_saw_bidirectional_udp']={'client_to_server','server_to_client'}<=directions
         save()
+        if udp_probe:
+            report['peer_udp_probe']=udp_peer_probe(server,client); save()
         command(compose+['stop','--timeout','3','observer'],timeout=10)
         observer_rows=parse_role(command(['docker','logs',observer]),'observer')
         stopped=[x for x in observer_rows if x.get('status')=='stopped']
@@ -288,6 +330,7 @@ def main():
     p.add_argument('--profile',choices=tuple(roles.PROFILES),default='baseline'); p.add_argument('--seed',type=int,default=20261114)
     p.add_argument('--awg-profile',choices=tuple(roles.AWG_PROFILES),default='default')
     p.add_argument('--suite',action='store_true',help='measure four HTTP loads in one prewarmed AWG tunnel')
+    p.add_argument('--udp-probe',action='store_true',help='verify UDP directly between peer TUN addresses (not the app adapter)')
     p.add_argument('--per-cell',type=int,default=1,help='TCP sessions per load in --suite, 1..20')
     p.add_argument('--output',required=True,type=Path)
     a=p.parse_args()

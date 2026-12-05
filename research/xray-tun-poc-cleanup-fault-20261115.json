@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "status": "fail",
+  "utc": "2026-11-14T21:08:17.161667+00:00",
+  "project": "rogue-xray-tun-bfb607c4006d159b",
+  "temporary_directory": "/var/folders/31/p_ptbty963qdytm6wvpknvs40000gn/T/rogue-xray-tun-57qttcq2",
+  "prefix": "10.249",
+  "lab_image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "xray_image_id": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75",
+  "fault_after_start": true,
+  "source_sha256": {
+    "xray_tun_poc/run.py": "1531c6d33298fc3a64578747a1e569fe4ae4bfb84909c6862784290661ab3d3d",
+    "xray_tun_poc/probes.py": "c7c6cb284acafdca4b300190847a6071311417ce0d8a46f569a7f3fcfe90b192",
+    "xray_tun_poc/nft_setup.py": "49e7b2770cb84ed4d821d5337bc54d25e6e46337c6bf926ab5a88d4b12e460ba",
+    "nat_poc/nft_kernel.py": "ad9b6eab424fb2d9b76ebc4a93ece6a4afe42a9262aa7a7b4c08e6ad39a083bf",
+    "gateway_poc/run.py": "53720e1849fbefea01f266977d10b2e4f1354b364061e68acf82730613a11901",
+    "gateway_poc/resource.py": "749967b799d449d8b1d87719cc132282e976311da7d671378c2f1f043615740f",
+    "tun_poc/run.py": "8ec46a98bbf1e43fd1b8fa73199a5429cf3caab795dc32282f43e5f2bfcac171",
+    "tun_poc/control.py": "561b17e9dc8b626b3bf2b7e06b30fb47d9bc8b4736402101d232638024e382bd",
+    "tun_poc/checks.py": "96ef9cbdf27e2ba830e099a0b03fb5545ebccd69639ca38ddcc9d85966d910b7",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+  },
+  "limitations": [
+    "local isolated Docker only, no Windows, internet, censorship or performance comparison",
+    "Xray TUN with VLESS/TLS creates transport connections per application flow; not equal to warm shared TUN transports",
+    "experimental nftables netlink rules, not a production firewall or VPS configuration",
+    "no independent security audit, IPv6, DNS, resource exhaustion or multiuser checks"
+  ],
+  "docker_version": "27.5.1 linux/arm64",
+  "reason": "intentional failure after Xray server start",
+  "failure_ip_stats_error": "command failed: docker compose (exit 1): service \"client_probe\" is not running\n",
+  "app_neighbors": "",
+  "client_probe_neighbors_error": "command failed: docker compose (exit 1): service \"client_probe\" is not running\n",
+  "failure_nft_rules_error": "command failed: docker compose (exit 1): cannot share network namespace with service client: container missing\n",
+  "client_probe_links_error": "command failed: docker compose (exit 1): service \"client_probe\" is not running\n",
+  "server_probe_links_error": "command failed: docker compose (exit 1): service \"server_probe\" is not running\n",
+  "client_log": "",
+  "server_log": "Xray 26.11.9 (Xray, Penetrates Everything.) Custom (go1.27.4 linux/arm64)\nA unified platform for anti-censorship.\n2026/11/14 21:08:18.185094 [Info] infra/conf/serial: Reading config: &{Name:/config/server.json Format:json}\n2026/11/14 21:08:18.252963 [Info] transport/internet/tcp: listening tcp on 0.0.0.0:4433\n2026/11/14 21:08:18.254587 [Warning] core: Xray 26.11.9 started",
+  "resource_log": "{\"event\": \"resource_started\", \"address\": \"10.249.3.3\"}",
+  "trap_log": "{\"event\": \"trap_started\", \"address\": \"10.249.3.4\"}",
+  "cleanup_ok": true,
+  "temporary_directory_removed": true
+}

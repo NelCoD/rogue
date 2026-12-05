@@ -1,0 +1,133 @@
+{
+  "status": "pass",
+  "image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "prefix": "10.249",
+  "utc": "2026-11-15T11:16:31.015493+00:00",
+  "docker_version": "27.5.1 linux/arm64",
+  "seed": 20261118,
+  "repeats": 2,
+  "plan": [
+    {
+      "block": 1,
+      "mode": "block"
+    },
+    {
+      "block": 1,
+      "mode": "nonmatch"
+    },
+    {
+      "block": 2,
+      "mode": "nonmatch"
+    },
+    {
+      "block": 2,
+      "mode": "block"
+    }
+  ],
+  "shared_policy": false,
+  "bulk": false,
+  "fixture_alt_sni": false,
+  "fixture_fault_after_workload": false,
+  "status_meaning": "pass means measurement and controls valid; see case reports for outcomes",
+  "source_sha256": {
+    "dpi_tcp_poc/run.py": "e501da73cd4e0f514c12604b6a61d6b9ecb8bad1c533348cc4e97355a7e701b3",
+    "dpi_tcp_poc/observer.py": "de717b7d1f59b9ef5244c9157068779e7a87d7c3bc297a3d314054f15c24e5c8",
+    "dpi_tcp_poc/probe.py": "0728a72d91093d335162b431e1d3ab76d4b634e73238bb5744537207fa726e62",
+    "dpi_tcp_poc/web.py": "f5ef4795ce006f758e15c74b9b1378bca97e6e26b18c2d33ff2b4f483485f017",
+    "dpi_tcp_poc/web_probe.py": "f109d0908a6ff8edb80a104c7a5069ff4b4ebd4f345067a364981388adcbcef4",
+    "dpi_tcp_poc/fixture_alt_sni.py": "65e97065e0843dfbd5eb5221717b61dc65f84d189716a1c60e1cabfeef1f9c74",
+    "lab.py": "f62ef9b4d3a0046af46b96e79b29c13c126db4492b0ffa21a60eb83e7db90886",
+    "nat_poc/run.py": "e84752e06b86082836f80b9bdaf472fce46c75d68c1cdfdc623f92cce28d69d6",
+    "nat_poc/peer.py": "9a4c073fdce14033100a148ea0a0654a820aa0dfade3327fdca42e83973ce688",
+    "nat_poc/workload.py": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+    "nat_poc/nft_kernel.py": "ad9b6eab424fb2d9b76ebc4a93ece6a4afe42a9262aa7a7b4c08e6ad39a083bf",
+    "nat_poc/resource.py": "65349d07c325e6018f23243ca24b7cde5d0cd9c777bc3a135df62042b67c7b4b",
+    "gateway_poc/run.py": "53720e1849fbefea01f266977d10b2e4f1354b364061e68acf82730613a11901",
+    "tun_poc/run.py": "8ec46a98bbf1e43fd1b8fa73199a5429cf3caab795dc32282f43e5f2bfcac171",
+    "tun_poc/peer.py": "0d0631059cfbbfd1b18c7f956b42971a4c6934f96bf0c17d0e3ac1ad3595cb94",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+    "resource_metrics.py": "ce955be41026d3da934084e708450de3a0ab94641eac6695e6fe7ed3074ba7f8"
+  },
+  "limitations": [
+    "Rogue only; not a three-way comparison",
+    "HTTPS control uses one Python TLS stack and is not representative browser traffic",
+    "observer routes web.local and rogue-server to different local backends based on visible SNI; route identifies the control",
+    "SNI is visible and intentionally targeted; rule is not a model of a real DPI",
+    "TCP proxy, not packet-level loss or RST",
+    "local IPv4 only; host and IPv6 isolation not proven"
+  ],
+  "cases": [
+    {
+      "block": 1,
+      "mode": "block",
+      "report": "01-block-block1.json",
+      "status": "pass",
+      "cleanup_ok": true,
+      "candidate": {
+        "observer_status": "matched",
+        "observer_match_count": 1,
+        "observer_accept_count": 1,
+        "observer_action": "blocked",
+        "application_outcome": "error",
+        "application_reason": "connection or response failure",
+        "tunnel_state": "tunnel_not_established",
+        "classification": "blocked",
+        "measurement_complete": true
+      }
+    },
+    {
+      "block": 1,
+      "mode": "nonmatch",
+      "report": "02-nonmatch-block1.json",
+      "status": "pass",
+      "cleanup_ok": true,
+      "candidate": {
+        "observer_status": "matched",
+        "observer_match_count": 1,
+        "observer_accept_count": 1,
+        "observer_action": "pass",
+        "application_outcome": "success",
+        "application_reason": null,
+        "tunnel_state": "warm_tunnel_tcp_session",
+        "classification": "passed",
+        "measurement_complete": true
+      }
+    },
+    {
+      "block": 2,
+      "mode": "nonmatch",
+      "report": "03-nonmatch-block2.json",
+      "status": "pass",
+      "cleanup_ok": true,
+      "candidate": {
+        "observer_status": "matched",
+        "observer_match_count": 1,
+        "observer_accept_count": 1,
+        "observer_action": "pass",
+        "application_outcome": "success",
+        "application_reason": null,
+        "tunnel_state": "warm_tunnel_tcp_session",
+        "classification": "passed",
+        "measurement_complete": true
+      }
+    },
+    {
+      "block": 2,
+      "mode": "block",
+      "report": "04-block-block2.json",
+      "status": "pass",
+      "cleanup_ok": true,
+      "candidate": {
+        "observer_status": "matched",
+        "observer_match_count": 1,
+        "observer_accept_count": 1,
+        "observer_action": "blocked",
+        "application_outcome": "error",
+        "application_reason": "connection or response failure",
+        "tunnel_state": "tunnel_not_established",
+        "classification": "blocked",
+        "measurement_complete": true
+      }
+    }
+  ]
+}

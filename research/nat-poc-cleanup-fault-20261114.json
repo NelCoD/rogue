@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "status": "fail",
+  "utc": "2026-11-14T19:57:11.506566+00:00",
+  "project": "rogue-nat-9b001e1613c7f7a7",
+  "temporary_directory": "/var/folders/31/p_ptbty963qdytm6wvpknvs40000gn/T/rogue-nat-gtelg6u7",
+  "image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "prefix": "10.251",
+  "tun_mtu": 1400,
+  "nat_backend": "Linux kernel nf_tables / conntrack",
+  "fault_after_start": true,
+  "source_sha256": {
+    "nat_poc/run.py": "545597520cf368fb8c197bb14a873fcaf4ee4c0efb3a2a3c62b9914d08bca2dc",
+    "nat_poc/peer.py": "ff4ccf78c37a6f7d854c4f4fef5be0fafc8407569f98fa06b2e1c181b0a872f5",
+    "nat_poc/nft_kernel.py": "ad9b6eab424fb2d9b76ebc4a93ece6a4afe42a9262aa7a7b4c08e6ad39a083bf",
+    "nat_poc/resource.py": "65349d07c325e6018f23243ca24b7cde5d0cd9c777bc3a135df62042b67c7b4b",
+    "nat_poc/probes.py": "3d4a7e19ab928c7714a2f27d0766bbbb94a40f63a6b3a4aebd9a6dd8fa1fa53d",
+    "gateway_poc/run.py": "53720e1849fbefea01f266977d10b2e4f1354b364061e68acf82730613a11901",
+    "gateway_poc/probes.py": "239d9cd6aa7cf17153ae226d9f63190e95b5c3132935f9d922c1496c8f76a7a5",
+    "gateway_poc/resource.py": "749967b799d449d8b1d87719cc132282e976311da7d671378c2f1f043615740f",
+    "tun_poc/run.py": "8ec46a98bbf1e43fd1b8fa73199a5429cf3caab795dc32282f43e5f2bfcac171",
+    "tun_poc/peer.py": "0d0631059cfbbfd1b18c7f956b42971a4c6934f96bf0c17d0e3ac1ad3595cb94",
+    "tun_poc/checks.py": "96ef9cbdf27e2ba830e099a0b03fb5545ebccd69639ca38ddcc9d85966d910b7",
+    "tun_poc/control.py": "561b17e9dc8b626b3bf2b7e06b30fb47d9bc8b4736402101d232638024e382bd",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+  },
+  "workload_spec": {
+    "version": "http1-lab-v1",
+    "loads": {
+      "short": {
+        "path": "/short",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "large": {
+        "path": "/large",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "sequential": {
+        "path": "/short",
+        "requests": 3,
+        "pause_seconds": 0
+      },
+      "long": {
+        "path": "/short",
+        "requests": 2,
+        "pause_seconds": 1.0
+      }
+    },
+    "responses": {
+      "/short": {
+        "bytes": 24,
+        "sha256": "0388b0411431f887f15ea8b40180d6f6c7aad1a871dc657c6423af093b2a09ad"
+      },
+      "/large": {
+        "bytes": 786432,
+        "sha256": "19b37b48ffd9db0b1a2f8981ad40b4aa677944fa23cbcede1bb28c4b2f2dd9d6"
+      }
+    },
+    "request_template": "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: {connection}\r\n\r\n"
+  },
+  "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+  "limitations": [
+    "local Linux Docker only; no internet, Windows, VPS or censorship tests",
+    "experimental custom fixed-rule netlink controller; not an audited firewall or production setup",
+    "only app/resource fixed IPv4 endpoints; TCP-over-TCP; no controlled loss or DNS/IPv6",
+    "one warm tunnel per run; no fair Xray/AWG comparison; host and image trust not established"
+  ],
+  "docker_version": "27.5.1 linux/arm64",
+  "nft_atomic_probe": {
+    "duplicate_rejected": true,
+    "rollback_verified": true
+  },
+  "reason": "intentional failure after NAT server start",
+  "server_log": "{\"event\": \"kernel_rules_installed\", \"role\": \"server\", \"rules\": [{\"chain\": \"forward\", \"expressions\": [\"payload\", \"cmp\", \"payload\", \"cmp\", \"counter\", \"immediate\"], \"counters\": [{\"bytes\": 0, \"packets\": 0}]}, {\"chain\": \"forward\", \"expressions\": [\"payload\", \"cmp\", \"payload\", \"cmp\", \"counter\", \"immediate\"], \"counters\": [{\"bytes\": 0, \"packets\": 0}]}, {\"chain\": \"forward\", \"expressions\": [\"counter\"], \"counters\": [{\"bytes\": 0, \"packets\": 0}]}, {\"chain\": \"postrouting\", \"expressions\": [\"payload\", \"cmp\", \"payload\", \"cmp\", \"counter\", \"immediate\", \"nat\"], \"counters\": [{\"bytes\": 0, \"packets\": 0}]}]}\n{\"event\": \"listening\"}",
+  "resource_log": "{\"event\": \"resource_started\", \"address\": \"10.251.3.3\"}",
+  "trap_log": "{\"event\": \"trap_started\", \"address\": \"10.251.3.4\"}",
+  "client_log": "",
+  "cleanup_ok": true,
+  "temporary_directory_removed": true
+}

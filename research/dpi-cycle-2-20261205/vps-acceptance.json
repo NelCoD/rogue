@@ -1,0 +1,80 @@
+{
+  "status": "pass",
+  "images": {
+    "sha256:1cfb4f23f3ff664bf7bae3ce92509e4420bd6b28b78f3ad483962669506846fb": "sha256:1cfb4f23f3ff664bf7bae3ce92509e4420bd6b28b78f3ad483962669506846fb",
+    "sha256:2ce6bb0d8921a68ebc5a3b97b5376d1997028cb1ad4873e1475dd9e54a018e36": "sha256:2ce6bb0d8921a68ebc5a3b97b5376d1997028cb1ad4873e1475dd9e54a018e36"
+  },
+  "checks": {
+    "direct_resource": {
+      "direct_udp_controls": [
+        "10.230.243.10"
+      ]
+    },
+    "direct_trap": {
+      "direct_udp_controls": [
+        "10.230.243.11"
+      ]
+    },
+    "credentials": {
+      "missing_client_certificate": true,
+      "foreign_ca": true,
+      "unenrolled_same_ca": true,
+      "wrong_name": true
+    },
+    "private_exception": {
+      "tcp_echo_bytes": 262144,
+      "udp_echo_sizes": [
+        1,
+        1200,
+        4000
+      ],
+      "egress_source": "10.230.243.2",
+      "duplicate_denied": true,
+      "icmp_echo": true,
+      "df_payload_maximum": 1372,
+      "path_mtu": 1400
+    },
+    "reconnect": {
+      "tcp_echo_bytes": 262144,
+      "udp_echo_sizes": [
+        1,
+        1200,
+        4000
+      ],
+      "egress_source": "10.230.243.2",
+      "duplicate_denied": true,
+      "icmp_echo": true,
+      "df_payload_maximum": 1372,
+      "path_mtu": 1400
+    },
+    "active_revocation": {
+      "active_session_closed": true
+    },
+    "revocation": {
+      "revoked_peer_rejected": true
+    },
+    "restored_peer_default_policy": {
+      "private_destination_denied": true
+    },
+    "public_controls": {
+      "direct_udp_controls": [
+        "93.184.216.202",
+        "93.184.216.203"
+      ]
+    },
+    "public_egress_and_operator_exclusion": {
+      "tcp_echo_bytes": 262144,
+      "udp_echo_sizes": [
+        1,
+        1200,
+        4000
+      ],
+      "egress_source": "93.184.216.194",
+      "duplicate_denied": true,
+      "icmp_echo": true,
+      "df_payload_maximum": 1372,
+      "path_mtu": 1400
+    }
+  },
+  "cleanup_ok": true
+}

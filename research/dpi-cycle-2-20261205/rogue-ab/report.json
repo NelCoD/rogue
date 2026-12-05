@@ -1,0 +1,3167 @@
+{
+  "schema": "rogue-aligned-record-padding-ab-v1",
+  "status": "pass",
+  "seed": 20261205,
+  "lab_image": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "prefix": "10.246",
+  "plan": [
+    {
+      "block": 1,
+      "load": "sustained",
+      "order": [
+        "after",
+        "before"
+      ]
+    },
+    {
+      "block": 1,
+      "load": "long",
+      "order": [
+        "before",
+        "after"
+      ]
+    },
+    {
+      "block": 1,
+      "load": "sequential",
+      "order": [
+        "before",
+        "after"
+      ]
+    },
+    {
+      "block": 1,
+      "load": "short",
+      "order": [
+        "before",
+        "after"
+      ]
+    },
+    {
+      "block": 1,
+      "load": "large",
+      "order": [
+        "after",
+        "before"
+      ]
+    },
+    {
+      "block": 1,
+      "load": "idle3",
+      "order": [
+        "after",
+        "before"
+      ]
+    },
+    {
+      "block": 2,
+      "load": "long",
+      "order": [
+        "after",
+        "before"
+      ]
+    },
+    {
+      "block": 2,
+      "load": "short",
+      "order": [
+        "after",
+        "before"
+      ]
+    },
+    {
+      "block": 2,
+      "load": "idle3",
+      "order": [
+        "before",
+        "after"
+      ]
+    },
+    {
+      "block": 2,
+      "load": "large",
+      "order": [
+        "before",
+        "after"
+      ]
+    },
+    {
+      "block": 2,
+      "load": "sequential",
+      "order": [
+        "after",
+        "before"
+      ]
+    },
+    {
+      "block": 2,
+      "load": "sustained",
+      "order": [
+        "before",
+        "after"
+      ]
+    }
+  ],
+  "sessions": [
+    {
+      "pair": 1,
+      "block": 1,
+      "load": "sustained",
+      "arm": "after",
+      "certificate_sha256": {
+        "server": "fe716abbcac62af9f1f68046133e13dbae38e7f08ce4531507a249c6bf42abb8",
+        "client": "fca0ab07e642e2a7ee636a9953017274d5ce5f8fef3a807205b727ad57e53a60"
+      },
+      "peer_readback": {
+        "client": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-5744153613fa097d",
+      "capture": "01-sustained-after.json.gz",
+      "capture_sha256": "1d5bd82fc10969a765d2ddbbd5bb6d614231db5a44e5993b3f9dedd15386c1d3",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 49,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.10329,
+                "tunnel": 0.00722
+              },
+              "nearest_components": {
+                "packet_sizes": 0.00973,
+                "directions_and_count": 0.0,
+                "timing": 0.00888
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 24,
+              "ip_bytes": 5331
+            },
+            "server_to_client": {
+              "packets": 25,
+              "ip_bytes": 6790
+            }
+          },
+          "verified_response_bytes": 120,
+          "verified_request_count": 5,
+          "request_bytes": 315,
+          "application_duration_ms": 8115.15
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 37,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.27785,
+                "tunnel": 0.0064
+              },
+              "nearest_components": {
+                "packet_sizes": 0.00944,
+                "directions_and_count": 0.0,
+                "timing": 0.00266
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 16,
+              "ip_bytes": 2342
+            },
+            "server_to_client": {
+              "packets": 21,
+              "ip_bytes": 2497
+            }
+          },
+          "verified_response_bytes": 120,
+          "verified_request_count": 5,
+          "request_bytes": 315,
+          "application_duration_ms": 8117.88
+        }
+      ]
+    },
+    {
+      "pair": 1,
+      "block": 1,
+      "load": "sustained",
+      "arm": "before",
+      "certificate_sha256": {
+        "server": "fe716abbcac62af9f1f68046133e13dbae38e7f08ce4531507a249c6bf42abb8",
+        "client": "fca0ab07e642e2a7ee636a9953017274d5ce5f8fef3a807205b727ad57e53a60"
+      },
+      "peer_readback": {
+        "client": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-6464e328e68f03af",
+      "capture": "01-sustained-before.json.gz",
+      "capture_sha256": "3fc159ce9b32c94a2fa7d2b58db20ad1454e7c82b1db89381132a9dbd443e2be",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 49,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.10041,
+                "tunnel": 0.0005
+              },
+              "nearest_components": {
+                "packet_sizes": 2e-05,
+                "directions_and_count": 0.0,
+                "timing": 0.00484
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 24,
+              "ip_bytes": 5150
+            },
+            "server_to_client": {
+              "packets": 25,
+              "ip_bytes": 6190
+            }
+          },
+          "verified_response_bytes": 120,
+          "verified_request_count": 5,
+          "request_bytes": 315,
+          "application_duration_ms": 8119.98
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 37,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.2715,
+                "tunnel": 0.00012
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.0,
+                "timing": 0.00115
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 16,
+              "ip_bytes": 2219
+            },
+            "server_to_client": {
+              "packets": 21,
+              "ip_bytes": 2214
+            }
+          },
+          "verified_response_bytes": 120,
+          "verified_request_count": 5,
+          "request_bytes": 315,
+          "application_duration_ms": 8136.46
+        }
+      ]
+    },
+    {
+      "pair": 2,
+      "block": 1,
+      "load": "long",
+      "arm": "before",
+      "certificate_sha256": {
+        "server": "ae8d94f5f2125297d831e5d325feb01413d989485d521cf752c021c99d6d6940",
+        "client": "e1fb6e36811a8ce1302fb928be4f26fbb1ae01aea0187f08cfc6325521e2baff"
+      },
+      "peer_readback": {
+        "client": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-96a4ce01e72565da",
+      "capture": "02-long-before.json.gz",
+      "capture_sha256": "a579489ac993e6968b8050cece849ec8a5feb0d871b160aa6facca8e9758590a",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 34,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.08242,
+                "tunnel": 1e-05
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.0,
+                "timing": 8e-05
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 18,
+              "ip_bytes": 4187
+            },
+            "server_to_client": {
+              "packets": 16,
+              "ip_bytes": 5234
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 1110.41
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 22,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.21951,
+                "tunnel": 0.00015
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.0,
+                "timing": 0.00152
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 10,
+              "ip_bytes": 1259
+            },
+            "server_to_client": {
+              "packets": 12,
+              "ip_bytes": 1257
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 1102.35
+        }
+      ]
+    },
+    {
+      "pair": 2,
+      "block": 1,
+      "load": "long",
+      "arm": "after",
+      "certificate_sha256": {
+        "server": "ae8d94f5f2125297d831e5d325feb01413d989485d521cf752c021c99d6d6940",
+        "client": "e1fb6e36811a8ce1302fb928be4f26fbb1ae01aea0187f08cfc6325521e2baff"
+      },
+      "peer_readback": {
+        "client": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-d5ad9dea8b18dffe",
+      "capture": "02-long-after.json.gz",
+      "capture_sha256": "aa429ddd842a926a4d8063443cdf2b5926c49803af6f4521f359ad33dc33f1da",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 34,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.08323,
+                "tunnel": 0.00932
+              },
+              "nearest_components": {
+                "packet_sizes": 0.013,
+                "directions_and_count": 0.0,
+                "timing": 0.00869
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 18,
+              "ip_bytes": 4317
+            },
+            "server_to_client": {
+              "packets": 16,
+              "ip_bytes": 5683
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 1094.56
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 22,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.22491,
+                "tunnel": 0.00756
+              },
+              "nearest_components": {
+                "packet_sizes": 0.01108,
+                "directions_and_count": 0.0,
+                "timing": 0.0036
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 10,
+              "ip_bytes": 1328
+            },
+            "server_to_client": {
+              "packets": 12,
+              "ip_bytes": 1390
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 1100.8
+        }
+      ]
+    },
+    {
+      "pair": 3,
+      "block": 1,
+      "load": "sequential",
+      "arm": "before",
+      "certificate_sha256": {
+        "server": "1271d9d0b6f2d1d2068968125837a64fc4b581ace89daae1978cc6b3294010d1",
+        "client": "8b82da95355d26db61705084c45092f068b10122fddf0281f3df81e4fdd1963c"
+      },
+      "peer_readback": {
+        "client": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-a16a7c94a628878e",
+      "capture": "03-sequential-before.json.gz",
+      "capture_sha256": "b4a4ca4aa6f138f2773493265cd1ef9d919d06941c14bec29cf23edd6c7fbb96",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 35,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.08684,
+                "tunnel": 0.00014
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.0,
+                "timing": 0.0014
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 19,
+              "ip_bytes": 4302
+            },
+            "server_to_client": {
+              "packets": 16,
+              "ip_bytes": 5394
+            }
+          },
+          "verified_response_bytes": 72,
+          "verified_request_count": 3,
+          "request_bytes": 187,
+          "application_duration_ms": 141.8
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 23,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.19088,
+                "tunnel": 0.00049
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.0,
+                "timing": 0.00485
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 12,
+              "ip_bytes": 1427
+            },
+            "server_to_client": {
+              "packets": 11,
+              "ip_bytes": 1368
+            }
+          },
+          "verified_response_bytes": 72,
+          "verified_request_count": 3,
+          "request_bytes": 187,
+          "application_duration_ms": 141.29
+        }
+      ]
+    },
+    {
+      "pair": 3,
+      "block": 1,
+      "load": "sequential",
+      "arm": "after",
+      "certificate_sha256": {
+        "server": "1271d9d0b6f2d1d2068968125837a64fc4b581ace89daae1978cc6b3294010d1",
+        "client": "8b82da95355d26db61705084c45092f068b10122fddf0281f3df81e4fdd1963c"
+      },
+      "peer_readback": {
+        "client": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-7598877d2e91c9a0",
+      "capture": "03-sequential-after.json.gz",
+      "capture_sha256": "08fb1c739ee2e8ac6f6c84f999d92774e463475c1871601fd167d9e0c3c31c52",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 35,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.08714,
+                "tunnel": 0.00876
+              },
+              "nearest_components": {
+                "packet_sizes": 0.01306,
+                "directions_and_count": 0.0,
+                "timing": 0.00268
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 19,
+              "ip_bytes": 4433
+            },
+            "server_to_client": {
+              "packets": 16,
+              "ip_bytes": 5896
+            }
+          },
+          "verified_response_bytes": 72,
+          "verified_request_count": 3,
+          "request_bytes": 187,
+          "application_duration_ms": 134.66
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 23,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.18503,
+                "tunnel": 0.01102
+              },
+              "nearest_components": {
+                "packet_sizes": 0.01598,
+                "directions_and_count": 0.0,
+                "timing": 0.00635
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 12,
+              "ip_bytes": 1496
+            },
+            "server_to_client": {
+              "packets": 11,
+              "ip_bytes": 1551
+            }
+          },
+          "verified_response_bytes": 72,
+          "verified_request_count": 3,
+          "request_bytes": 187,
+          "application_duration_ms": 153.11
+        }
+      ]
+    },
+    {
+      "pair": 4,
+      "block": 1,
+      "load": "short",
+      "arm": "before",
+      "certificate_sha256": {
+        "server": "2f704ffbfdfb1e3be51298b1172556c96a80c8c44b3deede9eb74ad7d30d077e",
+        "client": "3fe3aeb0bb56cac9f12831c524c6abd5ae5c0c4104ff3b68758a8a6e9e3292bf"
+      },
+      "peer_readback": {
+        "client": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-dcccdf40a036d78f",
+      "capture": "04-short-before.json.gz",
+      "capture_sha256": "74cfdb9e52def36f1b552da5ff9e7adee9a6bc2a9faaa7c611ebefdf12050727",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 29,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.05751,
+                "tunnel": 0.00045
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.0,
+                "timing": 0.00448
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 16,
+              "ip_bytes": 3955
+            },
+            "server_to_client": {
+              "packets": 13,
+              "ip_bytes": 4991
+            }
+          },
+          "verified_response_bytes": 24,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 103.13
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 17,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.19011,
+                "tunnel": 0.0007
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.0,
+                "timing": 0.00696
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 9,
+              "ip_bytes": 1003
+            },
+            "server_to_client": {
+              "packets": 8,
+              "ip_bytes": 962
+            }
+          },
+          "verified_response_bytes": 24,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 93.79
+        }
+      ]
+    },
+    {
+      "pair": 4,
+      "block": 1,
+      "load": "short",
+      "arm": "after",
+      "certificate_sha256": {
+        "server": "2f704ffbfdfb1e3be51298b1172556c96a80c8c44b3deede9eb74ad7d30d077e",
+        "client": "3fe3aeb0bb56cac9f12831c524c6abd5ae5c0c4104ff3b68758a8a6e9e3292bf"
+      },
+      "peer_readback": {
+        "client": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-d46a743999c6ae0c",
+      "capture": "04-short-after.json.gz",
+      "capture_sha256": "616f2fa4154f302f8fedc5db72a29a81983811c5ce1dc517ddeebc22926ccfaa",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 29,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.05628,
+                "tunnel": 0.00721
+              },
+              "nearest_components": {
+                "packet_sizes": 0.00973,
+                "directions_and_count": 0.0,
+                "timing": 0.00881
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 16,
+              "ip_bytes": 4128
+            },
+            "server_to_client": {
+              "packets": 13,
+              "ip_bytes": 5399
+            }
+          },
+          "verified_response_bytes": 24,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 91.91
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 17,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.19074,
+                "tunnel": 0.01037
+              },
+              "nearest_components": {
+                "packet_sizes": 0.01561,
+                "directions_and_count": 0.0,
+                "timing": 0.00222
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 9,
+              "ip_bytes": 1191
+            },
+            "server_to_client": {
+              "packets": 8,
+              "ip_bytes": 1054
+            }
+          },
+          "verified_response_bytes": 24,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 95.97
+        }
+      ]
+    },
+    {
+      "pair": 5,
+      "block": 1,
+      "load": "large",
+      "arm": "after",
+      "certificate_sha256": {
+        "server": "026981a56b3d56b0c84442082e573a481b79ba48fdd01fe4bf3d41f085f9e414",
+        "client": "f1d48f1eb22fea72e303f92b1dee7ec16bdcf98a12c26fa1df59f6e266b871a9"
+      },
+      "peer_readback": {
+        "client": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-847cf04fcb9c9e7e",
+      "capture": "05-large-after.json.gz",
+      "capture_sha256": "8d98b8a3c14679be434d6ef453f602f47304e397c0b0468a6484a6dee0536bde",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 784,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.10574,
+                "tunnel": 0.00832
+              },
+              "nearest_components": {
+                "packet_sizes": 0.01273,
+                "directions_and_count": 0.0,
+                "timing": 0.0004
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 328,
+              "ip_bytes": 41283
+            },
+            "server_to_client": {
+              "packets": 456,
+              "ip_bytes": 861969
+            }
+          },
+          "verified_response_bytes": 786432,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 126.96
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 893,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.27106,
+                "tunnel": 0.01308
+              },
+              "nearest_components": {
+                "packet_sizes": 0.01414,
+                "directions_and_count": 0.01075,
+                "timing": 0.01201
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 426,
+              "ip_bytes": 69370
+            },
+            "server_to_client": {
+              "packets": 467,
+              "ip_bytes": 859096
+            }
+          },
+          "verified_response_bytes": 786432,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 97.66
+        }
+      ]
+    },
+    {
+      "pair": 5,
+      "block": 1,
+      "load": "large",
+      "arm": "before",
+      "certificate_sha256": {
+        "server": "026981a56b3d56b0c84442082e573a481b79ba48fdd01fe4bf3d41f085f9e414",
+        "client": "f1d48f1eb22fea72e303f92b1dee7ec16bdcf98a12c26fa1df59f6e266b871a9"
+      },
+      "peer_readback": {
+        "client": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-71b1780806af2dcc",
+      "capture": "05-large-before.json.gz",
+      "capture_sha256": "51c93dc9ee8c84d45849f56bd416d8f02619ccdb15dc03f74b7e7774c2396571",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 738,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.10689,
+                "tunnel": 0.00277
+              },
+              "nearest_components": {
+                "packet_sizes": 4e-05,
+                "directions_and_count": 0.01075,
+                "timing": 0.00058
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 326,
+              "ip_bytes": 43103
+            },
+            "server_to_client": {
+              "packets": 412,
+              "ip_bytes": 857414
+            }
+          },
+          "verified_response_bytes": 786432,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 135.72
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 817,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.2731,
+                "tunnel": 0.00333
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.01042,
+                "timing": 0.00724
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 391,
+              "ip_bytes": 51951
+            },
+            "server_to_client": {
+              "packets": 426,
+              "ip_bytes": 853952
+            }
+          },
+          "verified_response_bytes": 786432,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 88.62
+        }
+      ]
+    },
+    {
+      "pair": 6,
+      "block": 1,
+      "load": "idle3",
+      "arm": "after",
+      "certificate_sha256": {
+        "server": "5fbd820780d241637cfdfec5087546fd9c277869e715b0287e18c5da81011477",
+        "client": "6a2eadcf180d2d718e7d0eaae8e8775b19146d230689a1d7aa9a6122d66fdc2f"
+      },
+      "peer_readback": {
+        "client": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-4e335c60346caf29",
+      "capture": "06-idle3-after.json.gz",
+      "capture_sha256": "ea5fc636178ad67a7544cef606f58dfc7e2ca226e5f529ff8fc7b2c0b382c4d5",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 34,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.07852,
+                "tunnel": 0.00868
+              },
+              "nearest_components": {
+                "packet_sizes": 0.013,
+                "directions_and_count": 0.0,
+                "timing": 0.00232
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 18,
+              "ip_bytes": 4317
+            },
+            "server_to_client": {
+              "packets": 16,
+              "ip_bytes": 5683
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 3110.1
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 22,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.22466,
+                "tunnel": 0.00741
+              },
+              "nearest_components": {
+                "packet_sizes": 0.01108,
+                "directions_and_count": 0.0,
+                "timing": 0.00207
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 10,
+              "ip_bytes": 1328
+            },
+            "server_to_client": {
+              "packets": 12,
+              "ip_bytes": 1390
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 3106.09
+        }
+      ]
+    },
+    {
+      "pair": 6,
+      "block": 1,
+      "load": "idle3",
+      "arm": "before",
+      "certificate_sha256": {
+        "server": "5fbd820780d241637cfdfec5087546fd9c277869e715b0287e18c5da81011477",
+        "client": "6a2eadcf180d2d718e7d0eaae8e8775b19146d230689a1d7aa9a6122d66fdc2f"
+      },
+      "peer_readback": {
+        "client": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-a9d8db6297332cd7",
+      "capture": "06-idle3-before.json.gz",
+      "capture_sha256": "4bdbbc1757f7aee48795cd72fadb8663b07a3e0cb2ccca9545f75ea606853437",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 34,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.07818,
+                "tunnel": 0.00022
+              },
+              "nearest_components": {
+                "packet_sizes": 6e-05,
+                "directions_and_count": 0.0,
+                "timing": 0.00179
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 18,
+              "ip_bytes": 4187
+            },
+            "server_to_client": {
+              "packets": 16,
+              "ip_bytes": 5231
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 3119.48
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 22,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.21935,
+                "tunnel": 9e-05
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.0,
+                "timing": 0.00091
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 10,
+              "ip_bytes": 1259
+            },
+            "server_to_client": {
+              "packets": 12,
+              "ip_bytes": 1257
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 3109.14
+        }
+      ]
+    },
+    {
+      "pair": 7,
+      "block": 2,
+      "load": "long",
+      "arm": "after",
+      "certificate_sha256": {
+        "server": "1f3f9494f39e601a3ee235d6bd67b93869fdc8d30d683fb04be3dda42e0b5768",
+        "client": "35956f09d18f56d716a25483195dca7bb6a7c683e434e6abe6e9263e858eb689"
+      },
+      "peer_readback": {
+        "client": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-9250b2dae4f57ed7",
+      "capture": "07-long-after.json.gz",
+      "capture_sha256": "505ee6432795ce7c72ed361d2e14bef606032d8be9f433a86c3c1f99099d4de4",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 34,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.08283,
+                "tunnel": 0.00857
+              },
+              "nearest_components": {
+                "packet_sizes": 0.013,
+                "directions_and_count": 0.0,
+                "timing": 0.00115
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 18,
+              "ip_bytes": 4317
+            },
+            "server_to_client": {
+              "packets": 16,
+              "ip_bytes": 5683
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 1105.76
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 22,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.22478,
+                "tunnel": 0.00742
+              },
+              "nearest_components": {
+                "packet_sizes": 0.01108,
+                "directions_and_count": 0.0,
+                "timing": 0.00223
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 10,
+              "ip_bytes": 1328
+            },
+            "server_to_client": {
+              "packets": 12,
+              "ip_bytes": 1390
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 1103.86
+        }
+      ]
+    },
+    {
+      "pair": 7,
+      "block": 2,
+      "load": "long",
+      "arm": "before",
+      "certificate_sha256": {
+        "server": "1f3f9494f39e601a3ee235d6bd67b93869fdc8d30d683fb04be3dda42e0b5768",
+        "client": "35956f09d18f56d716a25483195dca7bb6a7c683e434e6abe6e9263e858eb689"
+      },
+      "peer_readback": {
+        "client": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-d08095080e87e0f7",
+      "capture": "07-long-before.json.gz",
+      "capture_sha256": "ce2317fb4edaf1fc056300442d765f1c4006190426eed4c9b8f70418c23e44e4",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 34,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.08258,
+                "tunnel": 0.00015
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.0,
+                "timing": 0.00153
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 18,
+              "ip_bytes": 4190
+            },
+            "server_to_client": {
+              "packets": 16,
+              "ip_bytes": 5234
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 1099.5
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 22,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.21946,
+                "tunnel": 0.0001
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.0,
+                "timing": 0.00097
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 10,
+              "ip_bytes": 1259
+            },
+            "server_to_client": {
+              "packets": 12,
+              "ip_bytes": 1257
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 1105.87
+        }
+      ]
+    },
+    {
+      "pair": 8,
+      "block": 2,
+      "load": "short",
+      "arm": "after",
+      "certificate_sha256": {
+        "server": "31acd83ba54b111d0e660e23cc6bf44431e6c6d2a372a3dfdc6c72e77b4aa6d4",
+        "client": "dfaefae98a01068c52f9733c8e304f957a8de6f3ce9fb36463a28f4bac6ced4e"
+      },
+      "peer_readback": {
+        "client": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-ade54733b0b16fea",
+      "capture": "08-short-after.json.gz",
+      "capture_sha256": "6d53633719cbb52064943146954c2346a76197054c8ea975f561bf81eef03897",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 29,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.05605,
+                "tunnel": 0.0071
+              },
+              "nearest_components": {
+                "packet_sizes": 0.00973,
+                "directions_and_count": 0.0,
+                "timing": 0.00773
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 16,
+              "ip_bytes": 4043
+            },
+            "server_to_client": {
+              "packets": 13,
+              "ip_bytes": 5399
+            }
+          },
+          "verified_response_bytes": 24,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 109.51
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 17,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.19085,
+                "tunnel": 0.01019
+              },
+              "nearest_components": {
+                "packet_sizes": 0.01561,
+                "directions_and_count": 0.0,
+                "timing": 0.00043
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 9,
+              "ip_bytes": 1106
+            },
+            "server_to_client": {
+              "packets": 8,
+              "ip_bytes": 1054
+            }
+          },
+          "verified_response_bytes": 24,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 103.22
+        }
+      ]
+    },
+    {
+      "pair": 8,
+      "block": 2,
+      "load": "short",
+      "arm": "before",
+      "certificate_sha256": {
+        "server": "31acd83ba54b111d0e660e23cc6bf44431e6c6d2a372a3dfdc6c72e77b4aa6d4",
+        "client": "dfaefae98a01068c52f9733c8e304f957a8de6f3ce9fb36463a28f4bac6ced4e"
+      },
+      "peer_readback": {
+        "client": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-0130b11e30c6d580",
+      "capture": "08-short-before.json.gz",
+      "capture_sha256": "b0358c05c5b3445d980b7bd73612723a743e63a631b370a10e9fd3095c15dba6",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 29,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.05811,
+                "tunnel": 0.00101
+              },
+              "nearest_components": {
+                "packet_sizes": 2e-05,
+                "directions_and_count": 0.0,
+                "timing": 0.00997
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 16,
+              "ip_bytes": 3955
+            },
+            "server_to_client": {
+              "packets": 13,
+              "ip_bytes": 4990
+            }
+          },
+          "verified_response_bytes": 24,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 97.48
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 17,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.19014,
+                "tunnel": 0.0003
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.0,
+                "timing": 0.00297
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 9,
+              "ip_bytes": 1003
+            },
+            "server_to_client": {
+              "packets": 8,
+              "ip_bytes": 962
+            }
+          },
+          "verified_response_bytes": 24,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 99.79
+        }
+      ]
+    },
+    {
+      "pair": 9,
+      "block": 2,
+      "load": "idle3",
+      "arm": "before",
+      "certificate_sha256": {
+        "server": "270b5aab1ab4c5e9581cdfc8047992c5636d0d2ab0c755a2bc00c3ffed6a2e30",
+        "client": "47a32e0c42a72a3699b807f3c66b1030c49b414c0a64a712bd7e3f55a22baf1a"
+      },
+      "peer_readback": {
+        "client": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-dea83bfb0b4dfbef",
+      "capture": "09-idle3-before.json.gz",
+      "capture_sha256": "8ae76a0c5054f9fdb94533a82e1dfc83766ef8db36e229d35ae8504ed60f409a",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 34,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.07816,
+                "tunnel": 0.0002
+              },
+              "nearest_components": {
+                "packet_sizes": 2e-05,
+                "directions_and_count": 0.0,
+                "timing": 0.0019
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 18,
+              "ip_bytes": 4187
+            },
+            "server_to_client": {
+              "packets": 16,
+              "ip_bytes": 5233
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 3109.47
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 22,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.21951,
+                "tunnel": 0.00028
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.0,
+                "timing": 0.00282
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 10,
+              "ip_bytes": 1259
+            },
+            "server_to_client": {
+              "packets": 12,
+              "ip_bytes": 1257
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 3101.75
+        }
+      ]
+    },
+    {
+      "pair": 9,
+      "block": 2,
+      "load": "idle3",
+      "arm": "after",
+      "certificate_sha256": {
+        "server": "270b5aab1ab4c5e9581cdfc8047992c5636d0d2ab0c755a2bc00c3ffed6a2e30",
+        "client": "47a32e0c42a72a3699b807f3c66b1030c49b414c0a64a712bd7e3f55a22baf1a"
+      },
+      "peer_readback": {
+        "client": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-e8b33e9b4ffc00a6",
+      "capture": "09-idle3-after.json.gz",
+      "capture_sha256": "a8746a9a4c9ee7e3bd9cb4af3889492250d1592dfa7b0fa115962bc1d47b9229",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 34,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.07856,
+                "tunnel": 0.00869
+              },
+              "nearest_components": {
+                "packet_sizes": 0.013,
+                "directions_and_count": 0.0,
+                "timing": 0.00239
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 18,
+              "ip_bytes": 4317
+            },
+            "server_to_client": {
+              "packets": 16,
+              "ip_bytes": 5683
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 3107.88
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 22,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.22506,
+                "tunnel": 0.00784
+              },
+              "nearest_components": {
+                "packet_sizes": 0.01108,
+                "directions_and_count": 0.0,
+                "timing": 0.00637
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 10,
+              "ip_bytes": 1328
+            },
+            "server_to_client": {
+              "packets": 12,
+              "ip_bytes": 1390
+            }
+          },
+          "verified_response_bytes": 48,
+          "verified_request_count": 2,
+          "request_bytes": 123,
+          "application_duration_ms": 3101.83
+        }
+      ]
+    },
+    {
+      "pair": 10,
+      "block": 2,
+      "load": "large",
+      "arm": "before",
+      "certificate_sha256": {
+        "server": "0c53a6e6690683e6102357cd63ab30f5f0006a09f022713b5a8fa07fdc07fd27",
+        "client": "c859683cc20d8853404bb630c9543d459658e1391839b135b884b2b33de30ca0"
+      },
+      "peer_readback": {
+        "client": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-c3973351126d0ded",
+      "capture": "10-large-before.json.gz",
+      "capture_sha256": "2876825b355180d8443dfaad3b1dca88d43de89ec5b43edf9db407574eccf8ce",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 746,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.10986,
+                "tunnel": 0.00088
+              },
+              "nearest_components": {
+                "packet_sizes": 2e-05,
+                "directions_and_count": 0.0,
+                "timing": 0.00866
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 323,
+              "ip_bytes": 37020
+            },
+            "server_to_client": {
+              "packets": 423,
+              "ip_bytes": 857989
+            }
+          },
+          "verified_response_bytes": 786432,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 92.12
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 814,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.27847,
+                "tunnel": 0.0087
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.03192,
+                "timing": 0.00715
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 391,
+              "ip_bytes": 55447
+            },
+            "server_to_client": {
+              "packets": 423,
+              "ip_bytes": 853796
+            }
+          },
+          "verified_response_bytes": 786432,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 96.77
+        }
+      ]
+    },
+    {
+      "pair": 10,
+      "block": 2,
+      "load": "large",
+      "arm": "after",
+      "certificate_sha256": {
+        "server": "0c53a6e6690683e6102357cd63ab30f5f0006a09f022713b5a8fa07fdc07fd27",
+        "client": "c859683cc20d8853404bb630c9543d459658e1391839b135b884b2b33de30ca0"
+      },
+      "peer_readback": {
+        "client": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-539e02129bae0f3f",
+      "capture": "10-large-after.json.gz",
+      "capture_sha256": "d1b947051826e071dd6fe353ef2928cbe56d486f6b92eb656fff177c8600a0f9",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 727,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.11005,
+                "tunnel": 0.01293
+              },
+              "nearest_components": {
+                "packet_sizes": 0.01961,
+                "directions_and_count": 0.0,
+                "timing": 0.00184
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 330,
+              "ip_bytes": 46790
+            },
+            "server_to_client": {
+              "packets": 397,
+              "ip_bytes": 861607
+            }
+          },
+          "verified_response_bytes": 786432,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 122.21
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 832,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.27916,
+                "tunnel": 0.02118
+              },
+              "nearest_components": {
+                "packet_sizes": 0.01414,
+                "directions_and_count": 0.04267,
+                "timing": 0.01323
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 417,
+              "ip_bytes": 69412
+            },
+            "server_to_client": {
+              "packets": 415,
+              "ip_bytes": 856392
+            }
+          },
+          "verified_response_bytes": 786432,
+          "verified_request_count": 1,
+          "request_bytes": 59,
+          "application_duration_ms": 98.34
+        }
+      ]
+    },
+    {
+      "pair": 11,
+      "block": 2,
+      "load": "sequential",
+      "arm": "after",
+      "certificate_sha256": {
+        "server": "38b55d6750581d689ad24683cf11fc82fb03e10def4c2b680911009a402ff342",
+        "client": "a5d4e882a38f1e4c437c8e7ec3e51d98d3aea83ca5d7e08f40d8735367fa7a11"
+      },
+      "peer_readback": {
+        "client": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-1940b0e75059dc90",
+      "capture": "11-sequential-after.json.gz",
+      "capture_sha256": "620476e8fb39333aa383145dd87bad1b899f1c7e4357659140ade41f36362c58",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 35,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.08664,
+                "tunnel": 0.00888
+              },
+              "nearest_components": {
+                "packet_sizes": 0.01306,
+                "directions_and_count": 0.0,
+                "timing": 0.00392
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 19,
+              "ip_bytes": 4433
+            },
+            "server_to_client": {
+              "packets": 16,
+              "ip_bytes": 5896
+            }
+          },
+          "verified_response_bytes": 72,
+          "verified_request_count": 3,
+          "request_bytes": 187,
+          "application_duration_ms": 143.24
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 23,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.18446,
+                "tunnel": 0.01073
+              },
+              "nearest_components": {
+                "packet_sizes": 0.01598,
+                "directions_and_count": 0.0,
+                "timing": 0.00345
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 12,
+              "ip_bytes": 1496
+            },
+            "server_to_client": {
+              "packets": 11,
+              "ip_bytes": 1551
+            }
+          },
+          "verified_response_bytes": 72,
+          "verified_request_count": 3,
+          "request_bytes": 187,
+          "application_duration_ms": 135.08
+        }
+      ]
+    },
+    {
+      "pair": 11,
+      "block": 2,
+      "load": "sequential",
+      "arm": "before",
+      "certificate_sha256": {
+        "server": "38b55d6750581d689ad24683cf11fc82fb03e10def4c2b680911009a402ff342",
+        "client": "a5d4e882a38f1e4c437c8e7ec3e51d98d3aea83ca5d7e08f40d8735367fa7a11"
+      },
+      "peer_readback": {
+        "client": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-52b10d7d8ac6a47a",
+      "capture": "11-sequential-before.json.gz",
+      "capture_sha256": "e885931680e092cbf42054532b8781363520975f812d738e2ad25b1dadff25be",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 35,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.08637,
+                "tunnel": 0.0004
+              },
+              "nearest_components": {
+                "packet_sizes": 2e-05,
+                "directions_and_count": 0.0,
+                "timing": 0.00387
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 19,
+              "ip_bytes": 4302
+            },
+            "server_to_client": {
+              "packets": 16,
+              "ip_bytes": 5395
+            }
+          },
+          "verified_response_bytes": 72,
+          "verified_request_count": 3,
+          "request_bytes": 187,
+          "application_duration_ms": 137.63
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 23,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.19069,
+                "tunnel": 0.00029
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.0,
+                "timing": 0.00292
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 12,
+              "ip_bytes": 1427
+            },
+            "server_to_client": {
+              "packets": 11,
+              "ip_bytes": 1368
+            }
+          },
+          "verified_response_bytes": 72,
+          "verified_request_count": 3,
+          "request_bytes": 187,
+          "application_duration_ms": 144.47
+        }
+      ]
+    },
+    {
+      "pair": 12,
+      "block": 2,
+      "load": "sustained",
+      "arm": "before",
+      "certificate_sha256": {
+        "server": "5c32afa8961d7023a8c49d5b08975593549735b9ca03799b0dc72c7dd394eb42",
+        "client": "458026a92bc3a5d4583a437bf555adeadeabac55bfd958876ec6c68e23a7d0e5"
+      },
+      "peer_readback": {
+        "client": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": null,
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": null,
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-c3d11626c999ddb3",
+      "capture": "12-sustained-before.json.gz",
+      "capture_sha256": "f76aba1566a6eb4bc7b101436d27478e0c042299f4630f647a9e660caf1a0a45",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 49,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.10076,
+                "tunnel": 0.00086
+              },
+              "nearest_components": {
+                "packet_sizes": 4e-05,
+                "directions_and_count": 0.0,
+                "timing": 0.00835
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 24,
+              "ip_bytes": 5147
+            },
+            "server_to_client": {
+              "packets": 25,
+              "ip_bytes": 6189
+            }
+          },
+          "verified_response_bytes": 120,
+          "verified_request_count": 5,
+          "request_bytes": 315,
+          "application_duration_ms": 8127.78
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 37,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.27133,
+                "tunnel": 0.00025
+              },
+              "nearest_components": {
+                "packet_sizes": 0.0,
+                "directions_and_count": 0.0,
+                "timing": 0.00251
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 16,
+              "ip_bytes": 2219
+            },
+            "server_to_client": {
+              "packets": 21,
+              "ip_bytes": 2214
+            }
+          },
+          "verified_response_bytes": 120,
+          "verified_request_count": 5,
+          "request_bytes": 315,
+          "application_duration_ms": 8113.97
+        }
+      ]
+    },
+    {
+      "pair": 12,
+      "block": 2,
+      "load": "sustained",
+      "arm": "after",
+      "certificate_sha256": {
+        "server": "5c32afa8961d7023a8c49d5b08975593549735b9ca03799b0dc72c7dd394eb42",
+        "client": "458026a92bc3a5d4583a437bf555adeadeabac55bfd958876ec6c68e23a7d0e5"
+      },
+      "peer_readback": {
+        "client": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        },
+        "server": {
+          "config": "/work/rogue-record-padding.cnf",
+          "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+          "config_sha256": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+          "tls": "TLSv1.3",
+          "tcp_nodelay": 0
+        }
+      },
+      "project": "rogue-align-3a2ee1626f05ee70",
+      "capture": "12-sustained-after.json.gz",
+      "capture_sha256": "11127cb1bd964547cf8fbe24b3ceca7ece4099fe9215b6848070e7eaf2c6ed46",
+      "cleanup_ok": true,
+      "phases": [
+        {
+          "phase": "cold",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 49,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.10296,
+                "tunnel": 0.00689
+              },
+              "nearest_components": {
+                "packet_sizes": 0.00973,
+                "directions_and_count": 0.0,
+                "timing": 0.00558
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 24,
+              "ip_bytes": 5331
+            },
+            "server_to_client": {
+              "packets": 25,
+              "ip_bytes": 6790
+            }
+          },
+          "verified_response_bytes": 120,
+          "verified_request_count": 5,
+          "request_bytes": 315,
+          "application_duration_ms": 8122.45
+        },
+        {
+          "phase": "warm",
+          "decision": {
+            "flow_id": 1,
+            "transport": "tcp",
+            "packets": 37,
+            "udp_handshakes": {
+              "status": "unsupported_transport",
+              "inspected_datagrams": 0,
+              "signals": {}
+            },
+            "verdict": "possible_tunnel",
+            "reason": "matches_local_reference",
+            "behavior": {
+              "verdict": "possible_tunnel",
+              "reason": "matches_local_reference",
+              "distances": {
+                "web": 0.27795,
+                "tunnel": 0.0063
+              },
+              "nearest_components": {
+                "packet_sizes": 0.00944,
+                "directions_and_count": 0.0,
+                "timing": 0.00165
+              }
+            }
+          },
+          "quality": "no_known_capture_loss",
+          "phase_check": "valid",
+          "kernel_drops": 0,
+          "drain_complete": true,
+          "totals": {
+            "client_to_server": {
+              "packets": 16,
+              "ip_bytes": 2342
+            },
+            "server_to_client": {
+              "packets": 21,
+              "ip_bytes": 2497
+            }
+          },
+          "verified_response_bytes": 120,
+          "verified_request_count": 5,
+          "request_bytes": 315,
+          "application_duration_ms": 8121.63
+        }
+      ]
+    }
+  ],
+  "published_sources": {
+    "traffic_detection/classify.py": "a50caa7ac74a89a27b12f020a01df32943b4828426960362b2f628633b93b560",
+    "traffic_detection/references.json": "e0deb581c8024a565ae937d3e761f4d7b32a00c2932bffb96c23caa4d688f24a",
+    "packet_capture.py": "6fbb318ae7301c95dab73bc74d125403f747c987a28cefda81fda46d39ae8ae9",
+    "aligned/observer.py": "44b8434bae37c0504d323629dc0723e130953ac20950a5ceda1d0c4c59ec048f"
+  },
+  "run_sources": {
+    "lab/aligned/record_padding_ab.py": "f68f64efe7dba2adff9718b5d7d1b49900e2c6e05b72d019877be110a6d7dc4d",
+    "lab/aligned/run_tunnels.py": "9b5c61214b6e86285635eee02d1b5248a82b4071991051de0bee53b3ec3e3cf1",
+    "lab/aligned/capture.py": "dd2d2978cda3ae81f34e20fb7d5dd6e4b1e909578813407e928fd1bfcef5142e",
+    "server/record-padding.cnf": "be0d428469cc1b2b5da6543d5561fa89396c3ed6800b30fb9cf79cf4f233db2f",
+    "lab/nat_poc/run.py": "81b7767d9253cc982a5246e53450cb5c03f8ebb6c716e2f4989a7bc5575fc7db",
+    "lab/dpi_tcp_poc/run.py": "f83c8edd349f5fc99a5b11a87e1ad5f30f1e0da012a1611203b93e0843daf9a9",
+    "lab/nat_poc/peer.py": "9a4c073fdce14033100a148ea0a0654a820aa0dfade3327fdca42e83973ce688",
+    "lab/tun_poc/peer.py": "0d0631059cfbbfd1b18c7f956b42971a4c6934f96bf0c17d0e3ac1ad3595cb94",
+    "lab/nat_poc/nft_kernel.py": "ad9b6eab424fb2d9b76ebc4a93ece6a4afe42a9262aa7a7b4c08e6ad39a083bf",
+    "lab/nat_poc/workload.py": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+    "lab/workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+    "lab/traffic_detection/runtime.py": "5e61e28acbe5691817e69c2c3e5ce1fb43975b1634ee225a372ca689ee4a9f1e"
+  },
+  "workload_sha256": "d8396042dc4f143324ba090e66f3e5d7b72f2d9f3e1abb35f6815bfca4f2119e",
+  "config": {
+    "before": "image system defaults",
+    "after": "# Extend the pinned Alpine config so its activated providers and other\n# initialization modules remain in effect. Only the tunnel process uses this file.\n.include /etc/ssl/openssl.cnf\n\n[openssl_init]\nssl_conf = rogue_ssl\n\n[rogue_ssl]\nsystem_default = rogue_record_options\n\n[rogue_record_options]\nRecordPadding = 64\n"
+  },
+  "paired_identity": "same certificates in both arms of each pair; new identities across pairs",
+  "summary": {
+    "after/cold": {
+      "verdicts": {
+        "possible_tunnel": 12
+      },
+      "ip_bytes": {
+        "client_to_server": 133040,
+        "server_to_client": 1782478
+      },
+      "packets": {
+        "client_to_server": 848,
+        "server_to_client": 1025
+      },
+      "verified_response_bytes": 1573488
+    },
+    "after/warm": {
+      "verdicts": {
+        "possible_tunnel": 12
+      },
+      "ip_bytes": {
+        "client_to_server": 154067,
+        "server_to_client": 1731252
+      },
+      "packets": {
+        "client_to_server": 957,
+        "server_to_client": 1010
+      },
+      "verified_response_bytes": 1573488
+    },
+    "before/cold": {
+      "verdicts": {
+        "possible_tunnel": 12
+      },
+      "ip_bytes": {
+        "client_to_server": 123685,
+        "server_to_client": 1769484
+      },
+      "packets": {
+        "client_to_server": 839,
+        "server_to_client": 1007
+      },
+      "verified_response_bytes": 1573488
+    },
+    "before/warm": {
+      "verdicts": {
+        "possible_tunnel": 12
+      },
+      "ip_bytes": {
+        "client_to_server": 121732,
+        "server_to_client": 1721864
+      },
+      "packets": {
+        "client_to_server": 896,
+        "server_to_client": 977
+      },
+      "verified_response_bytes": 1573488
+    }
+  }
+}

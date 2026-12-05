@@ -1,0 +1,4151 @@
+{
+  "schema": "rogue-detection-explanation-v1",
+  "references_sha256": "e0deb581c8024a565ae937d3e761f4d7b32a00c2932bffb96c23caa4d688f24a",
+  "classifier_sha256": "a50caa7ac74a89a27b12f020a01df32943b4828426960362b2f628633b93b560",
+  "archived_report_sha256": "0de8e7acc7291dea1374ce0039c530dde235353d65530ab4fcd88eaaa7af3cfd",
+  "reference_counts_tcp": {
+    "web": 45,
+    "tunnel": 23
+  },
+  "method": "Signed contributions decompose D(web) minus D(tunnel) for the actual nearest references. Omissions remove the named terms, rescale surviving weights to sum to one per comparison, search all TCP references again and retain original thresholds. Omission outcomes are diagnostics. The candidate group, load, phase and project select evaluation rows but never enter the score.",
+  "summary": {
+    "rogue/cold": {
+      "n": 6,
+      "with_distances": 6,
+      "verdicts": {
+        "possible_tunnel": 6
+      },
+      "median_web_minus_tunnel": {
+        "packet_sizes": 0.0568522,
+        "directions_and_count": 0.01684063,
+        "timing": 0.0105665
+      },
+      "without_group_verdicts": {
+        "packet_sizes": {
+          "possible_tunnel": 6
+        },
+        "directions_and_count": {
+          "possible_tunnel": 6
+        },
+        "timing": {
+          "possible_tunnel": 6
+        }
+      },
+      "individual_verdict_changes": {}
+    },
+    "rogue/warm": {
+      "n": 6,
+      "with_distances": 6,
+      "verdicts": {
+        "possible_tunnel": 6
+      },
+      "median_web_minus_tunnel": {
+        "packet_sizes": 0.16735817,
+        "directions_and_count": 0.05718548,
+        "timing": 0.00157043
+      },
+      "without_group_verdicts": {
+        "packet_sizes": {
+          "possible_tunnel": 5,
+          "inconclusive": 1
+        },
+        "directions_and_count": {
+          "possible_tunnel": 6
+        },
+        "timing": {
+          "possible_tunnel": 6
+        }
+      },
+      "individual_verdict_changes": {}
+    },
+    "xray/cold": {
+      "n": 6,
+      "with_distances": 6,
+      "verdicts": {
+        "possible_tunnel": 6
+      },
+      "median_web_minus_tunnel": {
+        "packet_sizes": 0.07398692,
+        "directions_and_count": 0.01817733,
+        "timing": 0.00219192
+      },
+      "without_group_verdicts": {
+        "packet_sizes": {
+          "possible_tunnel": 5,
+          "web_like": 1
+        },
+        "directions_and_count": {
+          "possible_tunnel": 6
+        },
+        "timing": {
+          "possible_tunnel": 6
+        }
+      },
+      "individual_verdict_changes": {
+        "server_to_client.packet_4": 1
+      }
+    },
+    "xray/warm": {
+      "n": 6,
+      "with_distances": 5,
+      "verdicts": {
+        "web_like": 2,
+        "inconclusive": 2,
+        "possible_tunnel": 2
+      },
+      "median_web_minus_tunnel": {
+        "packet_sizes": 0.0,
+        "directions_and_count": 0.0,
+        "timing": 0.00046877
+      },
+      "without_group_verdicts": {
+        "packet_sizes": {
+          "web_like": 2,
+          "possible_tunnel": 3,
+          "inconclusive": 1
+        },
+        "directions_and_count": {
+          "web_like": 3,
+          "possible_tunnel": 2,
+          "inconclusive": 1
+        },
+        "timing": {
+          "inconclusive": 6
+        }
+      },
+      "individual_verdict_changes": {
+        "client_to_server.packet_1": 1,
+        "server_to_client.packet_1": 1,
+        "server_to_client.packet_3": 1,
+        "server_to_client.packet_4": 1,
+        "median_gap": 2
+      }
+    }
+  },
+  "sessions": [
+    {
+      "group": "rogue",
+      "phase": "cold",
+      "load": "idle3",
+      "project": "rogue-align-a5963fd978257473",
+      "packets_observed": 34,
+      "packets_in_window": {
+        "client_to_server": 17,
+        "server_to_client": 15
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          60,
+          52,
+          1524,
+          52
+        ],
+        "server_to_client": [
+          60,
+          52,
+          2436,
+          723
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.00010202,
+        "d_web": 0.07808747,
+        "ratio": 0.00130646,
+        "nearest": {
+          "web": {
+            "group": "https2",
+            "phase": "cold",
+            "load": "sustained"
+          },
+          "tunnel": {
+            "group": "rogue",
+            "phase": "cold",
+            "load": "idle3"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.32075,
+          "window_duration": 3925.25738
+        },
+        "web": {
+          "median_gap": 0.30779,
+          "window_duration": 8040.61775
+        },
+        "tunnel": {
+          "median_gap": 0.30429,
+          "window_duration": 3934.28613
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.05687785,
+          "directions_and_count": 0.01684063,
+          "timing": 0.00436899
+        },
+        "tunnel": {
+          "packet_sizes": 1.283e-05,
+          "directions_and_count": 0.0,
+          "timing": 8.919e-05
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.05686502,
+          "directions_and_count": 0.01684063,
+          "timing": 0.0042798
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.00106859,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.02368404,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.packet_3": 0.00253652,
+          "server_to_client.median_size": 0.00280113,
+          "client_fraction": 0.0063244,
+          "direction_change_fraction": 9.956e-05,
+          "window_fill_fraction": 0.01041667,
+          "median_gap": -1.611e-05,
+          "window_duration": 0.00429591,
+          "server_to_client.packet_4": 0.02677473
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00025483,
+          "d_web": 0.06059891,
+          "ratio": 0.00420513,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "idle3"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00013602,
+          "d_web": 0.08067893,
+          "ratio": 0.001686,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "idle3"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "idle3"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 1.425e-05,
+          "d_web": 0.08190942,
+          "ratio": 0.00017403,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "idle3"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "rogue",
+      "phase": "cold",
+      "load": "large",
+      "project": "rogue-align-dbc9764d534ab66c",
+      "packets_observed": 799,
+      "packets_in_window": {
+        "client_to_server": 15,
+        "server_to_client": 17
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          60,
+          52,
+          1524,
+          52
+        ],
+        "server_to_client": [
+          60,
+          52,
+          2434,
+          723
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.00065845,
+        "d_web": 0.10921468,
+        "ratio": 0.00602893,
+        "nearest": {
+          "web": {
+            "group": "https2",
+            "phase": "cold",
+            "load": "large"
+          },
+          "tunnel": {
+            "group": "rogue",
+            "phase": "cold",
+            "load": "large"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.10642,
+          "window_duration": 848.25012
+        },
+        "web": {
+          "median_gap": 0.07987,
+          "window_duration": 50.52179
+        },
+        "tunnel": {
+          "median_gap": 0.04079,
+          "window_duration": 886.55821
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.08953498,
+          "directions_and_count": 0.00268817,
+          "timing": 0.01699152
+        },
+        "tunnel": {
+          "packet_sizes": 2.567e-05,
+          "directions_and_count": 0.0,
+          "timing": 0.00063277
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.08950931,
+          "directions_and_count": 0.00268817,
+          "timing": 0.01635875
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.00106859,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.0,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.packet_3": 0.00254935,
+          "server_to_client.median_size": 0.05911663,
+          "client_fraction": 0.0,
+          "direction_change_fraction": 0.00268817,
+          "window_fill_fraction": 0.0,
+          "median_gap": -0.00022159,
+          "window_duration": 0.01658034,
+          "server_to_client.packet_4": 0.02677473
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00180792,
+          "d_web": 0.0562277,
+          "ratio": 0.03215363,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "large"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "large"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00087793,
+          "d_web": 0.10190692,
+          "ratio": 0.00861502,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "cold",
+              "load": "long"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "large"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 2.853e-05,
+          "d_web": 0.10247017,
+          "ratio": 0.00027839,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "large"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "large"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "rogue",
+      "phase": "cold",
+      "load": "long",
+      "project": "rogue-align-9aea81aea3da867b",
+      "packets_observed": 34,
+      "packets_in_window": {
+        "client_to_server": 17,
+        "server_to_client": 15
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          60,
+          52,
+          1524,
+          52
+        ],
+        "server_to_client": [
+          60,
+          52,
+          2438,
+          723
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.0001646,
+        "d_web": 0.08257015,
+        "ratio": 0.00199345,
+        "nearest": {
+          "web": {
+            "group": "https2",
+            "phase": "cold",
+            "load": "sustained"
+          },
+          "tunnel": {
+            "group": "rogue",
+            "phase": "cold",
+            "load": "long"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.36387,
+          "window_duration": 1914.21683
+        },
+        "web": {
+          "median_gap": 0.30779,
+          "window_duration": 8040.61775
+        },
+        "tunnel": {
+          "median_gap": 0.34542,
+          "window_duration": 1936.60684
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.0568522,
+          "directions_and_count": 0.01684063,
+          "timing": 0.00887732
+        },
+        "tunnel": {
+          "packet_sizes": 1.282e-05,
+          "directions_and_count": 0.0,
+          "timing": 0.00015178
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.05683937,
+          "directions_and_count": 0.01684063,
+          "timing": 0.00872555
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.00106859,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.02368404,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.packet_3": 0.00251087,
+          "server_to_client.median_size": 0.00280113,
+          "client_fraction": 0.0063244,
+          "direction_change_fraction": 9.956e-05,
+          "window_fill_fraction": 0.01041667,
+          "median_gap": 0.00017051,
+          "window_duration": 0.00855504,
+          "server_to_client.packet_4": 0.02677473
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00043364,
+          "d_web": 0.07347987,
+          "ratio": 0.00590154,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "long"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00021947,
+          "d_web": 0.08245337,
+          "ratio": 0.0026617,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "idle3"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "long"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 1.425e-05,
+          "d_web": 0.08188092,
+          "ratio": 0.00017402,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "idle3"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "rogue",
+      "phase": "cold",
+      "load": "sequential",
+      "project": "rogue-align-bf702ba9d09c8d7a",
+      "packets_observed": 35,
+      "packets_in_window": {
+        "client_to_server": 17,
+        "server_to_client": 15
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          60,
+          52,
+          1524,
+          52
+        ],
+        "server_to_client": [
+          60,
+          52,
+          2438,
+          723
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.0003973,
+        "d_web": 0.08686538,
+        "ratio": 0.00457373,
+        "nearest": {
+          "web": {
+            "group": "https2",
+            "phase": "cold",
+            "load": "sustained"
+          },
+          "tunnel": {
+            "group": "rogue",
+            "phase": "cold",
+            "load": "sequential"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.24012,
+          "window_duration": 946.84267
+        },
+        "web": {
+          "median_gap": 0.30779,
+          "window_duration": 8040.61775
+        },
+        "tunnel": {
+          "median_gap": 0.22012,
+          "window_duration": 986.80354
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.0568522,
+          "directions_and_count": 0.01684063,
+          "timing": 0.01317255
+        },
+        "tunnel": {
+          "packet_sizes": 5.133e-05,
+          "directions_and_count": 0.0,
+          "timing": 0.00034597
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.05680087,
+          "directions_and_count": 0.01684063,
+          "timing": 0.01282658
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.00106859,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.02368404,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.packet_3": 0.00247237,
+          "server_to_client.median_size": 0.00280113,
+          "client_fraction": 0.0063244,
+          "direction_change_fraction": 9.956e-05,
+          "window_fill_fraction": 0.01041667,
+          "median_gap": 0.00022162,
+          "window_duration": 0.01260496,
+          "server_to_client.packet_4": 0.02677473
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00098849,
+          "d_web": 0.08575196,
+          "ratio": 0.01152731,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "sequential"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00052973,
+          "d_web": 0.08712972,
+          "ratio": 0.00607981,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "long"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "sequential"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 1.425e-05,
+          "d_web": 0.08188092,
+          "ratio": 0.00017402,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "idle3"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "rogue",
+      "phase": "cold",
+      "load": "short",
+      "project": "rogue-align-cd33dc4b13023118",
+      "packets_observed": 29,
+      "packets_in_window": {
+        "client_to_server": 16,
+        "server_to_client": 13
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          60,
+          52,
+          1524,
+          52
+        ],
+        "server_to_client": [
+          60,
+          52,
+          2436,
+          723
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.00027479,
+        "d_web": 0.05752675,
+        "ratio": 0.00477678,
+        "nearest": {
+          "web": {
+            "group": "https2",
+            "phase": "cold",
+            "load": "sustained"
+          },
+          "tunnel": {
+            "group": "rogue",
+            "phase": "cold",
+            "load": "short"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.26463,
+          "window_duration": 1009.62633
+        },
+        "web": {
+          "median_gap": 0.30779,
+          "window_duration": 8040.61775
+        },
+        "tunnel": {
+          "median_gap": 0.28902,
+          "window_duration": 985.19446
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.03543036,
+          "directions_and_count": 0.00942698,
+          "timing": 0.01266941
+        },
+        "tunnel": {
+          "packet_sizes": 1.283e-05,
+          "directions_and_count": 0.0,
+          "timing": 0.00026196
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.03541753,
+          "directions_and_count": 0.00942698,
+          "timing": 0.01240745
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.00106859,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.00223655,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.packet_3": 0.00253652,
+          "server_to_client.median_size": 0.00280113,
+          "client_fraction": 0.00461823,
+          "direction_change_fraction": 0.00220459,
+          "window_fill_fraction": 0.00260417,
+          "median_gap": 8.69e-05,
+          "window_duration": 0.01232054,
+          "server_to_client.packet_4": 0.02677473
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00074847,
+          "d_web": 0.06313254,
+          "ratio": 0.01185548,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "short"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00036639,
+          "d_web": 0.05193228,
+          "ratio": 0.00705515,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "long"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "short"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 1.425e-05,
+          "d_web": 0.04984149,
+          "ratio": 0.000286,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "short"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "rogue",
+      "phase": "cold",
+      "load": "sustained",
+      "project": "rogue-align-15575bb8e1d09e3c",
+      "packets_observed": 49,
+      "packets_in_window": {
+        "client_to_server": 17,
+        "server_to_client": 15
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          60,
+          52,
+          1524,
+          52
+        ],
+        "server_to_client": [
+          60,
+          52,
+          2436,
+          723
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.00037177,
+        "d_web": 0.10039718,
+        "ratio": 0.00370295,
+        "nearest": {
+          "web": {
+            "group": "https2",
+            "phase": "cold",
+            "load": "sustained"
+          },
+          "tunnel": {
+            "group": "rogue",
+            "phase": "cold",
+            "load": "sustained"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.3135,
+          "window_duration": 4906.71475
+        },
+        "web": {
+          "median_gap": 0.30779,
+          "window_duration": 8040.61775
+        },
+        "tunnel": {
+          "median_gap": 0.38396,
+          "window_duration": 4943.45725
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.08056189,
+          "directions_and_count": 0.01684063,
+          "timing": 0.00299466
+        },
+        "tunnel": {
+          "packet_sizes": 1.283e-05,
+          "directions_and_count": 0.0,
+          "timing": 0.00035894
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.08054906,
+          "directions_and_count": 0.01684063,
+          "timing": 0.00263572
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.00106859,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.02368404,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.packet_3": 0.00253652,
+          "server_to_client.median_size": 0.02648517,
+          "client_fraction": 0.0063244,
+          "direction_change_fraction": 9.956e-05,
+          "window_fill_fraction": 0.01041667,
+          "median_gap": -0.00028792,
+          "window_duration": 0.00292364,
+          "server_to_client.packet_4": 0.02677473
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00102553,
+          "d_web": 0.05667227,
+          "ratio": 0.01809584,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "sustained"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00049569,
+          "d_web": 0.10443084,
+          "ratio": 0.00474656,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "long"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "sustained"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 1.425e-05,
+          "d_web": 0.10444531,
+          "ratio": 0.00013648,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "cold",
+              "load": "sustained"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "rogue",
+      "phase": "warm",
+      "load": "idle3",
+      "project": "rogue-align-a5963fd978257473",
+      "packets_observed": 22,
+      "packets_in_window": {
+        "client_to_server": 10,
+        "server_to_client": 12
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          136,
+          128,
+          192,
+          52
+        ],
+        "server_to_client": [
+          52,
+          136,
+          52,
+          52
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.00082552,
+        "d_web": 0.22004526,
+        "ratio": 0.0037516,
+        "nearest": {
+          "web": {
+            "group": "node_https1",
+            "phase": "warm",
+            "load": "idle3"
+          },
+          "tunnel": {
+            "group": "rogue",
+            "phase": "warm",
+            "load": "idle3"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.16792,
+          "window_duration": 3133.99054
+        },
+        "web": {
+          "median_gap": 0.40613,
+          "window_duration": 3014.63646
+        },
+        "tunnel": {
+          "median_gap": 0.33537,
+          "window_duration": 3144.47729
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.15855907,
+          "directions_and_count": 0.06013709,
+          "timing": 0.00134911
+        },
+        "tunnel": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00082552
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.15855907,
+          "directions_and_count": 0.06013709,
+          "timing": 0.00052359
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0027723,
+          "client_to_server.packet_2": 0.03519642,
+          "client_to_server.packet_3": 0.01070165,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.01502767,
+          "server_to_client.packet_1": 0.05000815,
+          "server_to_client.packet_2": 0.01244294,
+          "server_to_client.packet_3": 0.0,
+          "server_to_client.median_size": 0.03240994,
+          "client_fraction": 0.01767677,
+          "direction_change_fraction": 0.00079365,
+          "window_fill_fraction": 0.04166667,
+          "median_gap": 0.00031033,
+          "window_duration": 0.00021325,
+          "server_to_client.packet_4": 0.0
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00235863,
+          "d_web": 0.05333995,
+          "ratio": 0.04421885,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "long"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "idle3"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00110069,
+          "d_web": 0.2132109,
+          "ratio": 0.00516247,
+          "nearest": {
+            "web": {
+              "group": "node_https1",
+              "phase": "warm",
+              "load": "idle3"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "idle3"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.0,
+          "d_web": 0.22944715,
+          "ratio": 0.0,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "warm",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "idle3"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "rogue",
+      "phase": "warm",
+      "load": "large",
+      "project": "rogue-align-dbc9764d534ab66c",
+      "packets_observed": 857,
+      "packets_in_window": {
+        "client_to_server": 13,
+        "server_to_client": 19
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          136,
+          128,
+          187,
+          52
+        ],
+        "server_to_client": [
+          52,
+          136,
+          52,
+          52
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.10442855,
+        "d_web": 0.3145613,
+        "ratio": 0.33198155,
+        "nearest": {
+          "web": {
+            "group": "https2",
+            "phase": "warm",
+            "load": "sequential"
+          },
+          "tunnel": {
+            "group": "rogue",
+            "phase": "warm",
+            "load": "sustained"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.02812,
+          "window_duration": 46.41296
+        },
+        "web": {
+          "median_gap": 1.03721,
+          "window_duration": 149.50617
+        },
+        "tunnel": {
+          "median_gap": 0.53358,
+          "window_duration": 8106.57004
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.24398072,
+          "directions_and_count": 0.05952621,
+          "timing": 0.01105436
+        },
+        "tunnel": {
+          "packet_sizes": 0.06582481,
+          "directions_and_count": 0.00529234,
+          "timing": 0.0333114
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.17815592,
+          "directions_and_count": 0.05423387,
+          "timing": -0.02225704
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.01396459,
+          "client_to_server.packet_2": 0.02815714,
+          "client_to_server.packet_3": 0.03918171,
+          "client_to_server.packet_4": 0.01608758,
+          "client_to_server.median_size": 0.02815714,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.01469156,
+          "server_to_client.packet_3": 0.02255559,
+          "server_to_client.median_size": 0.0,
+          "client_fraction": 0.01041667,
+          "direction_change_fraction": 0.00215054,
+          "window_fill_fraction": 0.04166667,
+          "median_gap": 0.00170703,
+          "window_duration": -0.02396406,
+          "server_to_client.packet_4": 0.01536061
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "inconclusive",
+          "d_tunnel": 0.03158745,
+          "d_web": 0.04019326,
+          "ratio": 0.78588913,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "large"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "large"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.11532635,
+          "d_web": 0.30098742,
+          "ratio": 0.38316005,
+          "nearest": {
+            "web": {
+              "group": "node_https1",
+              "phase": "warm",
+              "load": "long"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "long"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.07901905,
+          "d_web": 0.33343407,
+          "ratio": 0.23698553,
+          "nearest": {
+            "web": {
+              "group": "node_https1",
+              "phase": "warm",
+              "load": "idle3"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "sustained"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "rogue",
+      "phase": "warm",
+      "load": "long",
+      "project": "rogue-align-9aea81aea3da867b",
+      "packets_observed": 22,
+      "packets_in_window": {
+        "client_to_server": 10,
+        "server_to_client": 12
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          136,
+          128,
+          192,
+          52
+        ],
+        "server_to_client": [
+          52,
+          136,
+          52,
+          52
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.00021737,
+        "d_web": 0.21957858,
+        "ratio": 0.00098993,
+        "nearest": {
+          "web": {
+            "group": "node_https1",
+            "phase": "warm",
+            "load": "long"
+          },
+          "tunnel": {
+            "group": "rogue",
+            "phase": "warm",
+            "load": "long"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.28933,
+          "window_duration": 1135.74896
+        },
+        "web": {
+          "median_gap": 0.32433,
+          "window_duration": 1007.19404
+        },
+        "tunnel": {
+          "median_gap": 0.33612,
+          "window_duration": 1135.16762
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.15855907,
+          "directions_and_count": 0.06013709,
+          "timing": 0.00088242
+        },
+        "tunnel": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00021737
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.15855907,
+          "directions_and_count": 0.06013709,
+          "timing": 0.00066506
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0027723,
+          "client_to_server.packet_2": 0.03519642,
+          "client_to_server.packet_3": 0.01070165,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.01502767,
+          "server_to_client.packet_1": 0.05000815,
+          "server_to_client.packet_2": 0.01244294,
+          "server_to_client.packet_3": 0.0,
+          "server_to_client.median_size": 0.03240994,
+          "client_fraction": 0.01767677,
+          "direction_change_fraction": 0.00079365,
+          "window_fill_fraction": 0.04166667,
+          "median_gap": -5.329e-05,
+          "window_duration": 0.00071834,
+          "server_to_client.packet_4": 0.0
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00062105,
+          "d_web": 0.03421811,
+          "ratio": 0.01814969,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "long"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "long"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00028982,
+          "d_web": 0.21258866,
+          "ratio": 0.0013633,
+          "nearest": {
+            "web": {
+              "group": "node_https1",
+              "phase": "warm",
+              "load": "long"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "long"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.0,
+          "d_web": 0.22944715,
+          "ratio": 0.0,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "warm",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "idle3"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "rogue",
+      "phase": "warm",
+      "load": "sequential",
+      "project": "rogue-align-bf702ba9d09c8d7a",
+      "packets_observed": 23,
+      "packets_in_window": {
+        "client_to_server": 12,
+        "server_to_client": 11
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          136,
+          52,
+          128,
+          192
+        ],
+        "server_to_client": [
+          136,
+          52,
+          52,
+          128
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.00013997,
+        "d_web": 0.19037682,
+        "ratio": 0.00073521,
+        "nearest": {
+          "web": {
+            "group": "https1",
+            "phase": "warm",
+            "load": "sequential"
+          },
+          "tunnel": {
+            "group": "rogue",
+            "phase": "warm",
+            "load": "sequential"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.2614,
+          "window_duration": 174.32863
+        },
+        "web": {
+          "median_gap": 0.46271,
+          "window_duration": 43.51383
+        },
+        "tunnel": {
+          "median_gap": 0.24496,
+          "window_duration": 172.55496
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.13033184,
+          "directions_and_count": 0.05091433,
+          "timing": 0.00913065
+        },
+        "tunnel": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00013997
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.13033184,
+          "directions_and_count": 0.05091433,
+          "timing": 0.00899069
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.00050704,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.00261263,
+          "client_to_server.packet_4": 0.0114698,
+          "client_to_server.median_size": 0.00261263,
+          "server_to_client.packet_1": 0.01106039,
+          "server_to_client.packet_2": 0.04445169,
+          "server_to_client.packet_3": 0.04445169,
+          "server_to_client.median_size": 0.01316598,
+          "client_fraction": 0.00860507,
+          "direction_change_fraction": 0.00324675,
+          "window_fill_fraction": 0.0390625,
+          "median_gap": 0.00081124,
+          "window_duration": 0.00817945,
+          "server_to_client.packet_4": 0.0
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.0003999,
+          "d_web": 0.05172958,
+          "ratio": 0.00773068,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "sequential"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00018662,
+          "d_web": 0.18594999,
+          "ratio": 0.00100362,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "sequential"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.0,
+          "d_web": 0.20138463,
+          "ratio": 0.0,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "sequential"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "rogue",
+      "phase": "warm",
+      "load": "short",
+      "project": "rogue-align-cd33dc4b13023118",
+      "packets_observed": 17,
+      "packets_in_window": {
+        "client_to_server": 9,
+        "server_to_client": 8
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          136,
+          52,
+          128,
+          187
+        ],
+        "server_to_client": [
+          136,
+          52,
+          52,
+          128
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.00079836,
+        "d_web": 0.18904709,
+        "ratio": 0.00422308,
+        "nearest": {
+          "web": {
+            "group": "https2",
+            "phase": "warm",
+            "load": "sequential"
+          },
+          "tunnel": {
+            "group": "rogue",
+            "phase": "warm",
+            "load": "short"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.30431,
+          "window_duration": 165.13062
+        },
+        "web": {
+          "median_gap": 1.03721,
+          "window_duration": 149.50617
+        },
+        "tunnel": {
+          "median_gap": 0.25906,
+          "window_duration": 182.14483
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.17624474,
+          "directions_and_count": 0.00952819,
+          "timing": 0.00327416
+        },
+        "tunnel": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00079836
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.17624474,
+          "directions_and_count": 0.00952819,
+          "timing": 0.0024758
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.01396459,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.02815714,
+          "client_to_server.packet_4": 0.02391894,
+          "client_to_server.median_size": 0.02815714,
+          "server_to_client.packet_1": 0.03005217,
+          "server_to_client.packet_2": 0.01536061,
+          "server_to_client.packet_3": 0.02255559,
+          "server_to_client.median_size": 0.00128204,
+          "client_fraction": 0.00275735,
+          "direction_change_fraction": 0.00416667,
+          "window_fill_fraction": 0.00260417,
+          "median_gap": 0.00246818,
+          "window_duration": 7.62e-06,
+          "server_to_client.packet_4": 0.01279653
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00228103,
+          "d_web": 0.0256405,
+          "ratio": 0.08896204,
+          "nearest": {
+            "web": {
+              "group": "node_https1",
+              "phase": "cold",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "short"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00106448,
+          "d_web": 0.20488513,
+          "ratio": 0.0051955,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "short"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.0,
+          "d_web": 0.20598889,
+          "ratio": 0.0,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "short"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "rogue",
+      "phase": "warm",
+      "load": "sustained",
+      "project": "rogue-align-15575bb8e1d09e3c",
+      "packets_observed": 37,
+      "packets_in_window": {
+        "client_to_server": 14,
+        "server_to_client": 18
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          136,
+          128,
+          192,
+          52
+        ],
+        "server_to_client": [
+          52,
+          136,
+          52,
+          52
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.00049498,
+        "d_web": 0.27111275,
+        "ratio": 0.00182574,
+        "nearest": {
+          "web": {
+            "group": "node_https1",
+            "phase": "warm",
+            "load": "idle3"
+          },
+          "tunnel": {
+            "group": "rogue",
+            "phase": "warm",
+            "load": "sustained"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.41562,
+          "window_duration": 8125.29146
+        },
+        "web": {
+          "median_gap": 0.40613,
+          "window_duration": 3014.63646
+        },
+        "tunnel": {
+          "median_gap": 0.53358,
+          "window_duration": 8106.57004
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.17615728,
+          "directions_and_count": 0.08895609,
+          "timing": 0.00599937
+        },
+        "tunnel": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00049498
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.17615728,
+          "directions_and_count": 0.08895609,
+          "timing": 0.00550439
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0027723,
+          "client_to_server.packet_2": 0.03519642,
+          "client_to_server.packet_3": 0.01070165,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.01502767,
+          "server_to_client.packet_1": 0.05000815,
+          "server_to_client.packet_2": 0.01244294,
+          "server_to_client.packet_3": 0.0,
+          "server_to_client.median_size": 0.05000815,
+          "client_fraction": 0.01909722,
+          "direction_change_fraction": 0.00215054,
+          "window_fill_fraction": 0.06770833,
+          "median_gap": -0.00044064,
+          "window_duration": 0.00594503,
+          "server_to_client.packet_4": 0.0
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00141423,
+          "d_web": 0.07965871,
+          "ratio": 0.01775365,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "sustained"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00065998,
+          "d_web": 0.24287554,
+          "ratio": 0.00271734,
+          "nearest": {
+            "web": {
+              "group": "node_https1",
+              "phase": "warm",
+              "load": "idle3"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "sustained"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.0,
+          "d_web": 0.27711113,
+          "ratio": 0.0,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "warm",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "rogue",
+              "phase": "warm",
+              "load": "sustained"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "xray",
+      "phase": "cold",
+      "load": "idle3",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "packets_observed": 15,
+      "packets_in_window": {
+        "client_to_server": 9,
+        "server_to_client": 6
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          60,
+          52,
+          2033,
+          52
+        ],
+        "server_to_client": [
+          60,
+          52,
+          2631,
+          52
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.00050076,
+        "d_web": 0.10621259,
+        "ratio": 0.00471467,
+        "nearest": {
+          "web": {
+            "group": "https2",
+            "phase": "cold",
+            "load": "idle3"
+          },
+          "tunnel": {
+            "group": "xray",
+            "phase": "cold",
+            "load": "idle3"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.46527,
+          "window_duration": 3010.99046
+        },
+        "web": {
+          "median_gap": 0.24998,
+          "window_duration": 3019.80388
+        },
+        "tunnel": {
+          "median_gap": 0.34935,
+          "window_duration": 3013.67146
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.08417009,
+          "directions_and_count": 0.02106968,
+          "timing": 0.00097283
+        },
+        "tunnel": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00050076
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.08417009,
+          "directions_and_count": 0.02106968,
+          "timing": 0.00047207
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.00793926,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.00507161,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.packet_3": 0.00014225,
+          "server_to_client.median_size": 0.01551444,
+          "client_fraction": 0.00098039,
+          "direction_change_fraction": 0.01488095,
+          "window_fill_fraction": 0.00520833,
+          "median_gap": 0.00045986,
+          "window_duration": 1.222e-05,
+          "server_to_client.packet_4": 0.05550253
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00143073,
+          "d_web": 0.03431058,
+          "ratio": 0.04169951,
+          "nearest": {
+            "web": {
+              "group": "https12",
+              "phase": "cold",
+              "load": "idle3"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "idle3"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00066768,
+          "d_web": 0.102926,
+          "ratio": 0.00648695,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "long"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "idle3"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.0,
+          "d_web": 0.11693307,
+          "ratio": 0.0,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "idle3"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "idle3"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "xray",
+      "phase": "cold",
+      "load": "large",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "packets_observed": 57,
+      "packets_in_window": {
+        "client_to_server": 13,
+        "server_to_client": 19
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          60,
+          52,
+          2001,
+          52
+        ],
+        "server_to_client": [
+          60,
+          52,
+          2631,
+          52
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.02846488,
+        "d_web": 0.08395181,
+        "ratio": 0.33906215,
+        "nearest": {
+          "web": {
+            "group": "https1",
+            "phase": "cold",
+            "load": "large"
+          },
+          "tunnel": {
+            "group": "xray",
+            "phase": "cold",
+            "load": "large"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.05525,
+          "window_duration": 14.77242
+        },
+        "web": {
+          "median_gap": 0.03596,
+          "window_duration": 5.49454
+        },
+        "tunnel": {
+          "median_gap": 0.02842,
+          "window_duration": 10.47
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.06783845,
+          "directions_and_count": 0.01066868,
+          "timing": 0.00544468
+        },
+        "tunnel": {
+          "packet_sizes": 0.01312245,
+          "directions_and_count": 0.01327285,
+          "timing": 0.00206958
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.054716,
+          "directions_and_count": -0.00260417,
+          "timing": 0.0033751
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.00732463,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.0,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.packet_3": 0.00021313,
+          "server_to_client.median_size": -0.00991236,
+          "client_fraction": -0.00260417,
+          "direction_change_fraction": 0.0,
+          "window_fill_fraction": 0.0,
+          "median_gap": -4.392e-05,
+          "window_duration": 0.00341902,
+          "server_to_client.packet_4": 0.0570906
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "web_like",
+          "d_tunnel": 0.04383551,
+          "d_web": 0.01637141,
+          "ratio": 0.37347372,
+          "nearest": {
+            "web": {
+              "group": "node_https1",
+              "phase": "cold",
+              "load": "large"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "large"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.02025604,
+          "d_web": 0.09771084,
+          "ratio": 0.20730601,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "cold",
+              "load": "large"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "large"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.02932811,
+          "d_web": 0.08723015,
+          "ratio": 0.33621535,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "cold",
+              "load": "large"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "large"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {
+        "server_to_client.packet_4": {
+          "verdict": "inconclusive",
+          "d_tunnel": 0.03044372,
+          "d_web": 0.02872857,
+          "ratio": 0.9436616,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "cold",
+              "load": "large"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "large"
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "xray",
+      "phase": "cold",
+      "load": "long",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "packets_observed": 15,
+      "packets_in_window": {
+        "client_to_server": 9,
+        "server_to_client": 6
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          60,
+          52,
+          2033,
+          52
+        ],
+        "server_to_client": [
+          60,
+          52,
+          2631,
+          52
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.00101904,
+        "d_web": 0.10772909,
+        "ratio": 0.0094593,
+        "nearest": {
+          "web": {
+            "group": "https1",
+            "phase": "cold",
+            "load": "long"
+          },
+          "tunnel": {
+            "group": "xray",
+            "phase": "cold",
+            "load": "long"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.40921,
+          "window_duration": 1013.19575
+        },
+        "web": {
+          "median_gap": 0.13644,
+          "window_duration": 1054.27371
+        },
+        "tunnel": {
+          "median_gap": 0.29619,
+          "window_duration": 1016.67183
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.08512754,
+          "directions_and_count": 0.02106968,
+          "timing": 0.00153186
+        },
+        "tunnel": {
+          "packet_sizes": 0.00049593,
+          "directions_and_count": 0.0,
+          "timing": 0.00052311
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.08463161,
+          "directions_and_count": 0.02106968,
+          "timing": 0.00100875
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.00732463,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.00223655,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.packet_3": 0.00021313,
+          "server_to_client.median_size": 0.01776671,
+          "client_fraction": 0.00098039,
+          "direction_change_fraction": 0.01488095,
+          "window_fill_fraction": 0.00520833,
+          "median_gap": 0.00079065,
+          "window_duration": 0.0002181,
+          "server_to_client.packet_4": 0.0570906
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00149461,
+          "d_web": 0.03602259,
+          "ratio": 0.04149082,
+          "nearest": {
+            "web": {
+              "group": "https12",
+              "phase": "cold",
+              "load": "long"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "long"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00135872,
+          "d_web": 0.09530426,
+          "ratio": 0.01425668,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "long"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "long"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.0,
+          "d_web": 0.11693307,
+          "ratio": 0.0,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "idle3"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "idle3"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "xray",
+      "phase": "cold",
+      "load": "sequential",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "packets_observed": 16,
+      "packets_in_window": {
+        "client_to_server": 9,
+        "server_to_client": 7
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          60,
+          52,
+          1969,
+          52
+        ],
+        "server_to_client": [
+          60,
+          52,
+          2631,
+          52
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.00142442,
+        "d_web": 0.08597363,
+        "ratio": 0.01656812,
+        "nearest": {
+          "web": {
+            "group": "https1",
+            "phase": "cold",
+            "load": "sequential"
+          },
+          "tunnel": {
+            "group": "xray",
+            "phase": "cold",
+            "load": "sequential"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.18867,
+          "window_duration": 47.26404
+        },
+        "web": {
+          "median_gap": 0.33963,
+          "window_duration": 89.68787
+        },
+        "tunnel": {
+          "median_gap": 0.30171,
+          "window_duration": 50.36575
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.07240843,
+          "directions_and_count": 0.00905501,
+          "timing": 0.00451019
+        },
+        "tunnel": {
+          "packet_sizes": 0.00050392,
+          "directions_and_count": 0.0,
+          "timing": 0.0009205
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.07190451,
+          "directions_and_count": 0.00905501,
+          "timing": 0.00358969
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.00631678,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.008284,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.packet_3": 0.00021313,
+          "server_to_client.median_size": 0.0,
+          "client_fraction": 0.0005787,
+          "direction_change_fraction": 0.00326797,
+          "window_fill_fraction": 0.00520833,
+          "median_gap": 0.0001726,
+          "window_duration": 0.0034171,
+          "server_to_client.packet_4": 0.0570906
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00262999,
+          "d_web": 0.02755175,
+          "ratio": 0.0954564,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "short"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "sequential"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00189923,
+          "d_web": 0.10255817,
+          "ratio": 0.01851855,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "cold",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "sequential"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00055992,
+          "d_web": 0.09051494,
+          "ratio": 0.0061859,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "cold",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "sequential"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "xray",
+      "phase": "cold",
+      "load": "short",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "packets_observed": 12,
+      "packets_in_window": {
+        "client_to_server": 7,
+        "server_to_client": 5
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          60,
+          52,
+          1969,
+          52
+        ],
+        "server_to_client": [
+          60,
+          52,
+          2631,
+          52
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.00237885,
+        "d_web": 0.13477326,
+        "ratio": 0.01765078,
+        "nearest": {
+          "web": {
+            "group": "https2",
+            "phase": "cold",
+            "load": "sequential"
+          },
+          "tunnel": {
+            "group": "xray",
+            "phase": "cold",
+            "load": "short"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.71062,
+          "window_duration": 55.89192
+        },
+        "web": {
+          "median_gap": 0.27281,
+          "window_duration": 172.25079
+        },
+        "tunnel": {
+          "median_gap": 0.37775,
+          "window_duration": 55.15729
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.07706918,
+          "directions_and_count": 0.04923295,
+          "timing": 0.00847112
+        },
+        "tunnel": {
+          "packet_sizes": 0.00099985,
+          "directions_and_count": 0.0,
+          "timing": 0.001379
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.07606933,
+          "directions_and_count": 0.04923295,
+          "timing": 0.00709213
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.00593956,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.0,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.packet_3": 0.00014225,
+          "server_to_client.median_size": 0.014485,
+          "client_fraction": 0.00527778,
+          "direction_change_fraction": 0.01010101,
+          "window_fill_fraction": 0.03385417,
+          "median_gap": 0.00047623,
+          "window_duration": 0.0066159,
+          "server_to_client.packet_4": 0.05550253
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00394,
+          "d_web": 0.03784048,
+          "ratio": 0.1041212,
+          "nearest": {
+            "web": {
+              "group": "node_https1",
+              "phase": "cold",
+              "load": "short"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "short"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.0031718,
+          "d_web": 0.11405374,
+          "ratio": 0.02780973,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "short"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00111095,
+          "d_web": 0.14033571,
+          "ratio": 0.00791637,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "cold",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "short"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "xray",
+      "phase": "cold",
+      "load": "sustained",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "packets_observed": 24,
+      "packets_in_window": {
+        "client_to_server": 15,
+        "server_to_client": 9
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          60,
+          52,
+          2033,
+          52
+        ],
+        "server_to_client": [
+          60,
+          52,
+          2631,
+          52
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.00255791,
+        "d_web": 0.08387774,
+        "ratio": 0.03049568,
+        "nearest": {
+          "web": {
+            "group": "https1",
+            "phase": "cold",
+            "load": "sustained"
+          },
+          "tunnel": {
+            "group": "xray",
+            "phase": "cold",
+            "load": "sustained"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.51387,
+          "window_duration": 8027.07409
+        },
+        "web": {
+          "median_gap": 0.24017,
+          "window_duration": 8071.43513
+        },
+        "tunnel": {
+          "median_gap": 1.12921,
+          "window_duration": 8042.69392
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.06736084,
+          "directions_and_count": 0.01528498,
+          "timing": 0.00123192
+        },
+        "tunnel": {
+          "packet_sizes": 0.00049593,
+          "directions_and_count": 0.0,
+          "timing": 0.00206198
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.06686491,
+          "directions_and_count": 0.01528498,
+          "timing": -0.00083006
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.00732463,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.00223655,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.packet_3": 0.00021313,
+          "server_to_client.median_size": 0.0,
+          "client_fraction": 0.00080128,
+          "direction_change_fraction": 0.00927536,
+          "window_fill_fraction": 0.00520833,
+          "median_gap": -0.0008515,
+          "window_duration": 2.144e-05,
+          "server_to_client.packet_4": 0.0570906
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00589137,
+          "d_web": 0.02147925,
+          "ratio": 0.27428187,
+          "nearest": {
+            "web": {
+              "group": "https12",
+              "phase": "cold",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "sustained"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00341055,
+          "d_web": 0.09145701,
+          "ratio": 0.03729124,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "cold",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "sustained"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00055103,
+          "d_web": 0.09182868,
+          "ratio": 0.00600066,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "cold",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "cold",
+              "load": "sustained"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "xray",
+      "phase": "warm",
+      "load": "idle3",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "packets_observed": 6,
+      "packets_in_window": {
+        "client_to_server": 4,
+        "server_to_client": 2
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          138,
+          52,
+          138,
+          52
+        ],
+        "server_to_client": [
+          187,
+          187
+        ]
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "web_like",
+        "d_tunnel": 0.00054412,
+        "d_web": 2.512e-05,
+        "ratio": 0.04616764,
+        "nearest": {
+          "web": {
+            "group": "https1",
+            "phase": "warm",
+            "load": "idle3"
+          },
+          "tunnel": {
+            "group": "xray",
+            "phase": "warm",
+            "load": "idle3"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.7745,
+          "window_duration": 3008.6675
+        },
+        "web": {
+          "median_gap": 0.76721,
+          "window_duration": 3008.85338
+        },
+        "tunnel": {
+          "median_gap": 0.62158,
+          "window_duration": 3007.45854
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 2.512e-05
+        },
+        "tunnel": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00054412
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": -0.000519
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.0,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.0,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.median_size": 0.0,
+          "client_fraction": 0.0,
+          "direction_change_fraction": 0.0,
+          "window_fill_fraction": 0.0,
+          "median_gap": -0.00051696,
+          "window_duration": -2.04e-06
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "web_like",
+          "d_tunnel": 0.00155463,
+          "d_web": 7.177e-05,
+          "ratio": 0.04616764,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "idle3"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "idle3"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "web_like",
+          "d_tunnel": 0.0007255,
+          "d_web": 3.349e-05,
+          "ratio": 0.04616764,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "idle3"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "idle3"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "inconclusive",
+          "d_tunnel": 0.0,
+          "d_web": 0.0,
+          "ratio": null,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "idle3"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "long"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "xray",
+      "phase": "warm",
+      "load": "large",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "packets_observed": 63,
+      "packets_in_window": {
+        "client_to_server": 16,
+        "server_to_client": 16
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          138,
+          52,
+          52,
+          52
+        ],
+        "server_to_client": [
+          2446,
+          7292,
+          4628,
+          10550
+        ]
+      },
+      "verdict": "inconclusive",
+      "reason": "overlapping_reference_classes",
+      "baseline": {
+        "verdict": "inconclusive",
+        "d_tunnel": 0.14219678,
+        "d_web": 0.1025085,
+        "ratio": 0.72089186,
+        "nearest": {
+          "web": {
+            "group": "https12",
+            "phase": "warm",
+            "load": "large"
+          },
+          "tunnel": {
+            "group": "xray",
+            "phase": "warm",
+            "load": "large"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.07854,
+          "window_duration": 6.28192
+        },
+        "web": {
+          "median_gap": 0.08375,
+          "window_duration": 4.141
+        },
+        "tunnel": {
+          "median_gap": 0.06692,
+          "window_duration": 4.93167
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.09509441,
+          "directions_and_count": 0.00529234,
+          "timing": 0.00212175
+        },
+        "tunnel": {
+          "packet_sizes": 0.13821064,
+          "directions_and_count": 0.00268817,
+          "timing": 0.00129798
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": -0.04311622,
+          "directions_and_count": 0.00260417,
+          "timing": 0.00082378
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.00154667,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.0,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.0,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": -0.05998858,
+          "server_to_client.packet_3": 0.0,
+          "server_to_client.median_size": -0.01094747,
+          "client_fraction": 0.00260417,
+          "direction_change_fraction": -0.0,
+          "window_fill_fraction": 0.0,
+          "median_gap": -3.618e-05,
+          "window_duration": 0.00085995,
+          "server_to_client.packet_4": 0.02627316
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.01138899,
+          "d_web": 0.02118311,
+          "ratio": 0.53764483,
+          "nearest": {
+            "web": {
+              "group": "https12",
+              "phase": "warm",
+              "load": "large"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "large"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "web_like",
+          "d_tunnel": 0.18601148,
+          "d_web": 0.12116382,
+          "ratio": 0.65137817,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "large"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "large"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "inconclusive",
+          "d_tunnel": 0.15655423,
+          "d_web": 0.11154084,
+          "ratio": 0.71247411,
+          "nearest": {
+            "web": {
+              "group": "https12",
+              "phase": "warm",
+              "load": "large"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "large"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {
+        "client_to_server.packet_1": {
+          "verdict": "web_like",
+          "d_tunnel": 0.15208212,
+          "d_web": 0.10072829,
+          "ratio": 0.66232831,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "warm",
+              "load": "large"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "large"
+            }
+          }
+        },
+        "server_to_client.packet_1": {
+          "verdict": "web_like",
+          "d_tunnel": 0.11556417,
+          "d_web": 0.04440343,
+          "ratio": 0.38423185,
+          "nearest": {
+            "web": {
+              "group": "https2",
+              "phase": "warm",
+              "load": "large"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "large"
+            }
+          }
+        },
+        "server_to_client.packet_3": {
+          "verdict": "web_like",
+          "d_tunnel": 0.12570185,
+          "d_web": 0.08325449,
+          "ratio": 0.66231716,
+          "nearest": {
+            "web": {
+              "group": "https12",
+              "phase": "warm",
+              "load": "large"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "large"
+            }
+          }
+        },
+        "server_to_client.packet_4": {
+          "verdict": "web_like",
+          "d_tunnel": 0.15091485,
+          "d_web": 0.08036785,
+          "ratio": 0.53253773,
+          "nearest": {
+            "web": {
+              "group": "https12",
+              "phase": "warm",
+              "load": "large"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "large"
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "xray",
+      "phase": "warm",
+      "load": "long",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "packets_observed": 6,
+      "packets_in_window": {
+        "client_to_server": 4,
+        "server_to_client": 2
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          138,
+          52,
+          138,
+          52
+        ],
+        "server_to_client": [
+          187,
+          187
+        ]
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "web_like",
+        "d_tunnel": 0.00051191,
+        "d_web": 2.966e-05,
+        "ratio": 0.05793804,
+        "nearest": {
+          "web": {
+            "group": "https1",
+            "phase": "warm",
+            "load": "long"
+          },
+          "tunnel": {
+            "group": "xray",
+            "phase": "warm",
+            "load": "long"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.96729,
+          "window_duration": 1004.60208
+        },
+        "web": {
+          "median_gap": 0.95971,
+          "window_duration": 1003.52467
+        },
+        "tunnel": {
+          "median_gap": 0.80792,
+          "window_duration": 1005.28296
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 2.966e-05
+        },
+        "tunnel": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00051191
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": -0.00048225
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.0,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.0,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.median_size": 0.0,
+          "client_fraction": 0.0,
+          "direction_change_fraction": 0.0,
+          "window_fill_fraction": 0.0,
+          "median_gap": -0.00048463,
+          "window_duration": 2.38e-06
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "web_like",
+          "d_tunnel": 0.00146261,
+          "d_web": 8.474e-05,
+          "ratio": 0.05793804,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "long"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "long"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "web_like",
+          "d_tunnel": 0.00068255,
+          "d_web": 3.955e-05,
+          "ratio": 0.05793804,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "long"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "long"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "inconclusive",
+          "d_tunnel": 0.0,
+          "d_web": 0.0,
+          "ratio": null,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "idle3"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "long"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration"
+      ],
+      "individual_omissions_changing_verdict": {
+        "median_gap": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 4.28e-06,
+          "d_web": 6.78e-06,
+          "ratio": 0.63140041,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "long"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "long"
+            }
+          }
+        }
+      }
+    },
+    {
+      "group": "xray",
+      "phase": "warm",
+      "load": "sequential",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "packets_observed": 8,
+      "packets_in_window": {
+        "client_to_server": 5,
+        "server_to_client": 3
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          138,
+          52,
+          138,
+          138
+        ],
+        "server_to_client": [
+          187,
+          187,
+          187
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.00058045,
+        "d_web": 0.00104922,
+        "ratio": 0.55322204,
+        "nearest": {
+          "web": {
+            "group": "https1",
+            "phase": "warm",
+            "load": "sequential"
+          },
+          "tunnel": {
+            "group": "xray",
+            "phase": "warm",
+            "load": "sequential"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 0.71438,
+          "window_duration": 44.22204
+        },
+        "web": {
+          "median_gap": 0.46271,
+          "window_duration": 43.51383
+        },
+        "tunnel": {
+          "median_gap": 0.56088,
+          "window_duration": 44.347
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00104922
+        },
+        "tunnel": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00058045
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00046877
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.0,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.0,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.packet_3": 0.0,
+          "server_to_client.median_size": 0.0,
+          "client_fraction": 0.0,
+          "direction_change_fraction": 0.0,
+          "window_fill_fraction": 0.0,
+          "median_gap": 0.00039047,
+          "window_duration": 7.83e-05
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00165844,
+          "d_web": 0.00299778,
+          "ratio": 0.55322204,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "sequential"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00077394,
+          "d_web": 0.00139896,
+          "ratio": 0.55322204,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "sequential"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "inconclusive",
+          "d_tunnel": 0.0,
+          "d_web": 0.0,
+          "ratio": null,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "sequential"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "sequential"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration"
+      ],
+      "individual_omissions_changing_verdict": {}
+    },
+    {
+      "group": "xray",
+      "phase": "warm",
+      "load": "short",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "packets_observed": 3,
+      "packets_in_window": {
+        "client_to_server": 2,
+        "server_to_client": 1
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          138,
+          52
+        ],
+        "server_to_client": [
+          187
+        ]
+      },
+      "verdict": "inconclusive",
+      "reason": "invalid_or_short_window"
+    },
+    {
+      "group": "xray",
+      "phase": "warm",
+      "load": "sustained",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "packets_observed": 15,
+      "packets_in_window": {
+        "client_to_server": 10,
+        "server_to_client": 5
+      },
+      "early_ip_bytes": {
+        "client_to_server": [
+          138,
+          52,
+          138,
+          52
+        ],
+        "server_to_client": [
+          187,
+          187,
+          187,
+          187
+        ]
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "baseline": {
+        "verdict": "possible_tunnel",
+        "d_tunnel": 0.0002925,
+        "d_web": 0.00114931,
+        "ratio": 0.25449678,
+        "nearest": {
+          "web": {
+            "group": "https1",
+            "phase": "warm",
+            "load": "sustained"
+          },
+          "tunnel": {
+            "group": "xray",
+            "phase": "warm",
+            "load": "sustained"
+          }
+        }
+      },
+      "timing_ms": {
+        "observed": {
+          "median_gap": 1.76725,
+          "window_duration": 8036.80063
+        },
+        "web": {
+          "median_gap": 1.28635,
+          "window_duration": 8039.19505
+        },
+        "tunnel": {
+          "median_gap": 1.6386,
+          "window_duration": 8028.33117
+        }
+      },
+      "weighted_distance_to_reference": {
+        "web": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00114931
+        },
+        "tunnel": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.0002925
+        }
+      },
+      "web_minus_tunnel": {
+        "by_group": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00085681
+        },
+        "by_feature": {
+          "client_to_server.packet_1": 0.0,
+          "client_to_server.packet_2": 0.0,
+          "client_to_server.packet_3": 0.0,
+          "client_to_server.packet_4": 0.0,
+          "client_to_server.median_size": 0.0,
+          "server_to_client.packet_1": 0.0,
+          "server_to_client.packet_2": 0.0,
+          "server_to_client.packet_3": 0.0,
+          "server_to_client.median_size": 0.0,
+          "client_fraction": 0.0,
+          "direction_change_fraction": 0.0,
+          "window_fill_fraction": 0.0,
+          "median_gap": 0.00086136,
+          "window_duration": -4.55e-06,
+          "server_to_client.packet_4": 0.0
+        }
+      },
+      "without_group": {
+        "packet_sizes": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.0008357,
+          "d_web": 0.00328374,
+          "ratio": 0.25449678,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "sustained"
+            }
+          }
+        },
+        "directions_and_count": {
+          "verdict": "possible_tunnel",
+          "d_tunnel": 0.00038999,
+          "d_web": 0.00153241,
+          "ratio": 0.25449678,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "sustained"
+            }
+          }
+        },
+        "timing": {
+          "verdict": "inconclusive",
+          "d_tunnel": 0.0,
+          "d_web": 0.0,
+          "ratio": null,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "sustained"
+            }
+          }
+        }
+      },
+      "individual_omissions_tested": [
+        "client_to_server.packet_1",
+        "client_to_server.packet_2",
+        "client_to_server.packet_3",
+        "client_to_server.packet_4",
+        "client_to_server.median_size",
+        "server_to_client.packet_1",
+        "server_to_client.packet_2",
+        "server_to_client.packet_3",
+        "server_to_client.median_size",
+        "client_fraction",
+        "direction_change_fraction",
+        "window_fill_fraction",
+        "median_gap",
+        "window_duration",
+        "server_to_client.packet_4"
+      ],
+      "individual_omissions_changing_verdict": {
+        "median_gap": {
+          "verdict": "web_like",
+          "d_tunnel": 6.67e-06,
+          "d_web": 1.88e-06,
+          "ratio": 0.2825209,
+          "nearest": {
+            "web": {
+              "group": "https1",
+              "phase": "warm",
+              "load": "sustained"
+            },
+            "tunnel": {
+              "group": "xray",
+              "phase": "warm",
+              "load": "sustained"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "status": "pass",
+  "utc": "2026-11-15T12:10:05.350975+00:00",
+  "seed": 20261115,
+  "plan": [
+    {
+      "kind": "quic",
+      "repetition": 2
+    },
+    {
+      "kind": "quic",
+      "repetition": 1
+    },
+    {
+      "kind": "udp",
+      "repetition": 1
+    },
+    {
+      "kind": "udp",
+      "repetition": 2
+    }
+  ],
+  "cases": [
+    {
+      "kind": "quic",
+      "repetition": 2,
+      "report": "01-quic-2.json",
+      "status": "pass",
+      "cleanup_ok": true
+    },
+    {
+      "kind": "quic",
+      "repetition": 1,
+      "report": "02-quic-1.json",
+      "status": "pass",
+      "cleanup_ok": true
+    },
+    {
+      "kind": "udp",
+      "repetition": 1,
+      "report": "03-udp-1.json",
+      "status": "pass",
+      "cleanup_ok": true
+    },
+    {
+      "kind": "udp",
+      "repetition": 2,
+      "report": "04-udp-2.json",
+      "status": "pass",
+      "cleanup_ok": true
+    }
+  ],
+  "images": {
+    "lab": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+    "quic": "sha256:d454dcfdcaeb85854522b57debda93d3a89508c3a49ad47ee9a7c3df7614b8c1"
+  },
+  "quic_runtime": {
+    "python": "3.12.16",
+    "aioquic": "1.8.0"
+  },
+  "docker_version": "27.5.1 linux/arm64",
+  "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+  "source_sha256": {
+    "packet_dataset/run_controls.py": "820664a2f2bc123edd535d4ae18abebfb409786ba24f0ec39939b9d1ee2fd7d3",
+    "packet_dataset/udp_control.py": "e365fe9ca728a1fd4b6c0f8daed46f51f4ffffe0b7d646a59f121832ec7ebaf0",
+    "packet_dataset/capture.py": "f5ad8036758e2a718d61d6d3690d4e501895298e9b89b2c3b3dd63dbea295049",
+    "packet_dataset/scenarios.py": "1bb1b652fb5dcd61943ea0622a29ba06803a601098b6caef23b1a716b81bbe6f",
+    "packet_dataset/quic-requirements-arm64.txt": "8e03f1c9f8acdc268456737357b03013a22063b22db914543920434ef044f21a",
+    "packet_capture.py": "b78dcc7cacc49ea1b34e9b9b409d223165753c80606308a9717598fb9a5dcc15",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+    "dpi_udp_awg/observer.py": "c220fcd10dfc5f5093e856bd00fad405ebd8b617e44a59baa452845ba5667d73"
+  },
+  "limitations": [
+    "isolated IPv4 only, not internet or HTTP/3",
+    "UDP echo and QUIC stream use distinct application framing",
+    "four sessions share one disposable project per protocol and repeat",
+    "userspace packet timestamps and active interface offloads affect measurements"
+  ]
+}

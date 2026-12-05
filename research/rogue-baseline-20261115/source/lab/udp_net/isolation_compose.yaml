@@ -1,0 +1,55 @@
+services:
+  client:
+    image: ${UDP_ISOLATION_IMAGE:?local image ID required}
+    pull_policy: never
+    command: ["python", "/lab/isolation_roles.py", "wait"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes: &code
+      - type: bind
+        source: ./isolation_roles.py
+        target: /lab/isolation_roles.py
+        read_only: true
+        bind: {create_host_path: false}
+    networks: [front]
+  proxy:
+    image: ${UDP_ISOLATION_IMAGE:?local image ID required}
+    pull_policy: never
+    command: ["python", "/lab/isolation_roles.py", "proxy"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes: *code
+    networks: [front, back]
+  server:
+    image: ${UDP_ISOLATION_IMAGE:?local image ID required}
+    pull_policy: never
+    command: ["python", "/lab/isolation_roles.py", "echo"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes: *code
+    networks: [back]
+  outside:
+    image: ${UDP_ISOLATION_IMAGE:?local image ID required}
+    pull_policy: never
+    command: ["python", "/lab/isolation_roles.py", "echo"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes: *code
+    networks: [outside]
+  outside_control:
+    image: ${UDP_ISOLATION_IMAGE:?local image ID required}
+    pull_policy: never
+    command: ["python", "/lab/isolation_roles.py", "wait"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes: *code
+    networks: [outside]
+networks:
+  front: {internal: true}
+  back: {internal: true}
+  outside: {internal: true}

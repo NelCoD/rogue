@@ -45,6 +45,20 @@ class ObservableTests(unittest.TestCase):
     def test_malformed_alpn_is_unknown(self):
         hello=bytearray(self.hello(['http/1.1'])[5:]); pos=hello.index(b'http/1.1'); hello[pos-1]=250
         self.assertIsNone(lab.tls_hello_alpn(hello))
+    def test_sequential_https_client_hellos_count_without_a_vpn_verdict(self):
+        from io import BytesIO
+        with patch.object(lab,'client_hello_window',lab.ClientHelloWindow()), \
+                patch.object(lab,'readjson',return_value={'mode':'pass'}), \
+                patch.object(lab,'connect'), patch.object(lab,'pump'), patch.object(lab,'append_event') as event:
+            for attempt in range(1,5):
+                client=Mock()
+                client.getpeername.return_value=('127.0.0.1',40000+attempt)
+                client.recv.side_effect=BytesIO(self.hello(['http/1.1'])).read
+                lab.dpi_handler(8000)(client)
+                record=event.call_args.args[0]
+                self.assertEqual(record['client_hello_group_60s'],{'count':attempt,'status':'lower_bound'})
+                self.assertEqual(record['action'],'pass')
+                self.assertIs(record['matched'],False)
     def test_rules_boundaries_and_unknown(self):
         r=lab.evaluate_rules([],1024,999.99,4095,True)
         self.assertEqual(r,{'alpn_no_http11':True,'hello_over_1024':False,'duration_ge_1000ms':False,'up_ge_4096':False})
@@ -123,9 +137,43 @@ class DpiMetadataTests(unittest.TestCase):
                 record=event.call_args.args[0]
                 self.assertEqual(record['action'],'blackhole' if mode=='sni_blackhole' else 'blocked')
                 self.assertEqual(record['tls_fingerprint'],metadata['fingerprint'])
+                self.assertIsNone(record['plaintext_client_certificate_visible'])
                 self.assertNotIn('sni',record)
                 if mode=='sni_blackhole': sleep.assert_called_once_with(.037)
                 else: sleep.assert_not_called()
+
+    def test_end_event_records_only_uplink_client_certificate_visibility(self):
+        from test_tls_identity_observer import SWITCH, certificate, record
+
+        def tcp_pair():
+            with socket.create_server(('127.0.0.1',0)) as listener:
+                sender=socket.create_connection(listener.getsockname(),timeout=3)
+                receiver,_=listener.accept()
+            return sender,receiver
+
+        hello=self.hello(alpn=b'http/1.1')
+        cert=certificate(b'client-name-must-not-be-logged')
+        for tail,visible in ((record(22,cert),True),(SWITCH,False),(b'',None)):
+            with self.subTest(visible=visible), contextlib.ExitStack() as stack:
+                client,incoming=tcp_pair()
+                outgoing,server=tcp_pair()
+                for sock in (client,incoming,outgoing,server): stack.enter_context(sock)
+                stack.enter_context(patch.object(lab,'connect',return_value=outgoing))
+                stack.enter_context(patch.object(lab,'readjson',return_value={'mode':'pass'}))
+                event=stack.enter_context(patch.object(lab,'append_event'))
+                # The server certificate is on the other side of the observer.
+                server.sendall(record(22,cert))
+                server.shutdown(socket.SHUT_WR)
+                wire=record(22,hello[:7])+record(22,hello[7:])+tail
+                client.sendall(wire)
+                client.shutdown(socket.SHUT_WR)
+                lab.dpi_handler(8000)(incoming)
+                self.assertEqual(lab.exact(server,len(wire)),wire)
+                observed=event.call_args.args[0]
+                self.assertEqual(observed['action'],'pass')
+                self.assertFalse(observed['matched'])
+                self.assertIs(observed['plaintext_client_certificate_visible'],visible)
+                self.assertNotIn('client-name-must-not-be-logged',str(observed))
 
 class WorkloadTests(unittest.TestCase):
     def test_large_and_sequential_responses(self):

@@ -1,0 +1,58 @@
+{
+  "status": "pass",
+  "utc": "2026-11-14T22:08:17.898319+00:00",
+  "images": {
+    "lab": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+    "awg": "sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613"
+  },
+  "prefix": "10.249",
+  "seed": 20261117,
+  "awg_profile": "junk3",
+  "shared_policy": true,
+  "plan": [
+    {
+      "block": 1,
+      "mode": "drop"
+    },
+    {
+      "block": 1,
+      "mode": "pass"
+    }
+  ],
+  "cases": [
+    {
+      "block": 1,
+      "mode": "drop",
+      "report": "01-drop-block1.json",
+      "status": "pass",
+      "cleanup_ok": true
+    },
+    {
+      "block": 1,
+      "mode": "pass",
+      "report": "02-pass-block1.json",
+      "status": "pass",
+      "cleanup_ok": true
+    }
+  ],
+  "docker_version": "27.5.1 linux/arm64",
+  "source_sha256": {
+    "dpi_udp_awg/run.py": "20e80ead250f65f4c43e56827aeac8b79cee086642c2c0d6b874442eecde129f",
+    "dpi_udp_awg/observer.py": "c220fcd10dfc5f5093e856bd00fad405ebd8b617e44a59baa452845ba5667d73",
+    "dpi_udp_awg/udp_control.py": "9c2d51ab6931dbb935e87e7dca746cf3bdf0e90840339ac087d6677e7d0622b4",
+    "resource_metrics.py": "795176d1a77d932de3554cd1a2232561dc6e73fae6ed0d0be540fdc6c3407ff9",
+    "awg_lab/run.py": "656c68e018a1aaa29c5b330f51db2554cc0b032a6f77f9bee2287f71473a94d7",
+    "awg_lab/prepare.py": "a451e381475482193574098bb65bd012f77d0cda2f97733ab7bdea60b5dc041a",
+    "awg_lab/roles.py": "4707675f2d88dc9c251eb1ce76c7f4db7c214f248806a0643ab24143a852d52a",
+    "awg_lab/keys.py": "f056a29804446b257058637ce695f8c35ca26cccef4831a94a65b682265e631c",
+    "udp_impair.py": "e5c912f40222dc8ed44e12859ffda0f812180563f263e08486916c66560a11bf",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+  },
+  "limitations": [
+    "AWG outer UDP proxy; application workload TCP; no packet-level observations",
+    "drop is unconditional UDP blackhole, not a DPI classifier or proof of censorship",
+    "first app session is not prewarmed; only the second after success is classified as warm",
+    "app uses fixed TCP adapters, unlike Rogue TUN; no UDP application comparison",
+    "no IPv6, DNS, host isolation or real network proof"
+  ]
+}

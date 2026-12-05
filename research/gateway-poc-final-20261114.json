@@ -1,0 +1,265 @@
+{
+  "schema": 1,
+  "status": "pass",
+  "utc": "2026-11-14T19:37:11.423268+00:00",
+  "project": "rogue-gateway-eee53b050887c63b",
+  "temporary_directory": "/var/folders/31/p_ptbty963qdytm6wvpknvs40000gn/T/rogue-gateway-_ngruuu0",
+  "image_id": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "prefix": "10.251",
+  "mtu": 1400,
+  "source_sha256": {
+    "gateway_poc/run.py": "53720e1849fbefea01f266977d10b2e4f1354b364061e68acf82730613a11901",
+    "gateway_poc/gateway.py": "cffb7b3d7a8cd407b87ab3c4128a1a0c0a1fe65e5d214e03438595cc926cebff",
+    "gateway_poc/resource.py": "749967b799d449d8b1d87719cc132282e976311da7d671378c2f1f043615740f",
+    "gateway_poc/probes.py": "239d9cd6aa7cf17153ae226d9f63190e95b5c3132935f9d922c1496c8f76a7a5",
+    "gateway_poc/translate.py": "6c9d058943643ea0a9aaa06aca35c5c7024230dc034260f8c108c1307107eb9d",
+    "tun_poc/peer.py": "0d0631059cfbbfd1b18c7f956b42971a4c6934f96bf0c17d0e3ac1ad3595cb94",
+    "tun_poc/control.py": "561b17e9dc8b626b3bf2b7e06b30fb47d9bc8b4736402101d232638024e382bd",
+    "tun_poc/checks.py": "96ef9cbdf27e2ba830e099a0b03fb5545ebccd69639ca38ddcc9d85966d910b7",
+    "tun_poc/run.py": "8ec46a98bbf1e43fd1b8fa73199a5429cf3caab795dc32282f43e5f2bfcac171",
+    "workload_contract.py": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74"
+  },
+  "workload_spec": {
+    "version": "http1-lab-v1",
+    "loads": {
+      "short": {
+        "path": "/short",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "large": {
+        "path": "/large",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "sequential": {
+        "path": "/short",
+        "requests": 3,
+        "pause_seconds": 0
+      },
+      "long": {
+        "path": "/short",
+        "requests": 2,
+        "pause_seconds": 1.0
+      }
+    },
+    "responses": {
+      "/short": {
+        "bytes": 24,
+        "sha256": "0388b0411431f887f15ea8b40180d6f6c7aad1a871dc657c6423af093b2a09ad"
+      },
+      "/large": {
+        "bytes": 786432,
+        "sha256": "19b37b48ffd9db0b1a2f8981ad40b4aa677944fa23cbcede1bb28c4b2f2dd9d6"
+      }
+    },
+    "request_template": "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: {connection}\r\n\r\n"
+  },
+  "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+  "limitations": [
+    "local Docker Linux only; no internet, Windows or DPI test",
+    "TCP-over-TCP; no loss/reordering, DNS, IPv6 or VPS test",
+    "one warm TLS tunnel, one sample per workload; not comparable to Xray or AWG",
+    "local image provenance, complete host isolation and behavior after crash are not proven"
+  ],
+  "docker_version": "27.5.1 linux/arm64",
+  "host_openssl": "OpenSSL 3.6.0 1 Oct 2025 (Library: OpenSSL 3.6.0 1 Oct 2025)",
+  "direct_controls_before": {
+    "resource_direct_positive": true,
+    "trap_direct_positive": true
+  },
+  "before_route": {
+    "direct_routes_unreachable": {
+      "resource": "ENETUNREACH",
+      "server_underlay": "ENETUNREACH"
+    },
+    "cap_eff": "0000000000000000"
+  },
+  "app_route": "10.251.1.20 via 10.251.1.3 dev eth0  src 10.251.1.2",
+  "resource_route": "10.251.3.20 via 10.251.3.2 dev eth0  src 10.251.3.3",
+  "server_forward_route": "10.251.3.3 from 10.251.3.20 dev eth0  iif rogue0",
+  "server_rp_filter": "/proc/sys/net/ipv4/conf/all/rp_filter 0\n/proc/sys/net/ipv4/conf/default/rp_filter 0\n/proc/sys/net/ipv4/conf/erspan0/rp_filter 0\n/proc/sys/net/ipv4/conf/eth0/rp_filter 0\n/proc/sys/net/ipv4/conf/eth1/rp_filter 0\n/proc/sys/net/ipv4/conf/gre0/rp_filter 0\n/proc/sys/net/ipv4/conf/gretap0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip6_vti0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip6gre0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip6tnl0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip_vti0/rp_filter 0\n/proc/sys/net/ipv4/conf/lo/rp_filter 0\n/proc/sys/net/ipv4/conf/rogue0/rp_filter 0\n/proc/sys/net/ipv4/conf/sit0/rp_filter 0\n/proc/sys/net/ipv4/conf/tunl0/rp_filter 0",
+  "resource_rp_filter": "/proc/sys/net/ipv4/conf/all/rp_filter 0\n/proc/sys/net/ipv4/conf/default/rp_filter 0\n/proc/sys/net/ipv4/conf/erspan0/rp_filter 0\n/proc/sys/net/ipv4/conf/eth0/rp_filter 0\n/proc/sys/net/ipv4/conf/gre0/rp_filter 0\n/proc/sys/net/ipv4/conf/gretap0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip6_vti0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip6gre0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip6tnl0/rp_filter 0\n/proc/sys/net/ipv4/conf/ip_vti0/rp_filter 0\n/proc/sys/net/ipv4/conf/lo/rp_filter 0\n/proc/sys/net/ipv4/conf/sit0/rp_filter 0\n/proc/sys/net/ipv4/conf/tunl0/rp_filter 0",
+  "server_forwarding": "/proc/sys/net/ipv4/conf/all/forwarding 1\n/proc/sys/net/ipv4/conf/default/forwarding 1\n/proc/sys/net/ipv4/conf/erspan0/forwarding 1\n/proc/sys/net/ipv4/conf/eth0/forwarding 1\n/proc/sys/net/ipv4/conf/eth1/forwarding 1\n/proc/sys/net/ipv4/conf/gre0/forwarding 1\n/proc/sys/net/ipv4/conf/gretap0/forwarding 1\n/proc/sys/net/ipv4/conf/ip6_vti0/forwarding 1\n/proc/sys/net/ipv4/conf/ip6gre0/forwarding 1\n/proc/sys/net/ipv4/conf/ip6tnl0/forwarding 1\n/proc/sys/net/ipv4/conf/ip_vti0/forwarding 1\n/proc/sys/net/ipv4/conf/lo/forwarding 1\n/proc/sys/net/ipv4/conf/rogue0/forwarding 1\n/proc/sys/net/ipv4/conf/sit0/forwarding 1\n/proc/sys/net/ipv4/conf/tunl0/forwarding 1",
+  "server_snmp_before": "Ip: Forwarding DefaultTTL InReceives InHdrErrors InAddrErrors ForwDatagrams InUnknownProtos InDiscards InDelivers OutRequests OutDiscards OutNoRoutes ReasmTimeout ReasmReqds ReasmOKs ReasmFails FragOKs FragFails FragCreates OutTransmits\nIp: 1 64 2 0 0 0 0 0 2 2 0 0 0 0 0 0 0 0 0 2\nIcmp: InMsgs InErrors InCsumErrors InDestUnreachs InTimeExcds InParmProbs InSrcQuenchs InRedirects InEchos InEchoReps InTimestamps InTimestampReps InAddrMasks InAddrMaskReps OutMsgs OutErrors OutRateLimitGlobal OutRateLimitHost OutDestUnreachs OutTimeExcds OutParmProbs OutSrcQuenchs OutRedirects OutEchos OutEchoReps OutTimestamps OutTimestampReps OutAddrMasks OutAddrMaskReps\nIcmp: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nTcp: RtoAlgorithm RtoMin RtoMax MaxConn ActiveOpens PassiveOpens AttemptFails EstabResets CurrEstab InSegs OutSegs RetransSegs InErrs OutRsts InCsumErrors\nTcp: 1 200 120000 -1 0 0 0 0 0 0 0 0 0 0 0\nUdp: InDatagrams NoPorts InErrors OutDatagrams RcvbufErrors SndbufErrors InCsumErrors IgnoredMulti MemErrors\nUdp: 2 0 0 2 0 0 0 0 0\nUdpLite: InDatagrams NoPorts InErrors OutDatagrams RcvbufErrors SndbufErrors InCsumErrors IgnoredMulti MemErrors\nUdpLite: 0 0 0 0 0 0 0 0 0",
+  "resource_snmp_before": "Ip: Forwarding DefaultTTL InReceives InHdrErrors InAddrErrors ForwDatagrams InUnknownProtos InDiscards InDelivers OutRequests OutDiscards OutNoRoutes ReasmTimeout ReasmReqds ReasmOKs ReasmFails FragOKs FragFails FragCreates OutTransmits\nIp: 1 64 1 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 0 1\nIcmp: InMsgs InErrors InCsumErrors InDestUnreachs InTimeExcds InParmProbs InSrcQuenchs InRedirects InEchos InEchoReps InTimestamps InTimestampReps InAddrMasks InAddrMaskReps OutMsgs OutErrors OutRateLimitGlobal OutRateLimitHost OutDestUnreachs OutTimeExcds OutParmProbs OutSrcQuenchs OutRedirects OutEchos OutEchoReps OutTimestamps OutTimestampReps OutAddrMasks OutAddrMaskReps\nIcmp: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\nTcp: RtoAlgorithm RtoMin RtoMax MaxConn ActiveOpens PassiveOpens AttemptFails EstabResets CurrEstab InSegs OutSegs RetransSegs InErrs OutRsts InCsumErrors\nTcp: 1 200 120000 -1 0 0 0 0 0 0 0 0 0 0 0\nUdp: InDatagrams NoPorts InErrors OutDatagrams RcvbufErrors SndbufErrors InCsumErrors IgnoredMulti MemErrors\nUdp: 1 0 0 1 0 0 0 0 0\nUdpLite: InDatagrams NoPorts InErrors OutDatagrams RcvbufErrors SndbufErrors InCsumErrors IgnoredMulti MemErrors\nUdpLite: 0 0 0 0 0 0 0 0 0",
+  "server_identity": {
+    "wrong_server_name_rejected": true
+  },
+  "bad_auth": {
+    "bad_auth_rejected": true
+  },
+  "server_policy_probe": {
+    "authenticated_injection_allowed_echo": true,
+    "authenticated_injection_denied_no_response": true
+  },
+  "server_injection_counters": {
+    "sent": 1,
+    "received": 1,
+    "rejected_out": 2,
+    "rejected_in": 3
+  },
+  "server_injection_rejected_samples": [
+    {
+      "direction": "out",
+      "length": 48,
+      "ip_version": 6
+    },
+    {
+      "direction": "out",
+      "length": 48,
+      "ip_version": 6
+    },
+    {
+      "direction": "in",
+      "src": "10.251.1.2",
+      "dst": "10.251.3.4",
+      "protocol": 17
+    },
+    {
+      "direction": "in",
+      "src": "10.251.1.9",
+      "dst": "10.251.3.3",
+      "protocol": 17
+    },
+    {
+      "direction": "in",
+      "src": "10.251.1.2",
+      "dst": "10.251.3.3",
+      "protocol": 17
+    }
+  ],
+  "direct_controls_after_policy": {
+    "resource_direct_positive": true,
+    "trap_direct_positive": true
+  },
+  "direct_routes_after_tunnel": {
+    "direct_routes_unreachable": {
+      "resource": "ENETUNREACH",
+      "server_underlay": "ENETUNREACH"
+    },
+    "cap_eff": "0000000000000000"
+  },
+  "networks": [
+    {
+      "name": "rogue-gateway-eee53b050887c63b_appnet",
+      "internal": true,
+      "subnets": [
+        "10.251.1.0/24"
+      ]
+    },
+    {
+      "name": "rogue-gateway-eee53b050887c63b_resourcenet",
+      "internal": true,
+      "subnets": [
+        "10.251.3.0/24"
+      ]
+    },
+    {
+      "name": "rogue-gateway-eee53b050887c63b_underlay",
+      "internal": true,
+      "subnets": [
+        "10.251.2.0/24"
+      ]
+    }
+  ],
+  "routes": {
+    "app": "10.251.1.0/24 dev eth0 scope link  src 10.251.1.2 \n10.251.1.20 via 10.251.1.3 dev eth0 \n10.251.1.21 via 10.251.1.3 dev eth0",
+    "client": "10.251.1.0/24 dev eth0 scope link  src 10.251.1.3 \n10.251.1.20 dev rogue0 scope link \n10.251.1.21 dev rogue0 scope link \n10.251.2.0/24 dev eth1 scope link  src 10.251.2.2 \n10.253.240.0/30 dev rogue0 scope link  src 10.253.240.2",
+    "server": "10.251.2.0/24 dev eth1 scope link  src 10.251.2.3 \n10.251.3.0/24 dev eth0 scope link  src 10.251.3.2 \n10.251.3.20 dev rogue0 scope link \n10.253.240.0/30 dev rogue0 scope link  src 10.253.240.1",
+    "resource": "10.251.3.0/24 dev eth0 scope link  src 10.251.3.3 \n10.251.3.20 via 10.251.3.2 dev eth0",
+    "trap": "10.251.3.0/24 dev eth0 scope link  src 10.251.3.4"
+  },
+  "container_runtime": "3.12.16 OpenSSL 3.5.9 29 Sep 2026",
+  "ip_forward": {
+    "client": "1",
+    "server": "1"
+  },
+  "positive": {
+    "cap_eff": "0000000000000000",
+    "tcp_echo_bytes_each_direction": 262144,
+    "tcp_sha256": "2312394bd99545d9de131c24efb781e765ac1aec243f2ed9347597a793a415e9",
+    "tcp_roundtrip_ms": 38.886,
+    "udp_payload_sizes": [
+      0,
+      1,
+      100,
+      1372
+    ],
+    "trap_timed_out": true,
+    "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+    "workloads": [
+      {
+        "load": "short",
+        "verified_bytes": 24,
+        "duration_ms": 94.876
+      },
+      {
+        "load": "large",
+        "verified_bytes": 786432,
+        "duration_ms": 188.951
+      },
+      {
+        "load": "sequential",
+        "verified_bytes": 72,
+        "duration_ms": 138.358
+      },
+      {
+        "load": "long",
+        "verified_bytes": 48,
+        "duration_ms": 1092.119
+      }
+    ]
+  },
+  "direct_controls_after": {
+    "resource_direct_positive": true,
+    "trap_direct_positive": true
+  },
+  "after_stop": {
+    "resource_unreachable_after_stop": true,
+    "error": "TimeoutError",
+    "cap_eff": "0000000000000000"
+  },
+  "resource_and_trap_alive_after_stop": {
+    "resource_direct_positive": true,
+    "trap_direct_positive": true
+  },
+  "client_tun_removed_after_stop": true,
+  "client_events": [
+    {
+      "event": "authenticated",
+      "role": "client",
+      "tls": "TLSv1.3"
+    },
+    {
+      "event": "relay_stopped",
+      "role": "client",
+      "counters": {
+        "sent": 696,
+        "received": 942,
+        "rejected_out": 3,
+        "rejected_in": 0
+      },
+      "rejected_samples": [
+        {
+          "direction": "out",
+          "length": 48,
+          "ip_version": 6
+        },
+        {
+          "direction": "out",
+          "length": 48,
+          "ip_version": 6
+        },
+        {
+          "direction": "out",
+          "src": "10.251.1.2",
+          "dst": "10.251.3.4",
+          "protocol": 17
+        }
+      ]
+    }
+  ],
+  "cleanup_ok": true,
+  "temporary_directory_removed": true
+}

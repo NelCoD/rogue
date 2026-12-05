@@ -1,10 +1,10 @@
 """Aggregate matching workloads from the two fixed-seed comparison reports."""
-import json, statistics, sys
+import json, sys
 from pathlib import Path
 from collections import Counter
 files=[Path(x) for x in sys.argv[1:]]
 reports=[json.loads(p.read_text()) for p in files]
-identity=lambda r:(r['code_sha256'],r['h2_tunnel_sha256'],r['h2_control_sha256'],r['requirements_sha256'],r['rule_version'])
+identity=lambda r:(r['code_sha256'],r['h2_tunnel_sha256'],r['h2_control_sha256'],r['requirements_sha256'],r['rule_version'],r.get('workload_spec_sha256'))
 if len(reports)<2 or len({identity(r) for r in reports})!=1: raise SystemExit('Reports have different code/rules or insufficient seeds')
 rows=[s for report in reports for s in report['sessions']]
 groups=[('vpn','baseline'),('vpn','h2'),('vpn','paced'),('https','baseline'),('https_h2','baseline'),('https_no_alpn','baseline')]

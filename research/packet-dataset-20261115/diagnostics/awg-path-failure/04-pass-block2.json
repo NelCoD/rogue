@@ -1,0 +1,102 @@
+{
+  "mode": "pass",
+  "project": "rogue-awg-dpi-50b24d1f7c73421a",
+  "status": "fail",
+  "stage": "application_sessions",
+  "cleanup_ok": true,
+  "tun_probes": {
+    "without_device": {
+      "device_open": false,
+      "created": false,
+      "errno": 2
+    },
+    "without_net_admin": {
+      "device_open": true,
+      "created": false,
+      "errno": 1
+    },
+    "with_net_admin": {
+      "device_open": true,
+      "created": true,
+      "errno": null
+    }
+  },
+  "peer_profiles": {
+    "awg_client": {
+      "role": "client",
+      "status": "profile_verified",
+      "backend": "uapi",
+      "profile": "junk3",
+      "junk": {
+        "jc": 3,
+        "jmin": 40,
+        "jmax": 80
+      }
+    },
+    "awg_server": {
+      "role": "server",
+      "status": "profile_verified",
+      "backend": "uapi",
+      "profile": "default",
+      "junk": {
+        "jc": 0,
+        "jmin": 0,
+        "jmax": 0
+      }
+    }
+  },
+  "app_direct_bypass": "unreachable",
+  "resource_direct_positive": true,
+  "sessions": [
+    {
+      "kind": "awg",
+      "variant": "junk3",
+      "load": "short",
+      "repetition": 1,
+      "tunnel_id": "rogue-awg-dpi-50b24d1f7c73421a",
+      "measurement_mode": "first_app_session_no_prewarm",
+      "outcome": "success",
+      "latency_ms": 24.79,
+      "connect_ms": 6.89,
+      "first_verified_ms": 24.70474998699501,
+      "useful_up": 59,
+      "useful_down": 24,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 17.81
+        }
+      ],
+      "session_duration_ms": 24.81,
+      "state": "first_attempt"
+    },
+    {
+      "kind": "awg",
+      "variant": "junk3",
+      "load": "short",
+      "repetition": 2,
+      "tunnel_id": "rogue-awg-dpi-50b24d1f7c73421a",
+      "measurement_mode": "warm_tunnel_tcp_session",
+      "outcome": "success",
+      "latency_ms": 8.59,
+      "connect_ms": 6.75,
+      "first_verified_ms": 8.538957976270467,
+      "useful_up": 59,
+      "useful_down": 24,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.78
+        }
+      ],
+      "session_duration_ms": 8.59,
+      "state": "warm_after_success"
+    }
+  ],
+  "reason": "[Errno 17] File exists: '/private/tmp/rogue-awg-dpi-tggrkbfk/lab'",
+  "app_log": "",
+  "observer_log": "{\"event\": \"listening\"}",
+  "awg_client_log": "{\"role\": \"client\", \"status\": \"profile_verified\", \"backend\": \"uapi\", \"profile\": \"junk3\", \"junk\": {\"jc\": 3, \"jmin\": 40, \"jmax\": 80}}\n{\"role\": \"proxy\", \"status\": \"listening\"}",
+  "awg_server_log": "{\"role\": \"server\", \"status\": \"profile_verified\", \"backend\": \"uapi\", \"profile\": \"default\", \"junk\": {\"jc\": 0, \"jmin\": 0, \"jmax\": 0}}\n{\"role\": \"proxy\", \"status\": \"listening\"}",
+  "control_log": ""
+}

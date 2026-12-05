@@ -1,0 +1,35 @@
+{
+  "name": "rogue-xray-tun-probe-76b9f009d641",
+  "xray_image": "sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75",
+  "probe_image": "sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774",
+  "config": {
+    "log": {
+      "loglevel": "warning"
+    },
+    "inbounds": [
+      {
+        "protocol": "tun",
+        "settings": {
+          "name": "rogue0",
+          "mtu": 1400,
+          "gateway": [
+            "10.253.240.2/30"
+          ]
+        }
+      }
+    ],
+    "outbounds": [
+      {
+        "protocol": "freedom"
+      }
+    ]
+  },
+  "config_sha256": "7907ec1f3f1cc76ba9fb16979b83c091a460eac84ce4c79cfa2bf97e7c453a9e",
+  "user": "0",
+  "status": "pass",
+  "state": "running",
+  "logs": "Xray 26.11.9 (Xray, Penetrates Everything.) Custom (go1.27.4 linux/arm64)\nA unified platform for anti-censorship.\n2026/11/14 20:51:39.351525 [Info] infra/conf/serial: Reading config: &{Name:/tun-config.json Format:json}\n2026/11/14 20:51:39.354550 [Warning] core: Xray 26.11.9 started",
+  "interface": "11: rogue0: <POINTOPOINT,MULTICAST,NOARP,UP,LOWER_UP> mtu 1400 qdisc pfifo_fast state UNKNOWN qlen 500\n    inet 10.253.240.2/30 brd 10.253.240.3 scope global rogue0\n       valid_lft forever preferred_lft forever",
+  "routes": "10.253.240.0/30 dev rogue0 scope link  src 10.253.240.2",
+  "cleanup_ok": true
+}

@@ -1,0 +1,115 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/netip"
+	"os"
+	"path/filepath"
+)
+
+type settings struct {
+	Endpoint   netip.Addr   `json:"endpoint"`
+	Port       uint16       `json:"port"`
+	ServerName string       `json:"server_name"`
+	Subnet     netip.Prefix `json:"test_subnet"`
+	DNS        netip.Addr   `json:"dns"`
+}
+
+type importProfile struct {
+	settings
+	CA          string `json:"ca"`
+	Certificate string `json:"certificate"`
+	Key         string `json:"key"`
+}
+
+type identity struct {
+	settings
+	CA          []byte
+	Certificate []byte
+	PrivateKey  []byte
+}
+
+func (p *settings) validate() error {
+	tun := device.Masked()
+	if !p.Endpoint.Is4() || !p.Endpoint.IsGlobalUnicast() || tun.Contains(p.Endpoint) {
+		return errors.New("endpoint must be a unicast IPv4 address outside tunnel link")
+	}
+	if p.Port == 0 {
+		p.Port = 4433
+	}
+	if p.ServerName == "" {
+		p.ServerName = p.Endpoint.String()
+	}
+	if !p.Subnet.Addr().Is4() || p.Subnet != p.Subnet.Masked() || p.Subnet.Contains(p.Endpoint) || p.Subnet.Overlaps(tun) {
+		return errors.New("test_subnet must be an IPv4 network excluding the endpoint and tunnel link")
+	}
+	if !p.DNS.Is4() || !p.DNS.IsGlobalUnicast() || p.Endpoint == p.DNS || tun.Contains(p.DNS) {
+		return errors.New("dns must be a unicast IPv4 resolver reachable via the gateway")
+	}
+	return nil
+}
+
+func readSmall(path string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, 65537))
+	if len(b) > 65536 {
+		return nil, errors.New("profile input exceeds 64 KiB")
+	}
+	return b, err
+}
+
+func loadImport(path string) (*identity, error) {
+	b, err := readSmall(path)
+	if err != nil {
+		return nil, err
+	}
+	var p importProfile
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&p); err != nil {
+		return nil, errors.New("invalid profile JSON")
+	}
+	if dec.Decode(new(any)) != io.EOF {
+		return nil, errors.New("unexpected data after profile")
+	}
+	if err := p.validate(); err != nil {
+		return nil, err
+	}
+	id := identity{settings: p.settings}
+	for _, input := range []struct {
+		file string
+		dest *[]byte
+	}{{p.CA, &id.CA}, {p.Certificate, &id.Certificate}, {p.Key, &id.PrivateKey}} {
+		if !filepath.IsLocal(input.file) {
+			return nil, errors.New("credential files must be relative to profile directory")
+		}
+		*input.dest, err = readSmall(filepath.Join(filepath.Dir(path), input.file))
+		if err != nil {
+			return nil, errors.New("cannot read profile credential file")
+		}
+	}
+	if _, err := clientTLS(id.ServerName, id.CA, id.Certificate, id.PrivateKey); err != nil {
+		clear(id.PrivateKey)
+		return nil, err
+	}
+	return &id, nil
+}
+
+// CIDR siblings along the endpoint's path cover all IPv4 except that /32.
+// Its pre-existing route (including on-link, DHCP or VPN routes) stays in effect.
+func fullRoutes(endpoint netip.Addr) []netip.Prefix {
+	var routes []netip.Prefix
+	for bit := 0; bit < 32; bit++ {
+		a := endpoint.As4()
+		a[bit/8] ^= 0x80 >> (bit % 8)
+		routes = append(routes, netip.PrefixFrom(netip.AddrFrom4(a), bit+1).Masked())
+	}
+	return routes
+}

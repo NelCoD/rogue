@@ -1,0 +1,514 @@
+{
+  "mode": "pass",
+  "project": "rogue-dpi-tcp-a32f35d11c5f6617",
+  "status": "pass",
+  "cleanup_ok": true,
+  "fixture_alt_sni": false,
+  "fixture_fault_after_workload": false,
+  "stage": "complete",
+  "direct_underlay_bypass": "unreachable",
+  "app_direct_resource_bypass": "unreachable",
+  "resource_direct_positive": true,
+  "controls": [
+    {
+      "sni": "control.local",
+      "outcome": "success"
+    },
+    {
+      "sni": "rogue-server",
+      "outcome": "success"
+    }
+  ],
+  "https_direct_positive": {
+    "outcome": "success"
+  },
+  "https_control": {
+    "outcome": "success"
+  },
+  "client_events": [
+    {
+      "event": "kernel_rules_installed",
+      "role": "client",
+      "rules": [
+        {
+          "chain": "forward",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "forward",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "forward",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "forward",
+          "expressions": [
+            "counter"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "prerouting",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate",
+            "nat"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        },
+        {
+          "chain": "prerouting",
+          "expressions": [
+            "payload",
+            "cmp",
+            "payload",
+            "cmp",
+            "counter",
+            "immediate",
+            "nat"
+          ],
+          "counters": [
+            {
+              "bytes": 0,
+              "packets": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "event": "authenticated",
+      "role": "client",
+      "tls": "TLSv1.3",
+      "tcp_nodelay": 0
+    }
+  ],
+  "workload": {
+    "kind": "rogue",
+    "variant": "tun-mtls-tcp-kernel-nat",
+    "load": "short",
+    "repetition": 1,
+    "tunnel_id": "rogue-dpi-tcp-a32f35d11c5f6617",
+    "measurement_mode": "warm_tunnel_tcp_session",
+    "outcome": "success",
+    "latency_ms": 91.23,
+    "connect_ms": 9.18,
+    "first_verified_ms": 91.19783400092274,
+    "useful_up": 59,
+    "useful_down": 24,
+    "attempts": [
+      {
+        "outcome": "success",
+        "latency_ms": 82.01
+      }
+    ],
+    "workload_source_sha256": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+    "contract_source_sha256": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+    "session_duration_ms": 91.24
+  },
+  "resource_metrics": {
+    "before": {
+      "status": "ok",
+      "roles": {
+        "client": {
+          "container_id": "9366c5fe526d988d75e3c1db80a174520589cf92ec73a482bb32d7f621b68ef6",
+          "monotonic_ns": 324157614261041,
+          "cpu_total_ns": 189628000,
+          "interfaces": {
+            "eth0": {
+              "rx_bytes": 656,
+              "tx_bytes": 0
+            },
+            "eth1": {
+              "rx_bytes": 4736,
+              "tx_bytes": 3018
+            }
+          },
+          "memory_usage_bytes": 11923456
+        },
+        "server": {
+          "container_id": "adc241c45881ecb164445bf1e44d0c26cdae31275fedfe4046ad51ce43432b16",
+          "monotonic_ns": 324159635579083,
+          "cpu_total_ns": 293946000,
+          "interfaces": {
+            "eth0": {
+              "rx_bytes": 10747,
+              "tx_bytes": 12599
+            },
+            "eth1": {
+              "rx_bytes": 1774,
+              "tx_bytes": 356
+            }
+          },
+          "memory_usage_bytes": 11649024
+        }
+      },
+      "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+    },
+    "after": {
+      "status": "ok",
+      "roles": {
+        "client": {
+          "container_id": "9366c5fe526d988d75e3c1db80a174520589cf92ec73a482bb32d7f621b68ef6",
+          "monotonic_ns": 324162700068125,
+          "cpu_total_ns": 195172000,
+          "interfaces": {
+            "eth0": {
+              "rx_bytes": 1329,
+              "tx_bytes": 528
+            },
+            "eth1": {
+              "rx_bytes": 6030,
+              "tx_bytes": 4223
+            }
+          },
+          "memory_usage_bytes": 11927552
+        },
+        "server": {
+          "container_id": "adc241c45881ecb164445bf1e44d0c26cdae31275fedfe4046ad51ce43432b16",
+          "monotonic_ns": 324164723869583,
+          "cpu_total_ns": 298830000,
+          "interfaces": {
+            "eth0": {
+              "rx_bytes": 11952,
+              "tx_bytes": 13673
+            },
+            "eth1": {
+              "rx_bytes": 2260,
+              "tx_bytes": 897
+            }
+          },
+          "memory_usage_bytes": 11657216
+        }
+      },
+      "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+    },
+    "delta": {
+      "status": "ok",
+      "roles": {
+        "client": {
+          "cpu_ns": 5544000,
+          "elapsed_ns": 5085807084,
+          "interfaces": {
+            "eth0": {
+              "rx_bytes": 673,
+              "tx_bytes": 528
+            },
+            "eth1": {
+              "rx_bytes": 1294,
+              "tx_bytes": 1205
+            }
+          },
+          "memory_usage_before_bytes": 11923456,
+          "memory_usage_after_bytes": 11927552
+        },
+        "server": {
+          "cpu_ns": 4884000,
+          "elapsed_ns": 5088290500,
+          "interfaces": {
+            "eth0": {
+              "rx_bytes": 1205,
+              "tx_bytes": 1074
+            },
+            "eth1": {
+              "rx_bytes": 486,
+              "tx_bytes": 541
+            }
+          },
+          "memory_usage_before_bytes": 11649024,
+          "memory_usage_after_bytes": 11657216
+        }
+      },
+      "peer_cpu_ns": 10428000,
+      "peer_ethernet_bytes": 7006,
+      "scope": "sum of peer cgroup CPU and all peer ethernet RX/TX; includes multiple boundaries and measurement overhead"
+    }
+  },
+  "bulk_workload": {
+    "kind": "rogue",
+    "variant": "tun-mtls-tcp-kernel-nat",
+    "load": "large",
+    "repetition": 1,
+    "tunnel_id": "rogue-dpi-tcp-a32f35d11c5f6617",
+    "measurement_mode": "warm_tunnel_tcp_session",
+    "outcome": "success",
+    "latency_ms": 110.12,
+    "connect_ms": 7.79,
+    "first_verified_ms": 110.07687501842156,
+    "useful_up": 59,
+    "useful_down": 786432,
+    "attempts": [
+      {
+        "outcome": "success",
+        "latency_ms": 102.28
+      }
+    ],
+    "workload_source_sha256": "777485197cd3ccfb387d1b920bd43b8c03dd24fbe8d9802cf3d8b357115c22f7",
+    "contract_source_sha256": "6a8c3ced2578f9e593c2d3f0a69d9f2a3ae670ef208719dff2c87050d115dc74",
+    "session_duration_ms": 110.13
+  },
+  "bulk_metrics": {
+    "before": {
+      "status": "ok",
+      "roles": {
+        "client": {
+          "container_id": "9366c5fe526d988d75e3c1db80a174520589cf92ec73a482bb32d7f621b68ef6",
+          "monotonic_ns": 324166755194250,
+          "cpu_total_ns": 198043000,
+          "interfaces": {
+            "eth0": {
+              "rx_bytes": 1371,
+              "tx_bytes": 570
+            },
+            "eth1": {
+              "rx_bytes": 6030,
+              "tx_bytes": 4223
+            }
+          },
+          "memory_usage_bytes": 11927552
+        },
+        "server": {
+          "container_id": "adc241c45881ecb164445bf1e44d0c26cdae31275fedfe4046ad51ce43432b16",
+          "monotonic_ns": 324168777960791,
+          "cpu_total_ns": 302497000,
+          "interfaces": {
+            "eth0": {
+              "rx_bytes": 11952,
+              "tx_bytes": 13673
+            },
+            "eth1": {
+              "rx_bytes": 2260,
+              "tx_bytes": 897
+            }
+          },
+          "memory_usage_bytes": 11657216
+        }
+      },
+      "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+    },
+    "after": {
+      "status": "ok",
+      "roles": {
+        "client": {
+          "container_id": "9366c5fe526d988d75e3c1db80a174520589cf92ec73a482bb32d7f621b68ef6",
+          "monotonic_ns": 324170912547916,
+          "cpu_total_ns": 235788000,
+          "interfaces": {
+            "eth0": {
+              "rx_bytes": 19798,
+              "tx_bytes": 826904
+            },
+            "eth1": {
+              "rx_bytes": 866238,
+              "tx_bytes": 49784
+            }
+          },
+          "memory_usage_bytes": 11943936
+        },
+        "server": {
+          "container_id": "adc241c45881ecb164445bf1e44d0c26cdae31275fedfe4046ad51ce43432b16",
+          "monotonic_ns": 324172965941416,
+          "cpu_total_ns": 341727000,
+          "interfaces": {
+            "eth0": {
+              "rx_bytes": 58899,
+              "tx_bytes": 885101
+            },
+            "eth1": {
+              "rx_bytes": 812252,
+              "tx_bytes": 20504
+            }
+          },
+          "memory_usage_bytes": 11673600
+        }
+      },
+      "scope": "peer containers; ethernet interfaces only; snapshots sequential"
+    },
+    "delta": {
+      "status": "ok",
+      "roles": {
+        "client": {
+          "cpu_ns": 37745000,
+          "elapsed_ns": 4157353666,
+          "interfaces": {
+            "eth0": {
+              "rx_bytes": 18427,
+              "tx_bytes": 826334
+            },
+            "eth1": {
+              "rx_bytes": 860208,
+              "tx_bytes": 45561
+            }
+          },
+          "memory_usage_before_bytes": 11927552,
+          "memory_usage_after_bytes": 11943936
+        },
+        "server": {
+          "cpu_ns": 39230000,
+          "elapsed_ns": 4187980625,
+          "interfaces": {
+            "eth0": {
+              "rx_bytes": 46947,
+              "tx_bytes": 871428
+            },
+            "eth1": {
+              "rx_bytes": 809992,
+              "tx_bytes": 19607
+            }
+          },
+          "memory_usage_before_bytes": 11657216,
+          "memory_usage_after_bytes": 11673600
+        }
+      },
+      "peer_cpu_ns": 76975000,
+      "peer_ethernet_bytes": 3498504,
+      "scope": "sum of peer cgroup CPU and all peer ethernet RX/TX; includes multiple boundaries and measurement overhead"
+    }
+  },
+  "observer_events": [
+    {
+      "event": "decision",
+      "mode": "pass",
+      "source_ip": "10.249.2.4",
+      "source_port": 56390,
+      "observation": "known",
+      "action": "pass",
+      "first_record_bytes": 1473,
+      "sni": "control.local",
+      "fingerprint": "5a73e6404c531a5bd8a9cc422bffa976faa318714376d5f12784e3b54ff0426f"
+    },
+    {
+      "event": "decision",
+      "mode": "pass",
+      "source_ip": "10.249.2.4",
+      "source_port": 47130,
+      "observation": "known",
+      "action": "pass",
+      "first_record_bytes": 1472,
+      "sni": "rogue-server",
+      "fingerprint": "5a73e6404c531a5bd8a9cc422bffa976faa318714376d5f12784e3b54ff0426f"
+    },
+    {
+      "event": "decision",
+      "mode": "pass",
+      "source_ip": "10.249.2.4",
+      "source_port": 47144,
+      "observation": "known",
+      "action": "pass",
+      "first_record_bytes": 1516,
+      "sni": "web.local",
+      "fingerprint": "d1bda32b98fb76bc28e102217426829fd5b55c1152839278d4d075149a18a02d"
+    },
+    {
+      "event": "decision",
+      "mode": "pass",
+      "source_ip": "10.249.2.2",
+      "source_port": 42602,
+      "observation": "known",
+      "action": "pass",
+      "first_record_bytes": 1472,
+      "sni": "rogue-server",
+      "fingerprint": "5a73e6404c531a5bd8a9cc422bffa976faa318714376d5f12784e3b54ff0426f"
+    }
+  ],
+  "observer_accepts": [
+    {
+      "event": "accepted",
+      "source_ip": "10.249.2.4",
+      "source_port": 56390
+    },
+    {
+      "event": "accepted",
+      "source_ip": "10.249.2.4",
+      "source_port": 47130
+    },
+    {
+      "event": "accepted",
+      "source_ip": "10.249.2.4",
+      "source_port": 47144
+    },
+    {
+      "event": "accepted",
+      "source_ip": "10.249.2.2",
+      "source_port": 42602
+    }
+  ],
+  "networks": [
+    {
+      "name": "rogue-dpi-tcp-a32f35d11c5f6617_appnet",
+      "internal": true
+    },
+    {
+      "name": "rogue-dpi-tcp-a32f35d11c5f6617_back",
+      "internal": true
+    },
+    {
+      "name": "rogue-dpi-tcp-a32f35d11c5f6617_front",
+      "internal": true
+    },
+    {
+      "name": "rogue-dpi-tcp-a32f35d11c5f6617_resourcenet",
+      "internal": true
+    }
+  ],
+  "status_meaning": "measurement and controls valid; candidate outcome is reported separately"
+}
