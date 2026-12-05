@@ -24,9 +24,25 @@ const usage = "rogue import PROFILE.json | connect split | connect full | status
 const allBlocks = 4
 
 func (s *installation) stage(mode, state string) error {
+	// Windows can reject replacement of the status file while a reader has it open.
+	lock, err := s.lockFile("status", windows.LOCKFILE_EXCLUSIVE_LOCK)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
 	line := fmt.Sprintf("%s %s pid=%d", mode, state, os.Getpid())
 	fmt.Println(line)
 	return atomicWrite(s.path("status"), []byte(line))
+}
+
+func (s *installation) readStatus() (string, error) {
+	lock, err := s.lockFile("status", 0) // Shared, waiting for an in-progress update.
+	if err != nil {
+		return "", err
+	}
+	defer lock.Close()
+	b, err := os.ReadFile(s.path("status"))
+	return string(b), err
 }
 
 func (s *installation) connect(ctx context.Context, full bool) error {
@@ -182,11 +198,13 @@ func (s *installation) status() error {
 	if err == nil {
 		run.Close()
 	} else if errors.Is(err, windows.ERROR_LOCK_VIOLATION) {
-		b, err := os.ReadFile(s.path("status"))
-		if err != nil {
+		current, err := s.readStatus()
+		if os.IsNotExist(err) {
 			state = "starting"
+		} else if err != nil {
+			return err
 		} else {
-			state = string(b)
+			state = current
 		}
 	} else {
 		return err

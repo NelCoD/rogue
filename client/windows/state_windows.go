@@ -77,11 +77,15 @@ func (s *installation) policy(op int) (uint32, error) {
 func (s *installation) path(name string) string { return filepath.Join(s.data, name) }
 
 func (s *installation) lock(name string) (*os.File, error) {
+	return s.lockFile(name, windows.LOCKFILE_EXCLUSIVE_LOCK|windows.LOCKFILE_FAIL_IMMEDIATELY)
+}
+
+func (s *installation) lockFile(name string, flags uint32) (*os.File, error) {
 	f, err := os.OpenFile(s.path(name+".lock"), os.O_CREATE|os.O_RDWR, 0600)
 	if err != nil {
 		return nil, err
 	}
-	err = windows.LockFileEx(windows.Handle(f.Fd()), windows.LOCKFILE_EXCLUSIVE_LOCK|windows.LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, new(windows.Overlapped))
+	err = windows.LockFileEx(windows.Handle(f.Fd()), flags, 0, 1, 0, new(windows.Overlapped))
 	if err != nil {
 		f.Close()
 		return nil, err
