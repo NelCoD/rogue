@@ -40,14 +40,15 @@ static DWORD openEngine(BOOL dynamic, HANDLE *engine) {
     return FwpmEngineOpen0(NULL, RPC_C_AUTHN_WINNT, NULL, &session, engine);
 }
 
-static DWORD addRule(HANDLE engine, unsigned layer, FWPM_FILTER_CONDITION0 *conditions, UINT32 count) {
+static DWORD addWeighted(HANDLE engine, unsigned layer, FWPM_FILTER_CONDITION0 *conditions,
+                         UINT32 count, UINT8 weight, BOOL permit) {
     FWPM_FILTER0 rule = {0};
-    rule.displayData.name = conditions ? L"Rogue VPN session permit" : L"Rogue VPN outbound block";
+    rule.displayData.name = permit ? L"Rogue VPN session permit" : L"Rogue VPN outbound block";
     rule.layerKey = layers[layer];
     rule.subLayerKey = sublayer;
     rule.weight.type = FWP_UINT8;
-    rule.weight.uint8 = conditions ? 12 : 0;
-    rule.action.type = conditions ? FWP_ACTION_PERMIT : FWP_ACTION_BLOCK;
+    rule.weight.uint8 = weight;
+    rule.action.type = permit ? FWP_ACTION_PERMIT : FWP_ACTION_BLOCK;
     rule.numFilterConditions = count;
     rule.filterCondition = conditions;
     if (!conditions) {
@@ -55,6 +56,10 @@ static DWORD addRule(HANDLE engine, unsigned layer, FWPM_FILTER_CONDITION0 *cond
         rule.filterKey = blockKey(layer);
     }
     return FwpmFilterAdd0(engine, &rule, NULL, NULL);
+}
+
+static DWORD addRule(HANDLE engine, unsigned layer, FWPM_FILTER_CONDITION0 *conditions, UINT32 count) {
+    return addWeighted(engine, layer, conditions, count, conditions ? 12 : 0, conditions != NULL);
 }
 
 // op 0 queries, 1 arms, 2 disarms. All mutations are one transaction.
@@ -153,3 +158,61 @@ cleanup:
 }
 
 __declspec(dllexport) DWORD WINAPI GuardClose(HANDLE engine) { return FwpmEngineClose0(engine); }
+
+// One dynamic session per uplink. Existing permits (12) for the tunnel,
+// gateway process and DHCP precede the port-53 deny (10), RU permits (8)
+// and persistent default deny (0), in this order within our sublayer.
+typedef struct { UINT32 first, last; } IP_SPAN;
+__declspec(dllexport) DWORD WINAPI GuardDirect(UINT64 luid, const IP_SPAN *spans,
+                                               UINT32 count, HANDLE *result) {
+    if (!luid || !spans || !count || count > 65536 || !result) return ERROR_INVALID_PARAMETER;
+    HANDLE engine = NULL;
+    DWORD err = openEngine(TRUE, &engine);
+    if (err) return err;
+    err = FwpmTransactionBegin0(engine, 0);
+    if (err) { FwpmEngineClose0(engine); return err; }
+    FWPM_FILTER_CONDITION0 dns[] = {
+        number(luidField, FWP_UINT64, 0), number(remotePort, FWP_UINT16, 53),
+        number(protocol, FWP_UINT8, IPPROTO_TCP)
+    };
+    dns[0].conditionValue.uint64 = &luid;
+    for (unsigned layer = TRANSPORT4; !err && layer <= CONNECT4; ++layer) {
+        dns[2].conditionValue.uint8 = IPPROTO_TCP;
+        err = addWeighted(engine, layer, dns, 3, 10, FALSE);
+        dns[2].conditionValue.uint8 = IPPROTO_UDP;
+        if (!err) err = addWeighted(engine, layer, dns, 3, 10, FALSE);
+    }
+    // WFP ORs consecutive conditions on the same field. The interface
+    // remains an independent AND condition. Keep the exact address bounds
+    // and the three filtering layers, but amortize BFE RPC per group.
+    enum { BATCH = 64 };
+    FWP_RANGE0 ranges[BATCH] = {0};
+    FWPM_FILTER_CONDITION0 direct[BATCH + 1];
+    direct[0] = number(luidField, FWP_UINT64, 0);
+    direct[0].conditionValue.uint64 = &luid;
+    for (UINT32 start = 0; !err && start < count; start += BATCH) {
+        UINT32 n = count - start;
+        if (n > BATCH) n = BATCH;
+        for (UINT32 i = 0; i < n; ++i) {
+            const UINT32 j = start + i;
+            if (spans[j].first > spans[j].last || (j && spans[j-1].last >= spans[j].first)) {
+                err = ERROR_INVALID_DATA;
+                break;
+            }
+            ranges[i].valueLow.type = ranges[i].valueHigh.type = FWP_UINT32;
+            ranges[i].valueLow.uint32 = spans[j].first;
+            ranges[i].valueHigh.uint32 = spans[j].last;
+            direct[i+1] = number(remoteIP, FWP_RANGE_TYPE, 0);
+            direct[i+1].matchType = FWP_MATCH_RANGE;
+            direct[i+1].conditionValue.rangeValue = &ranges[i];
+        }
+        for (unsigned layer = 0; !err && layer < COUNT; ++layer) {
+            if (layer != PACKET6) err = addWeighted(engine, layer, direct, n + 1, 8, TRUE);
+        }
+    }
+    if (!err) err = FwpmTransactionCommit0(engine);
+    else FwpmTransactionAbort0(engine);
+    if (err) FwpmEngineClose0(engine);
+    else *result = engine;
+    return err;
+}

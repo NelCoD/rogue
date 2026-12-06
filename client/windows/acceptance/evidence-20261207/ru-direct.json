@@ -1,0 +1,92 @@
+{
+  "target": "ru-direct",
+  "start_utc": "2026-12-06T21:00:52.673751+00:00",
+  "outcome": "passed",
+  "stage": "finished",
+  "git_commit": "2977c01ce77a42914843926fbda9f664c3a7d317",
+  "worktree_dirty": true,
+  "archive": "state\\candidates\\ru-direct\\rogue-vpn-windows-x64.zip",
+  "zip_sha256": "64e66306835e734163e2d64c7fdfd4b6b83e294d7fcf6783a311ad1fea877ffb",
+  "vm_image": "sha256:3d9eecf1b2f31ae4f10544897fb57dd28a42e61c105052078c52a287024352b1",
+  "gateway_image": "sha256:e231814c1961caf568af3ac237c6b76fe3fca1749f90ae61346068229352f6f7",
+  "windows_build": "26300.9457",
+  "before": {
+    "prefix": "0.0.0.0/0",
+    "count": 17,
+    "journal": false,
+    "hop": "192.168.201.1"
+  },
+  "control": {
+    "code": 0,
+    "output": "tcp4 verified bytes=262144 source=192.168.201.52\nudp4 verified bytes=1 source=192.168.201.52\nudp4 verified bytes=1200 source=192.168.201.52\nudp4 verified bytes=4000 source=192.168.201.52"
+  },
+  "connected_after_s": 21.542,
+  "observation": {
+    "echo": {
+      "code": 0,
+      "output": "tcp4 verified bytes=262144 source=10.77.0.2\nudp4 verified bytes=1 source=10.77.0.2\nudp4 verified bytes=1200 source=10.77.0.2\nudp4 verified bytes=4000 source=10.77.0.2"
+    },
+    "dns-udp": {
+      "name": "bab24a3d2be6453f9ff5bb2e1b1047a0.check.rogue.test",
+      "addresses": [
+        "10.77.0.10"
+      ]
+    },
+    "dns-tcp": {
+      "name": "a7eb7533aa7b417682032bdeb2cabade.check.rogue.test",
+      "addresses": [
+        "10.77.0.10"
+      ]
+    }
+  },
+  "checks": {
+    "echo": true,
+    "dns-udp": true,
+    "dns-tcp": true,
+    "direct_a": true,
+    "vpn_a": true,
+    "direct_b": true,
+    "vpn_b": true,
+    "offline_direct": true,
+    "offline_vpn": true,
+    "resumed": true,
+    "retained": true,
+    "closed": true,
+    "wire_a": true,
+    "wire_b": true,
+    "recovered": true,
+    "no_stale_routes": true,
+    "split": true,
+    "full": true,
+    "full_no_bypass": true
+  },
+  "a": {
+    "prefix": "77.88.8.0/21",
+    "count": 13214,
+    "journal": true,
+    "hop": "192.168.201.1"
+  },
+  "echo_a": {
+    "code": 0,
+    "output": "tcp4 verified bytes=262144 source=192.168.201.52\nudp4 verified bytes=1 source=192.168.201.52\nudp4 verified bytes=1200 source=192.168.201.52\nudp4 verified bytes=4000 source=192.168.201.52"
+  },
+  "b": {
+    "prefix": "77.88.8.0/21",
+    "count": 13214,
+    "journal": true,
+    "hop": "192.168.202.1"
+  },
+  "echo_b": {
+    "code": 0,
+    "output": "tcp4 verified bytes=262144 source=192.168.202.53\nudp4 verified bytes=1 source=192.168.202.53\nudp4 verified bytes=1200 source=192.168.202.53\nudp4 verified bytes=4000 source=192.168.202.53"
+  },
+  "disconnected": true,
+  "after": {
+    "prefix": "0.0.0.0/0",
+    "count": 17,
+    "journal": false,
+    "hop": "192.168.202.1"
+  },
+  "container_removed": true,
+  "finish_utc": "2026-12-06T21:07:00.705280+00:00"
+}

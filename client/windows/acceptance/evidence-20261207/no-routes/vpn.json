@@ -1,0 +1,937 @@
+{
+  "target": "benchmark",
+  "start_utc": "2026-12-06T21:55:33.395764+00:00",
+  "outcome": "passed",
+  "stage": "finished",
+  "git_commit": "2977c01ce77a42914843926fbda9f664c3a7d317",
+  "worktree_dirty": true,
+  "archive": "state\\candidates\\ru-perf\\no-routes\\rogue-vpn-windows-x64.zip",
+  "zip_sha256": "a506f23de3334a972d8f61d4dbee1135e4e933a55a69048fdd2242db514650a3",
+  "vm_image": "sha256:3d9eecf1b2f31ae4f10544897fb57dd28a42e61c105052078c52a287024352b1",
+  "gateway_image": "sha256:e231814c1961caf568af3ac237c6b76fe3fca1749f90ae61346068229352f6f7",
+  "rounds": 6,
+  "verify_after": true,
+  "no_ru_routes": true,
+  "windows_build": "26300.9457",
+  "before": {
+    "prefix": "0.0.0.0/0",
+    "via_tun": false,
+    "journal": false,
+    "hop": "192.168.201.1",
+    "count": 17
+  },
+  "control": {
+    "code": 0,
+    "output": "tcp4 verified bytes=262144 source=192.168.201.52\nudp4 verified bytes=1 source=192.168.201.52\nudp4 verified bytes=1200 source=192.168.201.52\nudp4 verified bytes=4000 source=192.168.201.52"
+  },
+  "batch_control": {
+    "2.16.22.1": true,
+    "5.28.16.1": true,
+    "5.32.144.1": true,
+    "2.16.20.1": true,
+    "2.59.48.1": true,
+    "217.199.254.1": true
+  },
+  "rate_sha256": "6d5864fb566710498d68a65d88517137c8d63303c54450d68371db35e9ee433f",
+  "samples": [
+    {
+      "mode": "ru-direct",
+      "pair": 1,
+      "wall_s": 2.1834,
+      "routes": {
+        "prefix": "64.0.0.0/2",
+        "via_tun": true,
+        "journal": false,
+        "hop": "192.168.201.1",
+        "count": 85
+      },
+      "down_mbps": 220.23633252340792,
+      "udp_median_ms": 2.1479999999999997,
+      "udp_p95_ms": 3.203,
+      "up_mbps": 245.57728814384504,
+      "disconnect_s": 0.5025,
+      "timeline_us": [
+        [
+          "init",
+          23671
+        ],
+        [
+          "profile",
+          29793
+        ],
+        [
+          "geo",
+          32964
+        ],
+        [
+          "blocks",
+          86273
+        ],
+        [
+          "cleanup",
+          97701
+        ],
+        [
+          "adapter",
+          1310322
+        ],
+        [
+          "base_wfp",
+          1322041
+        ],
+        [
+          "tunnel",
+          1395210
+        ],
+        [
+          "direct_wfp",
+          1668837
+        ],
+        [
+          "direct_stack",
+          1675868
+        ],
+        [
+          "dial",
+          1708889
+        ],
+        [
+          "admitted",
+          1743707
+        ],
+        [
+          "connected",
+          1788605
+        ]
+      ],
+      "client_ms": 1788.605
+    },
+    {
+      "mode": "full",
+      "pair": 1,
+      "wall_s": 0.5643,
+      "routes": {
+        "prefix": "64.0.0.0/2",
+        "via_tun": true,
+        "journal": false,
+        "hop": "192.168.201.1",
+        "count": 85
+      },
+      "down_mbps": 224.19475256600114,
+      "udp_median_ms": 2.1180000000000003,
+      "udp_p95_ms": 3.648,
+      "up_mbps": 235.88191871558797,
+      "disconnect_s": 0.4482,
+      "timeline_us": [
+        [
+          "init",
+          23762
+        ],
+        [
+          "profile",
+          33381
+        ],
+        [
+          "geo",
+          36376
+        ],
+        [
+          "blocks",
+          57284
+        ],
+        [
+          "cleanup",
+          64945
+        ],
+        [
+          "adapter",
+          229287
+        ],
+        [
+          "base_wfp",
+          238728
+        ],
+        [
+          "tunnel",
+          290368
+        ],
+        [
+          "dial",
+          304947
+        ],
+        [
+          "admitted",
+          355847
+        ],
+        [
+          "connected",
+          365410
+        ]
+      ],
+      "client_ms": 365.41
+    },
+    {
+      "mode": "full",
+      "pair": 2,
+      "wall_s": 0.5847,
+      "routes": {
+        "prefix": "64.0.0.0/2",
+        "via_tun": true,
+        "journal": false,
+        "hop": "192.168.201.1",
+        "count": 85
+      },
+      "down_mbps": 221.776531053777,
+      "udp_median_ms": 2.063,
+      "udp_p95_ms": 3.065,
+      "up_mbps": 170.36333546733138,
+      "disconnect_s": 0.4872,
+      "timeline_us": [
+        [
+          "init",
+          21775
+        ],
+        [
+          "profile",
+          33050
+        ],
+        [
+          "geo",
+          36350
+        ],
+        [
+          "blocks",
+          59573
+        ],
+        [
+          "cleanup",
+          67872
+        ],
+        [
+          "adapter",
+          265212
+        ],
+        [
+          "base_wfp",
+          277169
+        ],
+        [
+          "tunnel",
+          337856
+        ],
+        [
+          "dial",
+          355399
+        ],
+        [
+          "admitted",
+          406042
+        ],
+        [
+          "connected",
+          418662
+        ]
+      ],
+      "client_ms": 418.662
+    },
+    {
+      "mode": "ru-direct",
+      "pair": 2,
+      "wall_s": 1.5378,
+      "routes": {
+        "prefix": "64.0.0.0/2",
+        "via_tun": true,
+        "journal": false,
+        "hop": "192.168.201.1",
+        "count": 85
+      },
+      "down_mbps": 206.05012467844952,
+      "udp_median_ms": 2.3495,
+      "udp_p95_ms": 4.672,
+      "up_mbps": 232.82513308798798,
+      "disconnect_s": 0.6177,
+      "timeline_us": [
+        [
+          "init",
+          26522
+        ],
+        [
+          "profile",
+          38940
+        ],
+        [
+          "geo",
+          38940
+        ],
+        [
+          "blocks",
+          67855
+        ],
+        [
+          "cleanup",
+          79684
+        ],
+        [
+          "adapter",
+          369403
+        ],
+        [
+          "base_wfp",
+          389857
+        ],
+        [
+          "tunnel",
+          551500
+        ],
+        [
+          "direct_wfp",
+          938078
+        ],
+        [
+          "direct_stack",
+          944609
+        ],
+        [
+          "dial",
+          1002905
+        ],
+        [
+          "admitted",
+          1069072
+        ],
+        [
+          "connected",
+          1170589
+        ]
+      ],
+      "client_ms": 1170.589
+    },
+    {
+      "mode": "ru-direct",
+      "pair": 3,
+      "wall_s": 1.2609,
+      "routes": {
+        "prefix": "64.0.0.0/2",
+        "via_tun": true,
+        "journal": false,
+        "hop": "192.168.201.1",
+        "count": 85
+      },
+      "down_mbps": 221.24616568340943,
+      "udp_median_ms": 1.9055,
+      "udp_p95_ms": 2.629,
+      "up_mbps": 229.91889238808164,
+      "disconnect_s": 0.6219,
+      "timeline_us": [
+        [
+          "init",
+          23817
+        ],
+        [
+          "profile",
+          36740
+        ],
+        [
+          "geo",
+          38524
+        ],
+        [
+          "blocks",
+          63663
+        ],
+        [
+          "cleanup",
+          72286
+        ],
+        [
+          "adapter",
+          262514
+        ],
+        [
+          "base_wfp",
+          281270
+        ],
+        [
+          "tunnel",
+          395990
+        ],
+        [
+          "direct_wfp",
+          747254
+        ],
+        [
+          "direct_stack",
+          761584
+        ],
+        [
+          "dial",
+          774834
+        ],
+        [
+          "admitted",
+          814135
+        ],
+        [
+          "connected",
+          969757
+        ]
+      ],
+      "client_ms": 969.757
+    },
+    {
+      "mode": "full",
+      "pair": 3,
+      "wall_s": 0.6113,
+      "routes": {
+        "prefix": "64.0.0.0/2",
+        "via_tun": true,
+        "journal": false,
+        "hop": "192.168.201.1",
+        "count": 85
+      },
+      "down_mbps": 187.4165531697971,
+      "udp_median_ms": 2.239,
+      "udp_p95_ms": 4.264,
+      "up_mbps": 223.07079189933205,
+      "disconnect_s": 0.5903,
+      "timeline_us": [
+        [
+          "init",
+          25161
+        ],
+        [
+          "profile",
+          36139
+        ],
+        [
+          "geo",
+          40793
+        ],
+        [
+          "blocks",
+          63395
+        ],
+        [
+          "cleanup",
+          72803
+        ],
+        [
+          "adapter",
+          259970
+        ],
+        [
+          "base_wfp",
+          268917
+        ],
+        [
+          "tunnel",
+          340269
+        ],
+        [
+          "dial",
+          355107
+        ],
+        [
+          "admitted",
+          442186
+        ],
+        [
+          "connected",
+          459032
+        ]
+      ],
+      "client_ms": 459.032
+    },
+    {
+      "mode": "full",
+      "pair": 4,
+      "wall_s": 1.0649,
+      "routes": {
+        "prefix": "64.0.0.0/2",
+        "via_tun": true,
+        "journal": false,
+        "hop": "192.168.201.1",
+        "count": 85
+      },
+      "down_mbps": 223.1693179718017,
+      "udp_median_ms": 1.6600000000000001,
+      "udp_p95_ms": 2.744,
+      "up_mbps": 236.63061274697498,
+      "disconnect_s": 0.4376,
+      "timeline_us": [
+        [
+          "init",
+          33189
+        ],
+        [
+          "profile",
+          46716
+        ],
+        [
+          "geo",
+          51498
+        ],
+        [
+          "blocks",
+          80150
+        ],
+        [
+          "cleanup",
+          110503
+        ],
+        [
+          "adapter",
+          365856
+        ],
+        [
+          "base_wfp",
+          377113
+        ],
+        [
+          "tunnel",
+          475853
+        ],
+        [
+          "dial",
+          518838
+        ],
+        [
+          "admitted",
+          551022
+        ],
+        [
+          "connected",
+          569940
+        ]
+      ],
+      "client_ms": 569.94
+    },
+    {
+      "mode": "ru-direct",
+      "pair": 4,
+      "wall_s": 1.0764,
+      "routes": {
+        "prefix": "64.0.0.0/2",
+        "via_tun": true,
+        "journal": false,
+        "hop": "192.168.201.1",
+        "count": 85
+      },
+      "down_mbps": 222.55381235527454,
+      "udp_median_ms": 2.262,
+      "udp_p95_ms": 3.622,
+      "up_mbps": 189.17171275950474,
+      "disconnect_s": 0.5848,
+      "timeline_us": [
+        [
+          "init",
+          21594
+        ],
+        [
+          "profile",
+          30016
+        ],
+        [
+          "geo",
+          36157
+        ],
+        [
+          "blocks",
+          69632
+        ],
+        [
+          "cleanup",
+          79909
+        ],
+        [
+          "adapter",
+          267457
+        ],
+        [
+          "base_wfp",
+          274806
+        ],
+        [
+          "tunnel",
+          355451
+        ],
+        [
+          "direct_wfp",
+          585046
+        ],
+        [
+          "direct_stack",
+          591204
+        ],
+        [
+          "dial",
+          592710
+        ],
+        [
+          "admitted",
+          632367
+        ],
+        [
+          "connected",
+          646872
+        ]
+      ],
+      "client_ms": 646.872
+    },
+    {
+      "mode": "ru-direct",
+      "pair": 5,
+      "wall_s": 1.1199,
+      "routes": {
+        "prefix": "64.0.0.0/2",
+        "via_tun": true,
+        "journal": false,
+        "hop": "192.168.201.1",
+        "count": 85
+      },
+      "down_mbps": 204.3783774787919,
+      "udp_median_ms": 2.3200000000000003,
+      "udp_p95_ms": 13.354,
+      "up_mbps": 229.2232541964055,
+      "disconnect_s": 0.5916,
+      "timeline_us": [
+        [
+          "init",
+          22128
+        ],
+        [
+          "profile",
+          30861
+        ],
+        [
+          "geo",
+          33805
+        ],
+        [
+          "blocks",
+          52945
+        ],
+        [
+          "cleanup",
+          61618
+        ],
+        [
+          "adapter",
+          238384
+        ],
+        [
+          "base_wfp",
+          249456
+        ],
+        [
+          "tunnel",
+          322298
+        ],
+        [
+          "direct_wfp",
+          621639
+        ],
+        [
+          "direct_stack",
+          626101
+        ],
+        [
+          "dial",
+          628834
+        ],
+        [
+          "admitted",
+          669646
+        ],
+        [
+          "connected",
+          747635
+        ]
+      ],
+      "client_ms": 747.635
+    },
+    {
+      "mode": "full",
+      "pair": 5,
+      "wall_s": 0.6209,
+      "routes": {
+        "prefix": "64.0.0.0/2",
+        "via_tun": true,
+        "journal": false,
+        "hop": "192.168.201.1",
+        "count": 85
+      },
+      "down_mbps": 218.36305141080044,
+      "udp_median_ms": 1.7785,
+      "udp_p95_ms": 2.744,
+      "up_mbps": 167.59328309126485,
+      "disconnect_s": 0.4636,
+      "timeline_us": [
+        [
+          "init",
+          24028
+        ],
+        [
+          "profile",
+          33062
+        ],
+        [
+          "geo",
+          35614
+        ],
+        [
+          "blocks",
+          56846
+        ],
+        [
+          "cleanup",
+          64520
+        ],
+        [
+          "adapter",
+          301976
+        ],
+        [
+          "base_wfp",
+          323149
+        ],
+        [
+          "tunnel",
+          390380
+        ],
+        [
+          "dial",
+          407338
+        ],
+        [
+          "admitted",
+          477042
+        ],
+        [
+          "connected",
+          487166
+        ]
+      ],
+      "client_ms": 487.166
+    },
+    {
+      "mode": "full",
+      "pair": 6,
+      "wall_s": 0.5665,
+      "routes": {
+        "prefix": "64.0.0.0/2",
+        "via_tun": true,
+        "journal": false,
+        "hop": "192.168.201.1",
+        "count": 85
+      },
+      "down_mbps": 218.79569473371063,
+      "udp_median_ms": 2.2405,
+      "udp_p95_ms": 4.44,
+      "up_mbps": 198.9538432156506,
+      "disconnect_s": 0.5974,
+      "timeline_us": [
+        [
+          "init",
+          19808
+        ],
+        [
+          "profile",
+          25450
+        ],
+        [
+          "geo",
+          29286
+        ],
+        [
+          "blocks",
+          53149
+        ],
+        [
+          "cleanup",
+          62020
+        ],
+        [
+          "adapter",
+          239716
+        ],
+        [
+          "base_wfp",
+          249425
+        ],
+        [
+          "tunnel",
+          325350
+        ],
+        [
+          "dial",
+          378905
+        ],
+        [
+          "admitted",
+          412581
+        ],
+        [
+          "connected",
+          421973
+        ]
+      ],
+      "client_ms": 421.973
+    },
+    {
+      "mode": "ru-direct",
+      "pair": 6,
+      "wall_s": 1.0451,
+      "routes": {
+        "prefix": "64.0.0.0/2",
+        "via_tun": true,
+        "journal": false,
+        "hop": "192.168.201.1",
+        "count": 85
+      },
+      "down_mbps": 227.0696426530369,
+      "udp_median_ms": 2.1145,
+      "udp_p95_ms": 3.423,
+      "up_mbps": 243.95095826166758,
+      "disconnect_s": 0.4293,
+      "timeline_us": [
+        [
+          "init",
+          19040
+        ],
+        [
+          "profile",
+          28187
+        ],
+        [
+          "geo",
+          31273
+        ],
+        [
+          "blocks",
+          50630
+        ],
+        [
+          "cleanup",
+          60155
+        ],
+        [
+          "adapter",
+          220258
+        ],
+        [
+          "base_wfp",
+          232060
+        ],
+        [
+          "tunnel",
+          284215
+        ],
+        [
+          "direct_wfp",
+          543989
+        ],
+        [
+          "direct_stack",
+          555883
+        ],
+        [
+          "dial",
+          559768
+        ],
+        [
+          "admitted",
+          593101
+        ],
+        [
+          "connected",
+          731801
+        ]
+      ],
+      "client_ms": 731.801
+    }
+  ],
+  "after": {
+    "prefix": "0.0.0.0/0",
+    "via_tun": false,
+    "journal": false,
+    "hop": "192.168.202.1",
+    "count": 17
+  },
+  "disconnected": true,
+  "connected_after_s": 1.369,
+  "observation": {
+    "echo": {
+      "code": 0,
+      "output": "tcp4 verified bytes=262144 source=10.77.0.2\nudp4 verified bytes=1 source=10.77.0.2\nudp4 verified bytes=1200 source=10.77.0.2\nudp4 verified bytes=4000 source=10.77.0.2"
+    },
+    "dns-udp": {
+      "name": "3c87d5a615944f76bef9ef316c26a7f9.check.rogue.test",
+      "addresses": [
+        "10.77.0.10"
+      ]
+    },
+    "dns-tcp": {
+      "name": "d9411b38e223492ead626473cddbd484.check.rogue.test",
+      "addresses": [
+        "10.77.0.10"
+      ]
+    }
+  },
+  "checks": {
+    "echo": true,
+    "dns-udp": true,
+    "dns-tcp": true,
+    "exact_ranges": true,
+    "routes_a": true,
+    "direct_a": true,
+    "vpn_a": true,
+    "routes_b": true,
+    "direct_b": true,
+    "vpn_b": true,
+    "offline_direct": true,
+    "offline_vpn": true,
+    "resumed": true,
+    "retained": true,
+    "closed": true,
+    "wire_a": true,
+    "wire_b": true,
+    "recovered": true,
+    "no_stale_routes": true,
+    "split": true,
+    "full": true,
+    "full_no_bypass": true
+  },
+  "batch_probes": {
+    "2.16.22.1": false,
+    "5.28.16.1": true,
+    "5.32.144.1": true,
+    "2.16.20.1": true,
+    "2.59.48.1": true,
+    "217.199.254.1": true
+  },
+  "a": {
+    "prefix": "64.0.0.0/2",
+    "via_tun": true,
+    "journal": false,
+    "hop": "192.168.201.1",
+    "count": 85
+  },
+  "echo_a": {
+    "code": 0,
+    "output": "tcp4 verified bytes=262144 source=192.168.201.52\nudp4 verified bytes=1 source=192.168.201.52\nudp4 verified bytes=1200 source=192.168.201.52\nudp4 verified bytes=4000 source=192.168.201.52"
+  },
+  "b": {
+    "prefix": "64.0.0.0/2",
+    "via_tun": true,
+    "journal": false,
+    "hop": "192.168.202.1",
+    "count": 85
+  },
+  "echo_b": {
+    "code": 0,
+    "output": "tcp4 verified bytes=262144 source=192.168.202.53\nudp4 verified bytes=1 source=192.168.202.53\nudp4 verified bytes=1200 source=192.168.202.53\nudp4 verified bytes=4000 source=192.168.202.53"
+  },
+  "container_removed": true,
+  "finish_utc": "2026-12-06T22:05:00.256646+00:00"
+}

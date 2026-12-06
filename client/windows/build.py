@@ -28,6 +28,7 @@ def build(archive, output):
         stage = Path(tmp)
         licenses = stage/'licenses'
         licenses.mkdir()
+        shutil.copyfile(HERE/'geo/DB-IP.txt', licenses/'DB-IP.txt')
         dst = stage/'acceptance'
         dst.mkdir()
         (stage/'gui').mkdir()
@@ -50,7 +51,8 @@ def build(archive, output):
                 raise ValueError('not PE32+ AMD64: '+name)
         goroot = Path(go('env','GOROOT'))
         shutil.copyfile(goroot/'LICENSE',licenses/'Go.txt')
-        for mod in ('golang.org/x/sys','golang.zx2c4.com/wintun','golang.zx2c4.com/wireguard/windows'):
+        for mod in ('golang.org/x/sys','golang.zx2c4.com/wintun','golang.zx2c4.com/wireguard/windows',
+                    'gvisor.dev/gvisor','github.com/google/btree','golang.org/x/exp','golang.org/x/time'):
             directory = Path(json.loads(go('list','-m','-json',mod))['Dir'])
             license_file = directory/('COPYING' if mod.endswith('/windows') else 'LICENSE')
             shutil.copyfile(license_file, licenses/(mod.split('/')[-1]+'.txt'))

@@ -40,13 +40,13 @@ def udp_service(sock):
         sock.sendto(socket.inet_aton(address[0]) + payload, address)
 
 
-def serve():
+def serve(bind_address=''):
     with socket.socket() as tcp, socket.socket(type=socket.SOCK_DGRAM) as udp:
         tcp.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        tcp.bind(('', PORT))
+        tcp.bind((bind_address, PORT))
         tcp.listen(4)
         udp.setsockopt(socket.IPPROTO_IP, 10, 0)  # Linux IP_MTU_DISCOVER: allow fragmentation.
-        udp.bind(('', PORT))
+        udp.bind((bind_address, PORT))
         threading.Thread(target=udp_service, args=(udp,), daemon=True).start()
         print('echo listening', flush=True)
         while True:
@@ -214,7 +214,7 @@ def exercise(target, trap, denied_only=False, traffic_only=False):
 
 def main(args):
     if args[0] == 'serve':
-        serve()
+        serve(os.environ.get('ROGUE_ECHO_BIND', ''))
     elif args[0] == 'direct':
         for addr in args[1:]:
             udp_query(addr, b'direct-control', os.environ['PROBE'])

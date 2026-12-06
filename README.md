@@ -1,5 +1,7 @@
 # Rogue VPN и локальная лаборатория
 
+**Windows 11 · Россия напрямую.** В [экспериментальной сборке x64 без маршрутов по странам](dist/rogue-vpn-windows-x64-ru-direct-netstack.zip) выберите «Россия напрямую» или выполните `rogue.exe connect ru-direct`. Российские TCP и UDP идут через провайдера, остальные публичные IPv4 и системный DNS через VPN. [Настройка и ограничения](client/windows/README.md#россия-напрямую) · [Замеры подключения и скорости в Windows 11](client/windows/TEST-REPORT.md#выбор-пути-внутри-клиента) · [Предыдущая сборка с маршрутами](dist/rogue-vpn-windows-x64-ru-direct-fast.zip)
+
 **Основная ветка разработки** — [шлюз на Go для Linux VPS](server/go/README.md) и [клиент для Windows 11 x64](client/windows/README.md). Для транспорта выбраны HTTP/2 `flows`, отдельный канал UDP и чтение до 16 КиБ за вызов. Это прототип с одним тестовым назначением. Штатные сборки и профили подключения пока используют прежний протокол.
 
 [Опорные результаты и проверка Wintun](research/tun-flow-20261206/README.md) · [Быстрые проверки и хранение результатов](lab/tun_compare/README.md) · [Дорожная карта](LAB_ROADMAP.md)

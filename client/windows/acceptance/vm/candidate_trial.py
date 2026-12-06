@@ -117,7 +117,20 @@ def run(report, save):
 
     stage("prepare-windows")
     use_vps = report["target"] == "vps"
+    direct = report["target"] in ("ru-direct", "benchmark", "direct-rate")
     prepare(use_vps)
+    if direct:
+        refresh_console()
+        # The container is attached only to the internal test network.
+        subprocess.run(["ip", "addr", "add", "77.88.8.8/32", "dev", "lo"], check=True)
+        if report["target"] == "direct-rate":
+            subprocess.Popen([sys.executable, "/lab/rate_server.py", "direct"])
+        if report.get("verify_after"):
+            for ip in ("2.16.20.1", "2.59.48.1", "5.28.16.1", "5.32.144.1", "217.199.254.1", "2.16.22.1"):
+                subprocess.run(["ip", "addr", "add", ip + "/32", "dev", "lo"], check=True)
+        # UDP must reply from the target address, not the primary TAP address.
+        subprocess.Popen([sys.executable, "/direct-echo.py", "serve"], stdout=subprocess.DEVNULL,
+                         env=dict(os.environ, ROGUE_ECHO_BIND="77.88.8.8"))
     stage("boot")
     run_machine("launch", "trial")
     info = wait_guest()
@@ -134,14 +147,32 @@ def run(report, save):
         raise RuntimeError("Installation or guest archive verification failed")
     stage("import")
     load_profile(use_vps)
+    if direct:
+        guest("primary-a")
+        report["before"] = guest("ru-state")
+        report["control"] = guest("ru-echo")
+        if report["control"]["code"]:
+            raise RuntimeError(f"Direct echo control failed: {report['control']}")
+        if report.get("verify_after"):
+            report["batch_control"] = guest("batch-check")
+            if len(report["batch_control"]) != 6 or not all(report["batch_control"].values()):
+                raise RuntimeError("Invalid controls for grouped filters")
+    if report["target"] in ("benchmark", "direct-rate"):
+        from benchmark_trial import compare
+        compare(guest, report, stage)
+        if not report.get("verify_after"):
+            return
     stage("connect")
     try:
         start = time.monotonic()
-        guest("connect-full")
-        while time.monotonic() - start < 80:
+        mode = "ru-direct" if direct else "full"
+        guest("connect-" + mode)
+        while time.monotonic() - start < 150:
             status = guest("status")
-            if not status["code"] and re.fullmatch(r"full connected pid=\d+; persistent WFP block filters installed=4/4", status["output"]):
+            if not status["code"] and re.fullmatch(mode + r" connected pid=\d+; persistent WFP block filters installed=4/4", status["output"]):
                 break
+            if direct and status["output"].startswith("stopped;") and time.monotonic()-start > 3:
+                raise RuntimeError(f"RU worker stopped: {guest('worker-log')}")
             time.sleep(1)
         else:
             raise RuntimeError(f"Gateway admission timed out. Last client status: {status['output']}")
@@ -153,6 +184,14 @@ def run(report, save):
             report["observation"] = {"echo": echo, **dns}
             report["checks"] = {"echo": echo["code"] == 0,
                                 **{op: "10.77.0.10" in (v.get("addresses") or []) for op, v in dns.items()}}
+            if direct:
+                if report.get("verify_after"):
+                    report["batch_probes"] = guest("batch-check")
+                    expected = dict(report["batch_control"])
+                    expected["2.16.22.1"] = False
+                    report["checks"]["exact_ranges"] = report["batch_probes"] == expected
+                from direct_trial import verify
+                verify(guest, report, stage)
             if not all(report["checks"].values()):
                 raise RuntimeError("Isolated echo or DNS failed")
             return
@@ -175,10 +214,14 @@ def run(report, save):
         if not all(report["checks"].values()):
             raise RuntimeError("Failed checks: " + ", ".join(k for k, v in report["checks"].items() if not v))
     finally:
-        disconnected = guest("disconnect")
+        disconnected = guest("disconnect", 120)
         final = guest("status")
         report["disconnected"] = (disconnected["code"] == final["code"] == 0 and
                                   final["output"] == "stopped; persistent WFP block filters installed=0/4")
+        if direct:
+            report["after"] = guest("ru-state")
+            if report["after"]["journal"] or report["after"]["count"] != report["before"]["count"]:
+                report["disconnected"] = False
         save()
         if not report["disconnected"]:
             raise RuntimeError("Guest did not confirm disconnect and WFP cleanup")

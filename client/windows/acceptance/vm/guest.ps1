@@ -132,12 +132,64 @@ function Run-Lab($cmd) {
             finally { Remove-Item -LiteralPath "$temp\peer.key" -Force }
             return @{import=$result; source_key_exists=(Test-Path "$temp\peer.key")}
         }
-        '^connect-(split|full)$' {
+        '^connect-(split|full|ru-direct)$' {
             $mode = $Matches[1]
             $p = Start-Process -FilePath $cli -ArgumentList @('connect',$mode) -WindowStyle Hidden -PassThru -RedirectStandardError "$root\connect-error.log"
             return @{pid=$p.Id; mode=$mode}
         }
+        '^bench-(full|ru-direct)$' {
+            $mode = $Matches[1]
+            $env:ROGUE_CONNECT_TIMING = '1'
+            try {
+                $worker = Start-Process $cli -ArgumentList @('connect',$mode) -WindowStyle Hidden -PassThru -RedirectStandardError "$root\timing.log"
+            } finally { Remove-Item Env:ROGUE_CONNECT_TIMING }
+            return $worker.Id
+        }
+        '^timing$' { return [IO.File]::ReadAllText("$root\timing.log").Trim() }
+        '^rate(-direct)?$' {
+            $probe = Join-Path (MediaRoot 'ROGUERATE') 'rate.exe'
+            $result = if ($cmd -eq 'rate-direct') { Native $probe @('direct') } else { Native $probe @() }
+            return @{sha256=(Get-FileHash $probe).Hash; measurement=$result}
+        }
+        '^batch-check$' {
+            # A physical /32 for the gap tests WFP even if a competing route wins.
+            $route = New-NetRoute -DestinationPrefix '2.16.22.1/32' -InterfaceIndex (Adapter 'a').ifIndex -NextHop '192.168.201.1' -RouteMetric 31 -PolicyStore ActiveStore
+            $ping = [Net.NetworkInformation.Ping]::new()
+            try {
+                $result = @{}
+                foreach ($target in @('2.16.20.1','2.59.48.1','5.28.16.1','5.32.144.1','217.199.254.1','2.16.22.1')) {
+                    try { $result[$target] = $ping.Send($target,1500).Status -eq 'Success' }
+                    catch { $result[$target] = $false }
+                }
+                return $result
+            } finally {
+                $ping.Dispose()
+                $route | Remove-NetRoute -Confirm:$false
+            }
+        }
         '^(status|disconnect)$' { return Native $cli @($cmd) }
+        '^worker-log$' { return @(Get-Content "$root\connect-error.log" -Tail 4) }
+        '^ru-state$' {
+            $route = Find-NetRoute -RemoteIPAddress '77.88.8.8' | Where-Object DestinationPrefix
+            $uplink = Find-NetRoute -RemoteIPAddress '10.77.0.2' | Where-Object DestinationPrefix
+            return @{hop=$uplink.NextHop; prefix=$route.DestinationPrefix; via_tun=($route.InterfaceAlias -eq 'Rogue VPN')
+                journal=(Test-Path "$env:ProgramFiles\RogueVPN\state\ru-routes.json")
+                count=@(Get-NetRoute -AddressFamily IPv4 -PolicyStore ActiveStore).Count}
+        }
+        '^ru-echo$' {
+            # Always require the external address of the selected physical NIC.
+            # A userspace forwarder receives the app packet on Wintun first.
+            $ip = Find-NetRoute -RemoteIPAddress '10.77.0.2' | Where-Object IPAddress
+            return Native $echoApp @('77.88.8.8', $ip.IPAddress)
+        }
+        '^ru-dns$' {
+            foreach ($tcp in @($false,$true)) {
+                try {
+                    Resolve-DnsName 'direct.rogue.test' -Server '77.88.8.8' -Type A -DnsOnly -TcpOnly:$tcp -QuickTimeout -ErrorAction Stop | Out-Null
+                } catch {}
+            }
+            return 'probed'
+        }
         '^echo$' { return Native $echoApp @('10.77.0.10','10.77.0.2') }
         '^direct-udp$' {
             $udp = [Net.Sockets.UdpClient]::new([Net.Sockets.AddressFamily]::InterNetwork)
@@ -173,7 +225,7 @@ function Run-Lab($cmd) {
         '^owner$' { return @(Get-NetTCPConnection -RemoteAddress '10.77.0.2' -RemotePort 4433 -ErrorAction SilentlyContinue | Select-Object State,OwningProcess) }
         '^kill-worker$' {
             $result = Native $cli @('status')
-            if ($result.output -notmatch 'full connected pid=(\d+)') { throw 'No connected full worker' }
+            if ($result.output -notmatch '^(?:full|ru-direct) connected pid=(\d+)') { throw 'No connected protected worker' }
             $worker = Get-Process -Id ([int]$Matches[1])
             if ($worker.Path -ne $cli) { throw 'Unexpected worker path' }
             Stop-Process -InputObject $worker -Force

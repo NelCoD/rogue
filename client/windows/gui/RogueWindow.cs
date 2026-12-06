@@ -11,7 +11,7 @@ using System.Windows.Forms;
 internal sealed class VpnStatus
 {
     private static readonly Regex Format = new Regex(
-        @"^(?:(stopped|starting)|(split|full) (initializing|starting|connected|retrying) pid=\d+); persistent WFP block filters installed=([0-4])/4$");
+        @"^(?:(stopped|starting)|(split|full|ru-direct) (initializing|starting|connected|retrying) pid=\d+); persistent WFP block filters installed=([0-4])/4$");
 
     public readonly string Mode;
     public readonly string Phase;
@@ -33,6 +33,9 @@ internal sealed class RogueWindow : Form
 {
     private readonly string cli;
     private readonly string profile;
+    private readonly string preference;
+    private readonly ComboBox mode = new ComboBox();
+    private int preferredMode;
     private readonly Label heading = new Label();
     private readonly Label detail = new Label();
     private readonly Button toggle = new Button();
@@ -47,6 +50,7 @@ internal sealed class RogueWindow : Form
     {
         cli = Path.Combine(installDir, "rogue.exe");
         profile = Path.Combine(installDir, "state", "profile.dpapi");
+        preference = Path.Combine(installDir, "state", "gui-mode");
         Text = "Rogue VPN";
         ShowIcon = false;
         StartPosition = FormStartPosition.CenterScreen;
@@ -55,7 +59,7 @@ internal sealed class RogueWindow : Form
         BackColor = Color.FromArgb(248, 250, 249);
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(380, 224);
+        ClientSize = new Size(380, 274);
 
         heading.SetBounds(26, 24, 328, 45);
         heading.Font = new Font("Segoe UI", 21, FontStyle.Bold);
@@ -66,7 +70,27 @@ internal sealed class RogueWindow : Form
         detail.ForeColor = Color.FromArgb(70, 88, 85);
         detail.AutoEllipsis = true;
 
-        toggle.SetBounds(28, 153, 324, 45);
+        mode.SetBounds(28, 146, 324, 32);
+        mode.Font = new Font("Segoe UI", 11);
+        mode.AccessibleName = "Режим подключения";
+        mode.DropDownStyle = ComboBoxStyle.DropDownList;
+        mode.Items.AddRange(new object[] { "Весь трафик через VPN", "Россия напрямую" });
+        mode.Enabled = false;
+        try { preferredMode = File.Exists(preference) && File.ReadAllText(preference) == "ru-direct" ? 1 : 0; }
+        catch (IOException) { preferredMode = 0; }
+        catch (UnauthorizedAccessException) { preferredMode = 0; }
+        mode.SelectedIndex = preferredMode;
+        mode.SelectionChangeCommitted += delegate {
+            try {
+                File.WriteAllText(preference, mode.SelectedIndex == 1 ? "ru-direct" : "full");
+                preferredMode = mode.SelectedIndex;
+                lastError = null;
+            } catch (Exception ex) {
+                lastError = "Не удалось сохранить режим. " + ex.Message;
+            }
+            RenderStatus();
+        };
+        toggle.SetBounds(28, 203, 324, 45);
         toggle.Font = new Font("Segoe UI", 11, FontStyle.Bold);
         toggle.FlatStyle = FlatStyle.Flat;
         toggle.FlatAppearance.BorderSize = 0;
@@ -77,7 +101,7 @@ internal sealed class RogueWindow : Form
         toggle.Text = "Включить";
         toggle.Enabled = false;
         toggle.Click += async delegate { await UpdateAsync(true); };
-        Controls.AddRange(new Control[] { heading, detail, toggle });
+        Controls.AddRange(new Control[] { heading, detail, mode, toggle });
         AcceptButton = toggle;
 
         Shown += async delegate { await UpdateAsync(false); };
@@ -190,7 +214,7 @@ internal sealed class RogueWindow : Form
         heading.Text = "Подключение…";
         detail.Text = "Устанавливаем соединение со шлюзом.";
         var started = new TaskCompletionSource<bool>();
-        worker = RunCli("connect full", started);
+        worker = RunCli(preferredMode == 1 ? "connect ru-direct" : "connect full", started);
         // The first status line means connect holds the lock. A status query
         // issued before that line could win the lock and prevent startup.
         await Task.WhenAny(worker, started.Task);
@@ -204,6 +228,7 @@ internal sealed class RogueWindow : Form
         {
             actionPending = true;
             toggle.Enabled = false;
+            mode.Enabled = false;
             await commands.WaitAsync();
         }
         else if (!commands.Wait(0)) return;
@@ -229,6 +254,7 @@ internal sealed class RogueWindow : Form
             if (!IsDisposed)
             {
                 heading.Text = "Состояние неизвестно";
+                mode.Enabled = false;
                 detail.Text = File.Exists(cli) ? ex.Message : "Установите консольный клиент Rogue VPN.";
                 toggle.Enabled = false;
             }
@@ -245,18 +271,24 @@ internal sealed class RogueWindow : Form
     {
         bool pending = status.Phase == "stopped" && worker != null && !status.HasFilters;
         toggle.Enabled = !pending;
+        mode.Enabled = !pending && !status.CanDisconnect;
+        mode.Visible = status.Mode != "split";
+        mode.SelectedIndex = status.Mode == "ru-direct" ? 1 : status.Mode == "full" ? 0 : preferredMode;
         toggle.Text = status.CanDisconnect ? "Выключить" : "Включить";
         switch (pending ? "starting" : status.Phase)
         {
             case "stopped":
                 heading.Text = status.HasFilters ? "Трафик заблокирован" : "VPN выключен";
                 detail.Text = status.HasFilters ? "Нажмите «Выключить», чтобы снять фильтры VPN." :
+                    preferredMode == 1 ? "Российские IP через провайдера. Остальной IPv4 и системный DNS через VPN." :
                     File.Exists(profile) ? "Полный туннель для IPv4. Внешний IPv6 будет заблокирован." :
                     "При первом включении выберите файл профиля (.json).";
                 break;
             case "connected":
                 heading.Text = "VPN включён";
-                detail.Text = status.Mode == "split" ? "В туннеле только подсеть из профиля." : "Активен полный туннель.";
+                detail.Text = status.Mode == "split" ? "В туннеле только подсеть из профиля." :
+                    status.Mode == "ru-direct" ? "Российские IP через провайдера. Остальной IPv4 и системный DNS через VPN." :
+                    "Активен полный туннель.";
                 break;
             case "retrying":
                 heading.Text = "Переподключение…";

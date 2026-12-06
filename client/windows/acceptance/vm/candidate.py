@@ -63,6 +63,10 @@ def main(args):
         gateway = lab.run([*lab.COMPOSE, "ps", "-q", "gateway"], capture_output=True, text=True).stdout.strip()
         gateway_image = docker("inspect", "--format", "{{.Image}}", gateway, capture_output=True, text=True).stdout.strip()
         mounts = bind(lab.STATE / "identity.iso", "/lab-peer.iso")
+        if args.target in ("ru-direct", "benchmark", "direct-rate"):
+            mounts += bind(lab.ROOT / "lab/vps_server/fixture.py", "/direct-echo.py")
+        if args.target in ("benchmark", "direct-rate"):
+            mounts += bind(lab.ROOT / "state/candidates/ru-perf/rate.exe", "/bench/rate.exe")
     mounts += bind(lab.HERE, "/lab") + bind(lab.HERE.parent / "live-baseline.ps1", "/live-baseline.ps1")
     mounts += bind(lab.STATE / "windows11.iso", "/media/lab/windows11.iso") + bind(args.archive, "/candidate.zip")
     now = datetime.now(timezone.utc)
@@ -80,8 +84,20 @@ def main(args):
                 archive=str(archive.relative_to(lab.ROOT)) if archive.is_relative_to(lab.ROOT) else archive.name,
                 zip_sha256=digest, vm_image=source["Image"], gateway_image=gateway_image)
     report.write_text(json.dumps(data, indent=2) + "\n")
-    cid = None
+    cid = rate = None
     try:
+        if args.target in ("benchmark", "direct-rate"):
+            data["rounds"] = args.rounds
+            data["verify_after"] = args.verify_after
+            data["no_ru_routes"] = args.no_ru_routes
+            report.write_text(json.dumps(data, indent=2) + "\n")
+        if args.target == "benchmark":
+            resource = lab.run([*lab.COMPOSE, "ps", "-q", "resource"], capture_output=True, text=True).stdout.strip()
+            image = docker("inspect", "--format", "{{.Image}}", resource, capture_output=True, text=True).stdout.strip()
+            rate = docker("run", "-d", "--rm", "--pull=never", "--read-only", "--cap-drop", "ALL",
+                          "--security-opt", "no-new-privileges", "--network", "container:" + resource,
+                          *bind(lab.HERE / "rate_server.py", "/rate.py"), "--entrypoint", "python3",
+                          image, "-B", "/rate.py", capture_output=True, text=True).stdout.strip()
         cid = docker("create", "--name", "rogue-qa-candidate", "--pull=never", "--network", network,
                      "--device", "/dev/kvm", "--device", "/dev/net/tun", "--cap-add", "NET_ADMIN",
                      "--security-opt", "no-new-privileges", "--sysctl", "net.ipv4.ip_forward=1",
@@ -92,7 +108,7 @@ def main(args):
                      "--entrypoint", "/bin/sh", source["Image"], "/lab/router.sh", stdout=subprocess.PIPE,
                      text=True).stdout.strip()
         docker("start", cid, stdout=subprocess.DEVNULL)
-        docker("exec", cid, "python3", "/lab/candidate_trial.py", timeout=900)
+        docker("exec", cid, "python3", "/lab/candidate_trial.py", timeout=1800 if args.target == "benchmark" else 900)
     finally:
         # Release the specific container even if the guest stopped while
         # writing evidence or another candidate already owns the fixed name.
@@ -101,6 +117,8 @@ def main(args):
             if cid:
                 docker("rm", "-f", cid, stdout=subprocess.DEVNULL)
                 removed = True
+            if rate:
+                docker("rm", "-f", rate, stdout=subprocess.DEVNULL)
         finally:
             data = json.loads(report.read_text())
             data["container_removed"] = removed
@@ -115,7 +133,10 @@ def main(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("target", choices=["isolated", "vps"])
+    parser.add_argument("target", choices=["isolated", "ru-direct", "benchmark", "direct-rate", "vps"])
     parser.add_argument("--profile", type=Path)
+    parser.add_argument("--rounds", type=int, choices=range(1, 9), default=4)
+    parser.add_argument("--verify-after", action="store_true", help="run ru-direct acceptance after the benchmark")
+    parser.add_argument("--no-ru-routes", action="store_true", help="require the full-mode route count in ru-direct")
     parser.add_argument("--archive", type=Path, default=lab.ROOT / "dist/rogue-vpn-windows-x64.zip")
     main(parser.parse_args())

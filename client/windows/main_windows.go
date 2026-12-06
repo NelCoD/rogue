@@ -20,8 +20,22 @@ import (
 	"golang.zx2c4.com/wireguard/windows/tunnel/winipcfg"
 )
 
-const usage = "rogue import PROFILE.json | connect split | connect full | status | disconnect"
+const usage = "rogue import PROFILE.json | connect split | connect full | connect ru-direct | status | disconnect"
 const allBlocks = 4
+
+// Opt-in monotonic timestamps, with no addresses, profile fields or payloads.
+// A connect worker handles one session. Stop recording on its first admission.
+var connectStarted = time.Now()
+var traceStartup = os.Getenv("ROGUE_CONNECT_TIMING") == "1"
+
+func startupMark(phase string) {
+	if traceStartup {
+		fmt.Fprintf(os.Stderr, "connect_us %s %d\n", phase, time.Since(connectStarted).Microseconds())
+		if phase == "connected" {
+			traceStartup = false
+		}
+	}
+}
 
 func (s *installation) stage(mode, state string) error {
 	// Windows can reject replacement of the status file while a reader has it open.
@@ -45,7 +59,8 @@ func (s *installation) readStatus() (string, error) {
 	return string(b), err
 }
 
-func (s *installation) connect(ctx context.Context, full bool) error {
+func (s *installation) connect(ctx context.Context, mode string) (result error) {
+	startupMark("init")
 	id, err := s.load()
 	if err != nil {
 		return err
@@ -55,9 +70,18 @@ func (s *installation) connect(ctx context.Context, full bool) error {
 	if err != nil {
 		return err
 	}
-	mode := "split"
-	if full {
-		mode = "full"
+	var plan *directPlan
+	startupMark("profile")
+	if mode == "ru-direct" {
+		plan, err = loadDirectPlan(countryData, id.settings)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err, "using full tunnel")
+			mode = "full"
+		}
+	}
+	protected := mode != "split"
+	startupMark("geo")
+	if protected {
 		count, err := s.policy(1)
 		if err != nil {
 			return err
@@ -74,15 +98,21 @@ func (s *installation) connect(ctx context.Context, full bool) error {
 			return errors.New("retained full-tunnel policy; disconnect explicitly before split mode")
 		}
 	}
+	startupMark("blocks")
+	if err := s.cleanupDirect(); err != nil {
+		return err
+	}
 	if err := s.stage(mode, "starting"); err != nil {
 		return err
 	}
+	startupMark("cleanup")
 	a, err := wintun.CreateAdapter("Rogue VPN", "Rogue", nil)
 	if err != nil {
 		return fmt.Errorf("create Wintun: %w", err)
 	}
 	defer a.Close()
-	if full {
+	startupMark("adapter")
+	if protected {
 		exe, err := windows.UTF16PtrFromString(s.exe)
 		if err != nil {
 			return err
@@ -100,19 +130,42 @@ func (s *installation) connect(ctx context.Context, full bool) error {
 		}
 		defer s.guardCall("GuardClose", uintptr(handle))
 	}
+	startupMark("base_wfp")
 	session, err := a.StartSession(4 << 20)
 	if err != nil {
 		return fmt.Errorf("start Wintun session: %w", err)
 	}
 	defer session.End()
-	if err := configure(a, id.settings, full); err != nil {
+	if err := configure(a, id.settings, protected); err != nil {
 		return fmt.Errorf("configure tunnel adapter: %w", err)
+	}
+	startupMark("tunnel")
+	var direct *directSession
+	if plan != nil {
+		direct = &directSession{owner: s, plan: plan, tun: winipcfg.LUID(a.LUID()), dev: ring{session}}
+		defer func() { result = errors.Join(result, direct.close()) }()
 	}
 	address := net.JoinHostPort(id.Endpoint.String(), strconv.Itoa(int(id.Port)))
 	for ctx.Err() == nil {
 		pathCtx, cancel := context.WithCancel(ctx)
-		unwatch := watchPath(pathCtx, cancel)
-		err := s.attempt(pathCtx, ring{session}, address, tlsConfig, mode, id.SeparateUDP)
+		unwatch := watchPath(pathCtx, cancel, direct)
+		var err error
+		var dev packetDevice = ring{session}
+		if direct != nil {
+			err = direct.sync(ctx)
+			if err != nil && !errors.Is(err, errNoUplink) {
+				cancel()
+				unwatch()
+				return err
+			}
+			if err == nil {
+				dev = direct.bridge
+			}
+		}
+		if err == nil {
+			startupMark("dial")
+			err = s.attempt(pathCtx, dev, address, tlsConfig, mode, id.SeparateUDP)
+		}
 		cancel()
 		unwatch()
 		if ctx.Err() != nil {
@@ -128,6 +181,7 @@ func (s *installation) connect(ctx context.Context, full bool) error {
 		if err := s.stage(mode, "retrying"); err != nil {
 			return err
 		}
+		startupMark("retry")
 		select {
 		case <-ctx.Done():
 		case <-time.After(2 * time.Second):
@@ -136,12 +190,17 @@ func (s *installation) connect(ctx context.Context, full bool) error {
 	return nil
 }
 
-func (s *installation) attempt(ctx context.Context, dev ring, address string, config *tls.Config, mode string, separateUDP bool) error {
+func (s *installation) attempt(ctx context.Context, dev packetDevice, address string, config *tls.Config, mode string, separateUDP bool) error {
 	c, err := dialGateway(ctx, address, config)
 	if err != nil {
 		return err
 	}
 	defer c.NetConn().Close()
+	startupMark("admitted")
+	if b, ok := dev.(*directBridge); ok {
+		b.stopIdle()
+		defer b.idle()
+	}
 	// Discard queued packets from the previous connection. Bound the work
 	// under a continuous flood; Wintun cannot queue more than one ring.
 	var discard [mtu]byte
@@ -158,6 +217,7 @@ func (s *installation) attempt(ctx context.Context, dev ring, address string, co
 	if err := s.stage(mode, "connected"); err != nil {
 		return err
 	}
+	startupMark("connected")
 	if separateUDP {
 		return relaySeparate(ctx, dev, c, address, config, nil)
 	}
@@ -175,6 +235,9 @@ func (s *installation) disconnect() error {
 		run, err := s.lock("run")
 		if err == nil {
 			defer run.Close()
+			if err := s.cleanupDirect(); err != nil {
+				return err
+			}
 			if _, err := s.policy(2); err != nil {
 				return err
 			}
@@ -254,7 +317,7 @@ func command(args []string) error {
 	case "import":
 		return s.importFile(args[1])
 	case "connect":
-		if args[1] != "split" && args[1] != "full" {
+		if args[1] != "split" && args[1] != "full" && args[1] != "ru-direct" {
 			return errors.New(usage)
 		}
 	default:
@@ -285,7 +348,7 @@ func command(args []string) error {
 			}
 		}
 	}()
-	return s.connect(ctx, args[1] == "full")
+	return s.connect(ctx, args[1])
 }
 
 func main() {

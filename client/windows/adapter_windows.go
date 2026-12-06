@@ -11,7 +11,7 @@ import (
 	"golang.zx2c4.com/wireguard/windows/tunnel/winipcfg"
 )
 
-func configure(a *wintun.Adapter, p settings, full bool) error {
+func configure(a *wintun.Adapter, p settings, protected bool) error {
 	luid := winipcfg.LUID(a.LUID())
 	iface, err := luid.IPInterface(windows.AF_INET)
 	if err != nil {
@@ -27,15 +27,11 @@ func configure(a *wintun.Adapter, p settings, full bool) error {
 		return err
 	}
 	routes := []netip.Prefix{p.Subnet}
-	if full {
+	if protected {
 		if err := luid.SetDNS(windows.AF_INET, []netip.Addr{p.DNS}, nil); err != nil {
 			return err
 		}
-		routes = fullRoutes(p.Endpoint)
-		dnsHost := netip.PrefixFrom(p.DNS, 32)
-		if routes[len(routes)-1] != dnsHost {
-			routes = append(routes, dnsHost)
-		}
+		routes = protectedRoutes(p)
 	}
 	for _, prefix := range routes {
 		if prefix == device.Masked() {
@@ -93,7 +89,7 @@ func (r ring) WritePacket(packet []byte) error {
 
 // The TCP keepalive also detects a black hole without a route notification.
 // Wall time (without monotonic component) detects suspend across clock sources.
-func watchPath(ctx context.Context, cancel context.CancelFunc) func() {
+func watchPath(ctx context.Context, cancel context.CancelFunc, direct *directSession) func() {
 	last := time.Now().Unix()
 	ticker := time.NewTicker(2 * time.Second)
 	go func() {
@@ -117,7 +113,18 @@ func watchPath(ctx context.Context, cancel context.CancelFunc) func() {
 			cancel()
 		}
 	})
+	var iface *winipcfg.InterfaceChangeCallback
+	if direct != nil {
+		iface, _ = winipcfg.RegisterInterfaceChangeCallback(func(_ winipcfg.MibNotificationType, r *winipcfg.MibIPInterfaceRow) {
+			if r.Family == windows.AF_INET && r.InterfaceLUID != direct.tun {
+				cancel()
+			}
+		})
+	}
 	return func() {
+		if iface != nil {
+			iface.Unregister()
+		}
 		if err == nil {
 			cb.Unregister()
 		}
