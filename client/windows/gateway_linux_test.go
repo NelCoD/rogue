@@ -62,6 +62,7 @@ func TestGatewayLinux(t *testing.T) {
 	server := id.Endpoint.String()
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
+	start := time.Now()
 	c, err := dialGateway(ctx, net.JoinHostPort(server, strconv.Itoa(int(id.Port))), config)
 	if testCase != "traffic" && testCase != "shutdown" && testCase != "ip-san" {
 		if err == nil {
@@ -89,11 +90,21 @@ func TestGatewayLinux(t *testing.T) {
 	if c.ConnectionState().Version != tls.VersionTLS13 {
 		t.Fatal("TLS version")
 	}
+	if os.Getenv("ROGUE_TIMED_ECHO") == "1" {
+		fmt.Println("admission_ns", time.Since(start).Nanoseconds())
+	}
 	if err := unix.SetNonblock(3, true); err != nil {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
-	go func() { done <- relay(ctx, linuxTun(3), c) }()
+	go func() {
+		if id.SeparateUDP {
+			done <- relaySeparate(ctx, linuxTun(3), c, net.JoinHostPort(server, strconv.Itoa(int(id.Port))), config,
+				func() { fmt.Println("UDP channel admitted") })
+			return
+		}
+		done <- relay(ctx, linuxTun(3), c)
+	}()
 	cmd := exec.CommandContext(ctx, "/echo-check", os.Getenv("ECHO"), server)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	err = cmd.Run()

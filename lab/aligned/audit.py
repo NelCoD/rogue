@@ -3,7 +3,7 @@
 import argparse
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import sys
 
 LAB=Path(__file__).resolve().parent.parent
@@ -11,7 +11,11 @@ sys.path.insert(0,str(LAB))
 from aligned import analyze
 
 
-def digest(path): return hashlib.sha256(path.read_bytes()).hexdigest()
+def source_matches(path, expected):
+    """Accept a Git CRLF checkout of an LF source, never arbitrary whitespace edits."""
+    data = path.read_bytes()
+    return (hashlib.sha256(data).hexdigest() == expected or
+            (b'\r\n' in data and hashlib.sha256(data.replace(b'\r\n', b'\n')).hexdigest() == expected))
 
 
 def verify_sources(entries,overrides,errors,context):
@@ -20,7 +24,7 @@ def verify_sources(entries,overrides,errors,context):
         return
     for name,expected in entries.items():
         path=overrides.get(name,LAB/name)
-        if not path.is_file() or digest(path)!=expected: errors.append(context+': source mismatch '+name)
+        if not path.is_file() or not source_matches(path,expected): errors.append(context+': source mismatch '+name)
 
 
 def samples_match(rows, stored, root):
@@ -35,7 +39,8 @@ def samples_match(rows, stored, root):
         if not isinstance(previous, dict) or not isinstance(previous.get('source'), str):
             return False
         relative = Path(current['source']).resolve().relative_to(root)
-        original = Path(previous['source'])
+        # A POSIX path with no drive is relative according to WindowsPath.
+        original = PurePosixPath(previous['source'].replace('\\', '/'))
         depth = len(relative.parts)
         if '..' in original.parts or original.parts[-depth:] != relative.parts:
             return False
@@ -66,7 +71,7 @@ def audit(root):
     runner = archived_runner if archived_runner.is_file() else LAB/'xray_compare'/'run.py'
     for name in ('xray-1.json','xray-2.json'):
         report=json.loads((root/name).read_text())
-        if digest(runner)!=report['runner_sha256']: errors.append(name+': runner mismatch')
+        if not source_matches(runner,report['runner_sha256']): errors.append(name+': runner mismatch')
         verify_sources(report['aligned']['source_sha256'],common,errors,name)
     rows=analyze.load_xray([root/'xray-1.json',root/'xray-2.json'])
     for folder in ('tunnels','tunnels-extra'): rows+=analyze.load_manifest(root/folder/'manifest.json','tunnels')
@@ -74,7 +79,9 @@ def audit(root):
     fresh=analyze.analyze(rows); stored=json.loads((root/'analysis.json').read_text())
     if not samples_match(fresh['samples'], stored.get('samples'), root):
         errors.append('analysis mismatch: samples')
-    for field in ('schema','comparisons','prior_rogue_rule','scenario_sha256','analysis_source_sha256'):
+    if not source_matches(Path(analyze.__file__), stored.get('analysis_source_sha256')):
+        errors.append('analysis mismatch: analysis_source_sha256')
+    for field in ('schema','comparisons','prior_rogue_rule','scenario_sha256'):
         if fresh.get(field)!=stored.get(field): errors.append('analysis mismatch: '+field)
     return {'status':'pass' if not errors else 'fail','samples':len(rows),'errors':errors}
 

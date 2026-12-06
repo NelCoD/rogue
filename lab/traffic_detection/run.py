@@ -12,7 +12,8 @@ sys.path.insert(0, str(LAB))
 from aligned import analyze
 from packet_dataset import analyze as packet_dataset
 from traffic_detection.classify import Reference, inspect_capture, profile, MAX_DISTANCE, MARGIN_RATIO, WINDOW
-from traffic_detection.runtime import encode_references, published_references
+from traffic_detection.runtime import encode_references, published_references, verify_calibration
+from traffic_detection import prefixes
 
 DEFAULT_DATA = LAB.parent / 'research' / 'aligned-dataset-20261115'
 TUNNELS = {'rogue', 'awg', 'xray'}
@@ -134,6 +135,9 @@ def find_captures(node, path='$'):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
+    series = commands.add_parser('prefixes', help='compare cold TCP patterns across client A/B and SOCKS projects')
+    series.add_argument('root', type=Path)
+    series.add_argument('--output', type=Path)
     for name in ('evaluate', 'inspect'):
         cmd = commands.add_parser(name)
         cmd.add_argument('--output', type=Path, help='write JSON to a new file')
@@ -144,12 +148,24 @@ def main(argv=None):
             cmd.add_argument('--udp-controls', type=Path, help='independent packet-dataset controls manifest')
             cmd.add_argument('--export-references', type=Path, help='write fitted calibration to a new file')
     args = parser.parse_args(argv)
-    if args.command == 'evaluate':
+    if args.command == 'prefixes':
+        _, reference_digest = published_references()
+        report = {'schema': 'rogue-prefix-replay-v1', **prefixes.cycle(args.root)}
+    elif args.command == 'evaluate':
         cases = dataset(args.dataset)
         references = calibrate(cases)
         encoded = encode_references(references)
         reference_digest = hashlib.sha256(encoded).hexdigest()
         report = evaluate(cases, references)
+        if args.dataset.resolve() == DEFAULT_DATA.resolve():
+            # Keep the raw export and its hash honest, and verify that this
+            # platform reproduces all decisions made with the frozen model.
+            adjusted = verify_calibration(references)
+            frozen, digest = published_references()
+            if evaluate(cases, frozen) != report:
+                raise ValueError('recalibration changed held-out results')
+            report['published_check'] = {'sha256': digest, 'adjacent_timing_values': adjusted,
+                                         'identical_held_out_results': True}
         if args.udp_controls:
             projects = {r['project'] for r, _ in cases if r['repetition'] == 1}
             report['additional_controls'] = evaluate_udp_controls(args.udp_controls, references, projects)
@@ -161,6 +177,11 @@ def main(argv=None):
         captures = []
         for path, cap in find_captures(read(args.capture)):
             flows = inspect_capture(cap, references)
+            if cap.get('schema') == 'rogue-aligned-packet-v1':
+                patterns = prefixes.starts(cap)
+                for flow in flows:
+                    if flow['transport'] == 'tcp':
+                        flow['cold_prefix_signed_ip_bytes'] = patterns[flow['flow_id']]
             captures.append({'path': path, 'quality': cap.get('quality'), 'flows': flows,
                              'status': 'observed' if flows else 'empty_capture'})
         if not captures:

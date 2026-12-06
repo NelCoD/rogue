@@ -11,11 +11,12 @@ import (
 )
 
 type settings struct {
-	Endpoint   netip.Addr   `json:"endpoint"`
-	Port       uint16       `json:"port"`
-	ServerName string       `json:"server_name"`
-	Subnet     netip.Prefix `json:"test_subnet"`
-	DNS        netip.Addr   `json:"dns"`
+	SeparateUDP bool         `json:"separate_udp,omitempty"`
+	Endpoint    netip.Addr   `json:"endpoint"`
+	Port        uint16       `json:"port"`
+	ServerName  string       `json:"server_name"`
+	Subnet      netip.Prefix `json:"test_subnet"`
+	DNS         netip.Addr   `json:"dns"`
 }
 
 type importProfile struct {

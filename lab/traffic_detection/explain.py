@@ -12,7 +12,7 @@ LAB = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(LAB))
 from traffic_detection import classify
 from traffic_detection.run import DEFAULT_DATA, calibrate, dataset
-from traffic_detection.runtime import REFERENCE_FILE, encode_references, published_references
+from traffic_detection.runtime import published_references, verify_calibration
 
 GROUPS = {'packet_sizes': .65, 'directions_and_count': .25, 'timing': .10}
 DIRECTION_FEATURES = ('client_fraction', 'direction_change_fraction', 'window_fill_fraction')
@@ -42,9 +42,8 @@ def masked_distance(terms, excluded):
 
 def named_references(cases):
     references, digest = published_references()
-    if encode_references(calibrate(cases)) != REFERENCE_FILE.read_bytes():
-        raise ValueError('dataset does not reproduce the published reference set')
-    # Recover provenance in calibration order, after verifying the file exactly.
+    verify_calibration(calibrate(cases))
+    # Attach labels only after validating the calibration order and values.
     labels = [{key: row[key] for key in SESSION_FIELDS} for row, cap in cases if calibrate([(row, cap)])]
     return list(zip(references, labels, strict=True)), digest
 

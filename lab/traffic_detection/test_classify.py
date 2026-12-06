@@ -1,3 +1,5 @@
+from dataclasses import replace
+import math
 from pathlib import Path
 import sys
 import unittest
@@ -5,7 +7,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from traffic_detection.classify import Reference, inspect_capture, profile
 from traffic_detection.run import DEFAULT_DATA, calibrate, dataset, find_captures
-from traffic_detection.runtime import REFERENCE_FILE, annotate, encode_references
+from traffic_detection.runtime import REFERENCE_FILE, annotate, encode_references, published_references, verify_calibration
 
 
 def capture(size, transport='udp'):
@@ -53,7 +55,21 @@ class PassiveTests(unittest.TestCase):
 
     def test_published_model_matches_calibration_repeat(self):
         refs = calibrate(dataset(DEFAULT_DATA))
-        self.assertEqual(encode_references(refs), REFERENCE_FILE.read_bytes())
+        verify_calibration(refs)
+        self.assertEqual(encode_references(published_references()[0]), REFERENCE_FILE.read_bytes())
+
+    def test_only_a_single_timing_ulp_can_differ(self):
+        refs = list(published_references()[0])
+        original = refs[0]
+        x, y = original.profile.times
+        adjacent = math.nextafter(x, math.inf)
+        refs[0] = replace(original, profile=replace(original.profile, times=[adjacent, y]))
+        self.assertEqual(verify_calibration(refs), 1)
+        for bad in (replace(original, profile=replace(original.profile, times=[math.nextafter(adjacent, math.inf), y])),
+                    replace(original, kind='unrelated'), replace(original, profile=replace(original.profile, sizes=[]))):
+            refs[0] = bad
+            with self.assertRaises(ValueError):
+                verify_calibration(refs)
 
     def test_normal_host_annotation_and_replay_keep_both_observation_scopes(self):
         short = capture(1300)

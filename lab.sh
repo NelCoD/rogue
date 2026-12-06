@@ -27,6 +27,13 @@ case "${1:-up}" in
    if [ -n "${3:-}" ]; then python3 lab/cli.py "$1" "${2:-20261114}" "$3"; else python3 lab/cli.py "$1" "${2:-20261114}"; fi
    ;;
  compare) shift; python3 lab/cli.py compare "$@" ;;
+ tun-compare|tun-audit)
+   case "$1" in tun-compare) script=run ;; tun-audit) script=audit ;; esac
+   shift
+   # Git for Windows may have python.exe and a Store stub for python3.exe.
+   if [ -n "${MSYSTEM:-}" ]; then py=python; else py=python3; fi
+   "${PYTHON:-$py}" "lab/tun_compare/$script.py" "$@"
+   ;;
  detect) shift; python3 lab/traffic_detection/run.py "$@" ;;
  vps-test)
    shift
@@ -54,5 +61,5 @@ case "${1:-up}" in
    ;;
  verify) python3 lab/verify.py; python3 lab/verify_h2.py ;;
  failover) python3 lab/verify_failover.py "${2:-2}" ;;
- *) echo "Usage: $0 [up|down|smoke [seed] [per-group]|full [seed] [per-group]|compare [report1 report2]|detect {evaluate|inspect}|test|vps-test [--subnet CIDR]|verify|failover [per-load]]"; exit 2 ;;
+ *) echo "Usage: $0 [up|down|smoke [seed] [per-group]|full [seed] [per-group]|compare [report1 report2]|tun-compare --output FILE [--seconds N]|tun-audit FILE|detect {evaluate|inspect|prefixes}|test|vps-test [--subnet CIDR]|verify|failover [per-load]]"; exit 2 ;;
 esac

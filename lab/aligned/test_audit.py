@@ -3,10 +3,19 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from audit import samples_match, verify_sources
+from audit import samples_match, source_matches, verify_sources
 
 
 class AuditTests(unittest.TestCase):
+    def test_crlf_checkout_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/'runner.py'
+            expected = hashlib.sha256(b'a\nb\n').hexdigest()
+            path.write_bytes(b'a\r\nb\r\n')
+            self.assertTrue(source_matches(path, expected))
+            path.write_bytes(b'a \r\nb\r\n')
+            self.assertFalse(source_matches(path, expected))
+
     def test_sample_relocation_preserves_relative_report_and_measurements(self):
         root = Path('/relocated/data')
         reports = ['xray-1.json', 'tunnels/01.json', 'tunnels-extra/01.json']

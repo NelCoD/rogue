@@ -1,0 +1,3427 @@
+{
+  "schema": "rogue-passive-evaluation-v1",
+  "calibration_repeat": 1,
+  "evaluation_repeat": 2,
+  "window_packets": 32,
+  "max_distance": 0.18,
+  "margin_ratio": 0.6666666666666666,
+  "references": 92,
+  "held_out": 96,
+  "counts": {
+    "tunnels": 36,
+    "controls": 60,
+    "true_alerts": 32,
+    "false_alerts": 0,
+    "abstained_tunnels": 2,
+    "abstained_controls": 6
+  },
+  "by_group": {
+    "https2/cold": {
+      "protocol_match": 0,
+      "possible_tunnel": 0,
+      "web_like": 6,
+      "inconclusive": 0
+    },
+    "xray/cold": {
+      "protocol_match": 0,
+      "possible_tunnel": 6,
+      "web_like": 0,
+      "inconclusive": 0
+    },
+    "xray/warm": {
+      "protocol_match": 0,
+      "possible_tunnel": 2,
+      "web_like": 2,
+      "inconclusive": 2
+    },
+    "node_https1/warm": {
+      "protocol_match": 0,
+      "possible_tunnel": 0,
+      "web_like": 5,
+      "inconclusive": 1
+    },
+    "https1/warm": {
+      "protocol_match": 0,
+      "possible_tunnel": 0,
+      "web_like": 2,
+      "inconclusive": 4
+    },
+    "https12/warm": {
+      "protocol_match": 0,
+      "possible_tunnel": 0,
+      "web_like": 5,
+      "inconclusive": 1
+    },
+    "https2/warm": {
+      "protocol_match": 0,
+      "possible_tunnel": 0,
+      "web_like": 6,
+      "inconclusive": 0
+    },
+    "node_https1/cold": {
+      "protocol_match": 0,
+      "possible_tunnel": 0,
+      "web_like": 6,
+      "inconclusive": 0
+    },
+    "https12/cold": {
+      "protocol_match": 0,
+      "possible_tunnel": 0,
+      "web_like": 6,
+      "inconclusive": 0
+    },
+    "https1/cold": {
+      "protocol_match": 0,
+      "possible_tunnel": 0,
+      "web_like": 6,
+      "inconclusive": 0
+    },
+    "awg/cold": {
+      "protocol_match": 0,
+      "possible_tunnel": 6,
+      "web_like": 0,
+      "inconclusive": 0
+    },
+    "awg/warm": {
+      "protocol_match": 0,
+      "possible_tunnel": 6,
+      "web_like": 0,
+      "inconclusive": 0
+    },
+    "rogue/cold": {
+      "protocol_match": 0,
+      "possible_tunnel": 6,
+      "web_like": 0,
+      "inconclusive": 0
+    },
+    "rogue/warm": {
+      "protocol_match": 0,
+      "possible_tunnel": 6,
+      "web_like": 0,
+      "inconclusive": 0
+    },
+    "http3/warm": {
+      "protocol_match": 0,
+      "possible_tunnel": 0,
+      "web_like": 6,
+      "inconclusive": 0
+    },
+    "http3/cold": {
+      "protocol_match": 0,
+      "possible_tunnel": 0,
+      "web_like": 6,
+      "inconclusive": 0
+    }
+  },
+  "results": [
+    {
+      "group": "https2",
+      "phase": "cold",
+      "load": "sustained",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 31,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.01406,
+          "tunnel": 0.05627
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00344,
+          "directions_and_count": 0.04255,
+          "timing": 0.01182
+        }
+      }
+    },
+    {
+      "group": "xray",
+      "phase": "cold",
+      "load": "sequential",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 16,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.08597,
+          "tunnel": 0.00142
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00078,
+          "directions_and_count": 0.0,
+          "timing": 0.0092
+        }
+      }
+    },
+    {
+      "group": "xray",
+      "phase": "cold",
+      "load": "sustained",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 24,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.08388,
+          "tunnel": 0.00256
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00076,
+          "directions_and_count": 0.0,
+          "timing": 0.02062
+        }
+      }
+    },
+    {
+      "group": "xray",
+      "phase": "warm",
+      "load": "short",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 3,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "inconclusive",
+      "reason": "invalid_or_short_window",
+      "behavior": {
+        "verdict": "inconclusive",
+        "reason": "invalid_or_short_window"
+      }
+    },
+    {
+      "group": "https2",
+      "phase": "cold",
+      "load": "large",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 87,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.01935,
+          "tunnel": 0.08047
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00905,
+          "directions_and_count": 0.01042,
+          "timing": 0.10867
+        }
+      }
+    },
+    {
+      "group": "node_https1",
+      "phase": "warm",
+      "load": "long",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 6,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00274,
+          "tunnel": 0.00638
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.02737
+        }
+      }
+    },
+    {
+      "group": "https1",
+      "phase": "warm",
+      "load": "sequential",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 8,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "inconclusive",
+      "reason": "overlapping_reference_classes",
+      "behavior": {
+        "verdict": "inconclusive",
+        "reason": "overlapping_reference_classes",
+        "distances": {
+          "web": 0.0003,
+          "tunnel": 0.00022
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00224
+        }
+      }
+    },
+    {
+      "group": "xray",
+      "phase": "warm",
+      "load": "idle3",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 6,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 3e-05,
+          "tunnel": 0.00054
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00025
+        }
+      }
+    },
+    {
+      "group": "xray",
+      "phase": "cold",
+      "load": "idle3",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 15,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.10621,
+          "tunnel": 0.0005
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00501
+        }
+      }
+    },
+    {
+      "group": "https12",
+      "phase": "warm",
+      "load": "short",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 3,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "inconclusive",
+      "reason": "invalid_or_short_window",
+      "behavior": {
+        "verdict": "inconclusive",
+        "reason": "invalid_or_short_window"
+      }
+    },
+    {
+      "group": "https2",
+      "phase": "warm",
+      "load": "sequential",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 15,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.05399,
+          "tunnel": 0.18387
+        },
+        "nearest_components": {
+          "packet_sizes": 0.06237,
+          "directions_and_count": 0.04196,
+          "timing": 0.02953
+        }
+      }
+    },
+    {
+      "group": "https2",
+      "phase": "cold",
+      "load": "short",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 14,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00915,
+          "tunnel": 0.10312
+        },
+        "nearest_components": {
+          "packet_sizes": 0.01327,
+          "directions_and_count": 0.0,
+          "timing": 0.00525
+        }
+      }
+    },
+    {
+      "group": "node_https1",
+      "phase": "cold",
+      "load": "idle3",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 15,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 3e-05,
+          "tunnel": 0.14814
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00029
+        }
+      }
+    },
+    {
+      "group": "https12",
+      "phase": "warm",
+      "load": "large",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 60,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.03298,
+          "tunnel": 0.13535
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00463,
+          "directions_and_count": 0.10652,
+          "timing": 0.03338
+        }
+      }
+    },
+    {
+      "group": "xray",
+      "phase": "warm",
+      "load": "sustained",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 15,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00115,
+          "tunnel": 0.00029
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00292
+        }
+      }
+    },
+    {
+      "group": "https12",
+      "phase": "cold",
+      "load": "large",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 60,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00933,
+          "tunnel": 0.15998
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00601,
+          "directions_and_count": 0.02117,
+          "timing": 0.00135
+        }
+      }
+    },
+    {
+      "group": "https2",
+      "phase": "cold",
+      "load": "sequential",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 23,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.02927,
+          "tunnel": 0.07823
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00553,
+          "directions_and_count": 0.08641,
+          "timing": 0.04072
+        }
+      }
+    },
+    {
+      "group": "https12",
+      "phase": "cold",
+      "load": "long",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 15,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00137,
+          "tunnel": 0.1573
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.01374
+        }
+      }
+    },
+    {
+      "group": "https1",
+      "phase": "warm",
+      "load": "long",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 6,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "inconclusive",
+      "reason": "overlapping_reference_classes",
+      "behavior": {
+        "verdict": "inconclusive",
+        "reason": "overlapping_reference_classes",
+        "distances": {
+          "web": 0.0016,
+          "tunnel": 0.00207
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.01599
+        }
+      }
+    },
+    {
+      "group": "https12",
+      "phase": "warm",
+      "load": "idle3",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 6,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00175,
+          "tunnel": 0.0102
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.01745
+        }
+      }
+    },
+    {
+      "group": "https2",
+      "phase": "cold",
+      "load": "long",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 22,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.0017,
+          "tunnel": 0.06336
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00244,
+          "directions_and_count": 0.0,
+          "timing": 0.00114
+        }
+      }
+    },
+    {
+      "group": "xray",
+      "phase": "warm",
+      "load": "long",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 6,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 3e-05,
+          "tunnel": 0.00051
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.0003
+        }
+      }
+    },
+    {
+      "group": "xray",
+      "phase": "warm",
+      "load": "sequential",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 8,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00105,
+          "tunnel": 0.00058
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.0058
+        }
+      }
+    },
+    {
+      "group": "xray",
+      "phase": "cold",
+      "load": "long",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 15,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.10773,
+          "tunnel": 0.00102
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00076,
+          "directions_and_count": 0.0,
+          "timing": 0.00523
+        }
+      }
+    },
+    {
+      "group": "https2",
+      "phase": "warm",
+      "load": "sustained",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 18,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00137,
+          "tunnel": 0.19055
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.01368
+        }
+      }
+    },
+    {
+      "group": "xray",
+      "phase": "warm",
+      "load": "large",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 63,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "inconclusive",
+      "reason": "overlapping_reference_classes",
+      "behavior": {
+        "verdict": "inconclusive",
+        "reason": "overlapping_reference_classes",
+        "distances": {
+          "web": 0.10251,
+          "tunnel": 0.1422
+        },
+        "nearest_components": {
+          "packet_sizes": 0.1463,
+          "directions_and_count": 0.02117,
+          "timing": 0.02122
+        }
+      }
+    },
+    {
+      "group": "node_https1",
+      "phase": "warm",
+      "load": "large",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 58,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.02766,
+          "tunnel": 0.13535
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.10652,
+          "timing": 0.01027
+        }
+      }
+    },
+    {
+      "group": "https2",
+      "phase": "warm",
+      "load": "long",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 9,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.04212,
+          "tunnel": 0.20495
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00692,
+          "directions_and_count": 0.06644,
+          "timing": 0.21014
+        }
+      }
+    },
+    {
+      "group": "https12",
+      "phase": "warm",
+      "load": "sustained",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 15,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00024,
+          "tunnel": 0.01116
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00244
+        }
+      }
+    },
+    {
+      "group": "node_https1",
+      "phase": "cold",
+      "load": "sustained",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 24,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.01293,
+          "tunnel": 0.12649
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00344,
+          "directions_and_count": 0.03561,
+          "timing": 0.0179
+        }
+      }
+    },
+    {
+      "group": "https1",
+      "phase": "cold",
+      "load": "long",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 17,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 2e-05,
+          "tunnel": 0.07925
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00024
+        }
+      }
+    },
+    {
+      "group": "https1",
+      "phase": "cold",
+      "load": "large",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 51,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.05358,
+          "tunnel": 0.13032
+        },
+        "nearest_components": {
+          "packet_sizes": 0.05875,
+          "directions_and_count": 0.05309,
+          "timing": 0.02116
+        }
+      }
+    },
+    {
+      "group": "xray",
+      "phase": "cold",
+      "load": "large",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 57,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.08395,
+          "tunnel": 0.02846
+        },
+        "nearest_components": {
+          "packet_sizes": 0.02019,
+          "directions_and_count": 0.05309,
+          "timing": 0.0207
+        }
+      }
+    },
+    {
+      "group": "https1",
+      "phase": "cold",
+      "load": "sequential",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 19,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.02369,
+          "tunnel": 0.09099
+        },
+        "nearest_components": {
+          "packet_sizes": 0.01896,
+          "directions_and_count": 0.04218,
+          "timing": 0.00821
+        }
+      }
+    },
+    {
+      "group": "https1",
+      "phase": "cold",
+      "load": "sustained",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 26,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00057,
+          "tunnel": 0.0674
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00575
+        }
+      }
+    },
+    {
+      "group": "https2",
+      "phase": "warm",
+      "load": "large",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 84,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.13739,
+          "tunnel": 0.22027
+        },
+        "nearest_components": {
+          "packet_sizes": 0.16369,
+          "directions_and_count": 0.11727,
+          "timing": 0.01679
+        }
+      }
+    },
+    {
+      "group": "https12",
+      "phase": "cold",
+      "load": "sustained",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 24,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00014,
+          "tunnel": 0.14985
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00137
+        }
+      }
+    },
+    {
+      "group": "node_https1",
+      "phase": "cold",
+      "load": "sequential",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 17,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00028,
+          "tunnel": 0.14247
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00276
+        }
+      }
+    },
+    {
+      "group": "https1",
+      "phase": "warm",
+      "load": "large",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 57,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.01088,
+          "tunnel": 0.11295
+        },
+        "nearest_components": {
+          "packet_sizes": 0.01218,
+          "directions_and_count": 0.01075,
+          "timing": 0.00278
+        }
+      }
+    },
+    {
+      "group": "https12",
+      "phase": "warm",
+      "load": "long",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 6,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00114,
+          "tunnel": 0.00934
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.01141
+        }
+      }
+    },
+    {
+      "group": "https1",
+      "phase": "warm",
+      "load": "sustained",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 15,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00039,
+          "tunnel": 0.00124
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00392
+        }
+      }
+    },
+    {
+      "group": "node_https1",
+      "phase": "cold",
+      "load": "large",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 57,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.01061,
+          "tunnel": 0.15752
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00975,
+          "directions_and_count": 0.01075,
+          "timing": 0.01585
+        }
+      }
+    },
+    {
+      "group": "node_https1",
+      "phase": "warm",
+      "load": "idle3",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 6,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00167,
+          "tunnel": 0.00804
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.01668
+        }
+      }
+    },
+    {
+      "group": "node_https1",
+      "phase": "cold",
+      "load": "short",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 12,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.01937,
+          "tunnel": 0.17557
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00344,
+          "directions_and_count": 0.06547,
+          "timing": 0.00765
+        }
+      }
+    },
+    {
+      "group": "https2",
+      "phase": "warm",
+      "load": "idle3",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 9,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.04923,
+          "tunnel": 0.21646
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00692,
+          "directions_and_count": 0.06644,
+          "timing": 0.28126
+        }
+      }
+    },
+    {
+      "group": "node_https1",
+      "phase": "warm",
+      "load": "short",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 3,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "inconclusive",
+      "reason": "invalid_or_short_window",
+      "behavior": {
+        "verdict": "inconclusive",
+        "reason": "invalid_or_short_window"
+      }
+    },
+    {
+      "group": "https12",
+      "phase": "cold",
+      "load": "idle3",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 15,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00044,
+          "tunnel": 0.16287
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00443
+        }
+      }
+    },
+    {
+      "group": "https1",
+      "phase": "cold",
+      "load": "short",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 14,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00078,
+          "tunnel": 0.1119
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00779
+        }
+      }
+    },
+    {
+      "group": "node_https1",
+      "phase": "warm",
+      "load": "sequential",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 8,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00018,
+          "tunnel": 0.00857
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00177
+        }
+      }
+    },
+    {
+      "group": "xray",
+      "phase": "cold",
+      "load": "short",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 12,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.13477,
+          "tunnel": 0.00238
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00154,
+          "directions_and_count": 0.0,
+          "timing": 0.01379
+        }
+      }
+    },
+    {
+      "group": "https12",
+      "phase": "cold",
+      "load": "short",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 12,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00021,
+          "tunnel": 0.18032
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.0021
+        }
+      }
+    },
+    {
+      "group": "https1",
+      "phase": "cold",
+      "load": "idle3",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 17,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.0001,
+          "tunnel": 0.08545
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00098
+        }
+      }
+    },
+    {
+      "group": "https12",
+      "phase": "warm",
+      "load": "sequential",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 8,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00143,
+          "tunnel": 0.0125
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.01429
+        }
+      }
+    },
+    {
+      "group": "https2",
+      "phase": "cold",
+      "load": "idle3",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 19,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.02013,
+          "tunnel": 0.07656
+        },
+        "nearest_components": {
+          "packet_sizes": 0.01775,
+          "directions_and_count": 0.03319,
+          "timing": 0.00293
+        }
+      }
+    },
+    {
+      "group": "https1",
+      "phase": "warm",
+      "load": "idle3",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 6,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "inconclusive",
+      "reason": "overlapping_reference_classes",
+      "behavior": {
+        "verdict": "inconclusive",
+        "reason": "overlapping_reference_classes",
+        "distances": {
+          "web": 0.00168,
+          "tunnel": 0.0022
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.01682
+        }
+      }
+    },
+    {
+      "group": "node_https1",
+      "phase": "cold",
+      "load": "long",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 14,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.01847,
+          "tunnel": 0.15092
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00344,
+          "directions_and_count": 0.05291,
+          "timing": 0.03003
+        }
+      }
+    },
+    {
+      "group": "https2",
+      "phase": "warm",
+      "load": "short",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 5,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.08294,
+          "tunnel": 0.23518
+        },
+        "nearest_components": {
+          "packet_sizes": 0.05748,
+          "directions_and_count": 0.11042,
+          "timing": 0.17975
+        }
+      }
+    },
+    {
+      "group": "https12",
+      "phase": "cold",
+      "load": "sequential",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 16,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00025,
+          "tunnel": 0.1603
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00251
+        }
+      }
+    },
+    {
+      "group": "node_https1",
+      "phase": "warm",
+      "load": "sustained",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 15,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.00097,
+          "tunnel": 0.00609
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.0097
+        }
+      }
+    },
+    {
+      "group": "https1",
+      "phase": "warm",
+      "load": "short",
+      "project": "rogue-xray-7621e9f7ef547eda",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 3,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "inconclusive",
+      "reason": "invalid_or_short_window",
+      "behavior": {
+        "verdict": "inconclusive",
+        "reason": "invalid_or_short_window"
+      }
+    },
+    {
+      "group": "awg",
+      "phase": "cold",
+      "load": "idle3",
+      "project": "rogue-align-d1df309a022c5e11",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 18,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.01217,
+          "web": 0.2074
+        },
+        "nearest_components": {
+          "packet_sizes": 0.01837,
+          "directions_and_count": 0.0,
+          "timing": 0.00223
+        }
+      }
+    },
+    {
+      "group": "awg",
+      "phase": "warm",
+      "load": "idle3",
+      "project": "rogue-align-d1df309a022c5e11",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 13,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.00038,
+          "web": 0.23744
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00379
+        }
+      }
+    },
+    {
+      "group": "awg",
+      "phase": "cold",
+      "load": "large",
+      "project": "rogue-align-43c04a45450965df",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 881,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.00752,
+          "web": 0.31365
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00718,
+          "directions_and_count": 0.01042,
+          "timing": 0.00247
+        }
+      }
+    },
+    {
+      "group": "awg",
+      "phase": "warm",
+      "load": "large",
+      "project": "rogue-align-43c04a45450965df",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 1009,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.02955,
+          "web": 0.29881
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.11794,
+          "timing": 0.0006
+        }
+      }
+    },
+    {
+      "group": "rogue",
+      "phase": "cold",
+      "load": "idle3",
+      "project": "rogue-align-a5963fd978257473",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 34,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.07809,
+          "tunnel": 0.0001
+        },
+        "nearest_components": {
+          "packet_sizes": 2e-05,
+          "directions_and_count": 0.0,
+          "timing": 0.00089
+        }
+      }
+    },
+    {
+      "group": "rogue",
+      "phase": "warm",
+      "load": "idle3",
+      "project": "rogue-align-a5963fd978257473",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 22,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.22005,
+          "tunnel": 0.00083
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00826
+        }
+      }
+    },
+    {
+      "group": "rogue",
+      "phase": "cold",
+      "load": "short",
+      "project": "rogue-align-cd33dc4b13023118",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 29,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.05753,
+          "tunnel": 0.00027
+        },
+        "nearest_components": {
+          "packet_sizes": 2e-05,
+          "directions_and_count": 0.0,
+          "timing": 0.00262
+        }
+      }
+    },
+    {
+      "group": "rogue",
+      "phase": "warm",
+      "load": "short",
+      "project": "rogue-align-cd33dc4b13023118",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 17,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.18905,
+          "tunnel": 0.0008
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00798
+        }
+      }
+    },
+    {
+      "group": "awg",
+      "phase": "cold",
+      "load": "short",
+      "project": "rogue-align-f57d176ca8d00245",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 15,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.01246,
+          "web": 0.18014
+        },
+        "nearest_components": {
+          "packet_sizes": 0.01819,
+          "directions_and_count": 0.0,
+          "timing": 0.00639
+        }
+      }
+    },
+    {
+      "group": "awg",
+      "phase": "warm",
+      "load": "short",
+      "project": "rogue-align-f57d176ca8d00245",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 10,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.00179,
+          "web": 0.19574
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.01785
+        }
+      }
+    },
+    {
+      "group": "rogue",
+      "phase": "cold",
+      "load": "large",
+      "project": "rogue-align-dbc9764d534ab66c",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 799,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.10921,
+          "tunnel": 0.00066
+        },
+        "nearest_components": {
+          "packet_sizes": 4e-05,
+          "directions_and_count": 0.0,
+          "timing": 0.00633
+        }
+      }
+    },
+    {
+      "group": "rogue",
+      "phase": "warm",
+      "load": "large",
+      "project": "rogue-align-dbc9764d534ab66c",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 857,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.31456,
+          "tunnel": 0.10443
+        },
+        "nearest_components": {
+          "packet_sizes": 0.10127,
+          "directions_and_count": 0.02117,
+          "timing": 0.33311
+        }
+      }
+    },
+    {
+      "group": "awg",
+      "phase": "cold",
+      "load": "sustained",
+      "project": "rogue-align-54265ac4ce4857e0",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 27,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.01593,
+          "web": 0.22001
+        },
+        "nearest_components": {
+          "packet_sizes": 0.02396,
+          "directions_and_count": 0.0,
+          "timing": 0.00355
+        }
+      }
+    },
+    {
+      "group": "awg",
+      "phase": "warm",
+      "load": "sustained",
+      "project": "rogue-align-54265ac4ce4857e0",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 22,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.00041,
+          "web": 0.25404
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00415
+        }
+      }
+    },
+    {
+      "group": "awg",
+      "phase": "cold",
+      "load": "long",
+      "project": "rogue-align-2a1cf3812eeb40ab",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 18,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.01497,
+          "web": 0.21291
+        },
+        "nearest_components": {
+          "packet_sizes": 0.02095,
+          "directions_and_count": 0.0,
+          "timing": 0.01353
+        }
+      }
+    },
+    {
+      "group": "awg",
+      "phase": "warm",
+      "load": "long",
+      "project": "rogue-align-2a1cf3812eeb40ab",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 13,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.00066,
+          "web": 0.23464
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00661
+        }
+      }
+    },
+    {
+      "group": "rogue",
+      "phase": "cold",
+      "load": "sustained",
+      "project": "rogue-align-15575bb8e1d09e3c",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 49,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.1004,
+          "tunnel": 0.00037
+        },
+        "nearest_components": {
+          "packet_sizes": 2e-05,
+          "directions_and_count": 0.0,
+          "timing": 0.00359
+        }
+      }
+    },
+    {
+      "group": "rogue",
+      "phase": "warm",
+      "load": "sustained",
+      "project": "rogue-align-15575bb8e1d09e3c",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 37,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.27111,
+          "tunnel": 0.00049
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00495
+        }
+      }
+    },
+    {
+      "group": "rogue",
+      "phase": "cold",
+      "load": "sequential",
+      "project": "rogue-align-bf702ba9d09c8d7a",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 35,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.08687,
+          "tunnel": 0.0004
+        },
+        "nearest_components": {
+          "packet_sizes": 8e-05,
+          "directions_and_count": 0.0,
+          "timing": 0.00346
+        }
+      }
+    },
+    {
+      "group": "rogue",
+      "phase": "warm",
+      "load": "sequential",
+      "project": "rogue-align-bf702ba9d09c8d7a",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 23,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.19038,
+          "tunnel": 0.00014
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.0014
+        }
+      }
+    },
+    {
+      "group": "awg",
+      "phase": "cold",
+      "load": "sequential",
+      "project": "rogue-align-d3583494ee79d5da",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 19,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.02781,
+          "web": 0.18455
+        },
+        "nearest_components": {
+          "packet_sizes": 0.04181,
+          "directions_and_count": 0.0,
+          "timing": 0.00632
+        }
+      }
+    },
+    {
+      "group": "awg",
+      "phase": "warm",
+      "load": "sequential",
+      "project": "rogue-align-d3583494ee79d5da",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 14,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.00102,
+          "web": 0.19688
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.0102
+        }
+      }
+    },
+    {
+      "group": "rogue",
+      "phase": "cold",
+      "load": "long",
+      "project": "rogue-align-9aea81aea3da867b",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 34,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.08257,
+          "tunnel": 0.00016
+        },
+        "nearest_components": {
+          "packet_sizes": 2e-05,
+          "directions_and_count": 0.0,
+          "timing": 0.00152
+        }
+      }
+    },
+    {
+      "group": "rogue",
+      "phase": "warm",
+      "load": "long",
+      "project": "rogue-align-9aea81aea3da867b",
+      "flow_id": 1,
+      "transport": "tcp",
+      "packets": 22,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "possible_tunnel",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "possible_tunnel",
+        "reason": "matches_local_reference",
+        "distances": {
+          "web": 0.21958,
+          "tunnel": 0.00022
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00217
+        }
+      }
+    },
+    {
+      "group": "http3",
+      "phase": "warm",
+      "load": "long",
+      "project": "rogue-http3-e2419fdd78b2e4e4",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 8,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.23589,
+          "web": 0.02443
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.09524,
+          "timing": 0.00621
+        }
+      }
+    },
+    {
+      "group": "http3",
+      "phase": "cold",
+      "load": "sustained",
+      "project": "rogue-http3-e2419fdd78b2e4e4",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 23,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.35901,
+          "web": 0.01043
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00079,
+          "directions_and_count": 0.03874,
+          "timing": 0.00229
+        }
+      }
+    },
+    {
+      "group": "http3",
+      "phase": "cold",
+      "load": "sequential",
+      "project": "rogue-http3-e2419fdd78b2e4e4",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 13,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.33421,
+          "web": 0.00728
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.02778,
+          "timing": 0.00334
+        }
+      }
+    },
+    {
+      "group": "http3",
+      "phase": "warm",
+      "load": "sequential",
+      "project": "rogue-http3-e2419fdd78b2e4e4",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 11,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.19138,
+          "web": 0.05221
+        },
+        "nearest_components": {
+          "packet_sizes": 0.03448,
+          "directions_and_count": 0.11284,
+          "timing": 0.01588
+        }
+      }
+    },
+    {
+      "group": "http3",
+      "phase": "warm",
+      "load": "short",
+      "project": "rogue-http3-e2419fdd78b2e4e4",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 4,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.19495,
+          "web": 0.00367
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00199,
+          "directions_and_count": 0.0,
+          "timing": 0.02378
+        }
+      }
+    },
+    {
+      "group": "http3",
+      "phase": "cold",
+      "load": "long",
+      "project": "rogue-http3-e2419fdd78b2e4e4",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 12,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.35666,
+          "web": 0.02274
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00079,
+          "directions_and_count": 0.06061,
+          "timing": 0.07072
+        }
+      }
+    },
+    {
+      "group": "http3",
+      "phase": "warm",
+      "load": "sustained",
+      "project": "rogue-http3-e2419fdd78b2e4e4",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 20,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.19297,
+          "web": 0.0103
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00159,
+          "directions_and_count": 0.03509,
+          "timing": 0.00494
+        }
+      }
+    },
+    {
+      "group": "http3",
+      "phase": "cold",
+      "load": "idle3",
+      "project": "rogue-http3-e2419fdd78b2e4e4",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 11,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.37502,
+          "web": 0.01499
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00298,
+          "directions_and_count": 0.04981,
+          "timing": 0.00606
+        }
+      }
+    },
+    {
+      "group": "http3",
+      "phase": "warm",
+      "load": "idle3",
+      "project": "rogue-http3-e2419fdd78b2e4e4",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 8,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.23318,
+          "web": 0.0252
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.09524,
+          "timing": 0.01387
+        }
+      }
+    },
+    {
+      "group": "http3",
+      "phase": "warm",
+      "load": "large",
+      "project": "rogue-http3-e2419fdd78b2e4e4",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 820,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.30568,
+          "web": 0.00561
+        },
+        "nearest_components": {
+          "packet_sizes": 0.00119,
+          "directions_and_count": 0.01075,
+          "timing": 0.02142
+        }
+      }
+    },
+    {
+      "group": "http3",
+      "phase": "cold",
+      "load": "short",
+      "project": "rogue-http3-e2419fdd78b2e4e4",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 8,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.35998,
+          "web": 0.00054
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00545
+        }
+      }
+    },
+    {
+      "group": "http3",
+      "phase": "cold",
+      "load": "large",
+      "project": "rogue-http3-e2419fdd78b2e4e4",
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 840,
+      "udp_handshakes": {
+        "status": "unavailable",
+        "signals": {}
+      },
+      "verdict": "web_like",
+      "reason": "matches_local_reference",
+      "behavior": {
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "distances": {
+          "tunnel": 0.35396,
+          "web": 0.00091
+        },
+        "nearest_components": {
+          "packet_sizes": 0.0,
+          "directions_and_count": 0.0,
+          "timing": 0.00912
+        }
+      }
+    }
+  ],
+  "published_check": {
+    "sha256": "e0deb581c8024a565ae937d3e761f4d7b32a00c2932bffb96c23caa4d688f24a",
+    "adjacent_timing_values": 2,
+    "identical_held_out_results": true
+  },
+  "additional_controls": {
+    "controls": 24,
+    "false_alerts": 0,
+    "by_group": {
+      "quic-stream-echo": {
+        "protocol_match": 0,
+        "possible_tunnel": 0,
+        "web_like": 12,
+        "inconclusive": 0
+      },
+      "udp-stop-and-wait-echo": {
+        "protocol_match": 0,
+        "possible_tunnel": 0,
+        "web_like": 8,
+        "inconclusive": 4
+      }
+    },
+    "results": [
+      {
+        "group": "quic-stream-echo",
+        "project": "rogue-udpdata-f4c0832fe4cc4ab9",
+        "load": "short",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 7,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.3893,
+            "web": 0.05819
+          },
+          "nearest_components": {
+            "packet_sizes": 0.06082,
+            "directions_and_count": 0.06597,
+            "timing": 0.0217
+          }
+        }
+      },
+      {
+        "group": "quic-stream-echo",
+        "project": "rogue-udpdata-f4c0832fe4cc4ab9",
+        "load": "sequential",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 13,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.37008,
+            "web": 0.0546
+          },
+          "nearest_components": {
+            "packet_sizes": 0.08195,
+            "directions_and_count": 0.0,
+            "timing": 0.01332
+          }
+        }
+      },
+      {
+        "group": "quic-stream-echo",
+        "project": "rogue-udpdata-f4c0832fe4cc4ab9",
+        "load": "idle3",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 11,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.39857,
+            "web": 0.03793
+          },
+          "nearest_components": {
+            "packet_sizes": 0.03849,
+            "directions_and_count": 0.04981,
+            "timing": 0.00454
+          }
+        }
+      },
+      {
+        "group": "quic-stream-echo",
+        "project": "rogue-udpdata-f4c0832fe4cc4ab9",
+        "load": "long",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 11,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.39357,
+            "web": 0.03659
+          },
+          "nearest_components": {
+            "packet_sizes": 0.04181,
+            "directions_and_count": 0.03163,
+            "timing": 0.01503
+          }
+        }
+      },
+      {
+        "group": "quic-stream-echo",
+        "project": "rogue-udpdata-f4c0832fe4cc4ab9",
+        "load": "sustained",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 23,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.38386,
+            "web": 0.03446
+          },
+          "nearest_components": {
+            "packet_sizes": 0.0426,
+            "directions_and_count": 0.02689,
+            "timing": 0.00046
+          }
+        }
+      },
+      {
+        "group": "quic-stream-echo",
+        "project": "rogue-udpdata-f4c0832fe4cc4ab9",
+        "load": "large",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 811,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.3764,
+            "web": 0.02534
+          },
+          "nearest_components": {
+            "packet_sizes": 0.0238,
+            "directions_and_count": 0.03192,
+            "timing": 0.01884
+          }
+        }
+      },
+      {
+        "group": "quic-stream-echo",
+        "project": "rogue-udpdata-2ab9c54095354010",
+        "load": "long",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 12,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.38762,
+            "web": 0.03529
+          },
+          "nearest_components": {
+            "packet_sizes": 0.0421,
+            "directions_and_count": 0.0303,
+            "timing": 0.00352
+          }
+        }
+      },
+      {
+        "group": "quic-stream-echo",
+        "project": "rogue-udpdata-2ab9c54095354010",
+        "load": "sequential",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 13,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.3702,
+            "web": 0.05492
+          },
+          "nearest_components": {
+            "packet_sizes": 0.08195,
+            "directions_and_count": 0.0,
+            "timing": 0.01655
+          }
+        }
+      },
+      {
+        "group": "quic-stream-echo",
+        "project": "rogue-udpdata-2ab9c54095354010",
+        "load": "idle3",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 12,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.38109,
+            "web": 0.04432
+          },
+          "nearest_components": {
+            "packet_sizes": 0.04329,
+            "directions_and_count": 0.06061,
+            "timing": 0.01031
+          }
+        }
+      },
+      {
+        "group": "quic-stream-echo",
+        "project": "rogue-udpdata-2ab9c54095354010",
+        "load": "sustained",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 23,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.39107,
+            "web": 0.04239
+          },
+          "nearest_components": {
+            "packet_sizes": 0.0426,
+            "directions_and_count": 0.05719,
+            "timing": 0.00404
+          }
+        }
+      },
+      {
+        "group": "quic-stream-echo",
+        "project": "rogue-udpdata-2ab9c54095354010",
+        "load": "short",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 7,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.39077,
+            "web": 0.05776
+          },
+          "nearest_components": {
+            "packet_sizes": 0.06082,
+            "directions_and_count": 0.06597,
+            "timing": 0.01741
+          }
+        }
+      },
+      {
+        "group": "quic-stream-echo",
+        "project": "rogue-udpdata-2ab9c54095354010",
+        "load": "large",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 841,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.36899,
+            "web": 0.01685
+          },
+          "nearest_components": {
+            "packet_sizes": 0.0238,
+            "directions_and_count": 0.0,
+            "timing": 0.01374
+          }
+        }
+      },
+      {
+        "group": "udp-stop-and-wait-echo",
+        "project": "rogue-udpdata-66a50542fffab464",
+        "load": "idle3",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 4,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.32103,
+            "web": 0.15408
+          },
+          "nearest_components": {
+            "packet_sizes": 0.16578,
+            "directions_and_count": 0.18452,
+            "timing": 0.00193
+          }
+        }
+      },
+      {
+        "group": "udp-stop-and-wait-echo",
+        "project": "rogue-udpdata-66a50542fffab464",
+        "load": "long",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 4,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.3259,
+            "web": 0.15663
+          },
+          "nearest_components": {
+            "packet_sizes": 0.16578,
+            "directions_and_count": 0.18452,
+            "timing": 0.02742
+          }
+        }
+      },
+      {
+        "group": "udp-stop-and-wait-echo",
+        "project": "rogue-udpdata-66a50542fffab464",
+        "load": "short",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 2,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "inconclusive",
+        "reason": "invalid_or_short_window",
+        "behavior": {
+          "verdict": "inconclusive",
+          "reason": "invalid_or_short_window"
+        }
+      },
+      {
+        "group": "udp-stop-and-wait-echo",
+        "project": "rogue-udpdata-66a50542fffab464",
+        "load": "sequential",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 6,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.29749,
+            "web": 0.14703
+          },
+          "nearest_components": {
+            "packet_sizes": 0.16578,
+            "directions_and_count": 0.13194,
+            "timing": 0.06289
+          }
+        }
+      },
+      {
+        "group": "udp-stop-and-wait-echo",
+        "project": "rogue-udpdata-66a50542fffab464",
+        "load": "large",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 1536,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "inconclusive",
+        "reason": "outside_reference_range",
+        "behavior": {
+          "verdict": "inconclusive",
+          "reason": "outside_reference_range",
+          "distances": {
+            "tunnel": 0.51991,
+            "web": 0.36077
+          },
+          "nearest_components": {
+            "packet_sizes": 0.41336,
+            "directions_and_count": 0.34073,
+            "timing": 0.06904
+          }
+        }
+      },
+      {
+        "group": "udp-stop-and-wait-echo",
+        "project": "rogue-udpdata-66a50542fffab464",
+        "load": "sustained",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 10,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.35136,
+            "web": 0.15574
+          },
+          "nearest_components": {
+            "packet_sizes": 0.16498,
+            "directions_and_count": 0.16369,
+            "timing": 0.07578
+          }
+        }
+      },
+      {
+        "group": "udp-stop-and-wait-echo",
+        "project": "rogue-udpdata-69d6fcc814be317b",
+        "load": "sequential",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 6,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.29615,
+            "web": 0.1453
+          },
+          "nearest_components": {
+            "packet_sizes": 0.16578,
+            "directions_and_count": 0.13194,
+            "timing": 0.04553
+          }
+        }
+      },
+      {
+        "group": "udp-stop-and-wait-echo",
+        "project": "rogue-udpdata-69d6fcc814be317b",
+        "load": "sustained",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 10,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.34832,
+            "web": 0.1554
+          },
+          "nearest_components": {
+            "packet_sizes": 0.16498,
+            "directions_and_count": 0.16369,
+            "timing": 0.07241
+          }
+        }
+      },
+      {
+        "group": "udp-stop-and-wait-echo",
+        "project": "rogue-udpdata-69d6fcc814be317b",
+        "load": "short",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 2,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "inconclusive",
+        "reason": "invalid_or_short_window",
+        "behavior": {
+          "verdict": "inconclusive",
+          "reason": "invalid_or_short_window"
+        }
+      },
+      {
+        "group": "udp-stop-and-wait-echo",
+        "project": "rogue-udpdata-69d6fcc814be317b",
+        "load": "large",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 1536,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "inconclusive",
+        "reason": "outside_reference_range",
+        "behavior": {
+          "verdict": "inconclusive",
+          "reason": "outside_reference_range",
+          "distances": {
+            "tunnel": 0.51908,
+            "web": 0.36183
+          },
+          "nearest_components": {
+            "packet_sizes": 0.41336,
+            "directions_and_count": 0.34073,
+            "timing": 0.07962
+          }
+        }
+      },
+      {
+        "group": "udp-stop-and-wait-echo",
+        "project": "rogue-udpdata-69d6fcc814be317b",
+        "load": "idle3",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 4,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.31976,
+            "web": 0.15536
+          },
+          "nearest_components": {
+            "packet_sizes": 0.16578,
+            "directions_and_count": 0.18452,
+            "timing": 0.01475
+          }
+        }
+      },
+      {
+        "group": "udp-stop-and-wait-echo",
+        "project": "rogue-udpdata-69d6fcc814be317b",
+        "load": "long",
+        "flow_id": 1,
+        "transport": "udp",
+        "packets": 4,
+        "udp_handshakes": {
+          "status": "unavailable",
+          "signals": {}
+        },
+        "verdict": "web_like",
+        "reason": "matches_local_reference",
+        "behavior": {
+          "verdict": "web_like",
+          "reason": "matches_local_reference",
+          "distances": {
+            "tunnel": 0.32595,
+            "web": 0.15648
+          },
+          "nearest_components": {
+            "packet_sizes": 0.16578,
+            "directions_and_count": 0.18452,
+            "timing": 0.02597
+          }
+        }
+      }
+    ]
+  },
+  "references_sha256": "31ac345a193f3f82d947f8aa3a5c15769192c3f6c7c5c2cae342d4bbecb64b50",
+  "classifier_sha256": "a50caa7ac74a89a27b12f020a01df32943b4828426960362b2f628633b93b560"
+}

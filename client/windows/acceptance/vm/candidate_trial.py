@@ -42,6 +42,12 @@ def prepare(use_vps):
                                                      "live-baseline.ps1": Path("/live-baseline.ps1")})
     if not use_vps:
         return
+    refresh_console()
+
+
+def refresh_console():
+    if os.environ.get("ROGUE_DISPOSABLE_TRIAL") != "1" or machine.DISK != Path("/scratch/win11-verified"):
+        raise RuntimeError("Guest console refresh requires a disposable overlay")
     subprocess.run([sys.executable, "/lab/media.py", "tools"], check=True)
     # WinPE only updates the serial console script on the new overlay.
     run_machine("launch", "trial-tools")

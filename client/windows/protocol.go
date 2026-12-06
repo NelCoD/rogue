@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"crypto/tls"
@@ -146,19 +147,42 @@ func sendPackets(ctx context.Context, dev packetDevice, c net.Conn) error {
 }
 
 func receivePackets(c net.Conn, dev packetDevice) error {
-	var buf [mtu]byte
+	// A single TLS read can contain a whole batch. Process complete frames
+	// in place, without starting a timer or allocating a reader per packet.
+	r := bufio.NewReaderSize(c, 16*1024)
+	var partial [mtu]byte
 	for {
-		// Unlimited idle time; once a frame starts, bound a partial header/body.
-		var first [1]byte
-		if _, err := io.ReadFull(c, first[:]); err != nil {
+		// Only the wait for the first byte of a new frame is unbounded.
+		if _, err := r.Peek(1); err != nil {
 			return err
 		}
-		c.SetReadDeadline(time.Now().Add(30 * time.Second))
-		p, err := readFrame(io.MultiReader(bytes.NewReader(first[:]), c), buf[:])
+		ready, _ := r.Peek(r.Buffered())
+		if len(ready) >= 2 {
+			size := int(binary.BigEndian.Uint16(ready))
+			if size < 20 || size > mtu {
+				return errors.New("invalid frame size")
+			}
+			if len(ready) >= size+2 {
+				p := ready[2 : size+2]
+				if validPacket(p, false) {
+					if err := dev.WritePacket(p); err != nil {
+						return err
+					}
+				}
+				r.Discard(size + 2)
+				continue
+			}
+		}
+		if err := c.SetReadDeadline(time.Now().Add(30 * time.Second)); err != nil {
+			return err
+		}
+		p, err := readFrame(r, partial[:])
 		if err != nil {
 			return err
 		}
-		c.SetReadDeadline(time.Time{})
+		if err := c.SetReadDeadline(time.Time{}); err != nil {
+			return err
+		}
 		if validPacket(p, false) {
 			if err := dev.WritePacket(p); err != nil {
 				return err

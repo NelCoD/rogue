@@ -16,9 +16,10 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / 'lab'))
 from vps_server import run as lab
+import gateway_image
 
 
-def verify(image, subnet, pki_image=None):
+def verify(image, subnet, pki_image=None, separate_udp=False):
     if os.name == 'nt':
         from desktop_fixture import credentials, gateway_port, require_local_pipe
         require_local_pipe(lab.command)
@@ -40,6 +41,7 @@ def verify(image, subnet, pki_image=None):
                 lab.command([sys.executable, str(ROOT/'server/provision.py'), action, deployed, *args])
         lab.readable_in_fixture(peer)
         topology, addr = lab.topology(image, image, deployed, peer, subnet)
+        topology['services']['gateway']['environment']['ROGUE_ALLOW_SEPARATE_UDP'] = str(int(separate_udp))
         probe = topology['services']['probe']
         if os.name == 'nt':
             win_test = root/'admission-test.exe'
@@ -60,6 +62,8 @@ def verify(image, subnet, pki_image=None):
                            ca='foreign-ca.crt' if case == 'untrusted' else 'ca.crt')
             if case not in ('ip-san', 'revoked'):
                 profile['server_name'] = 'incorrect.invalid' if case == 'wrong-name' else 'rogue-server'
+            if separate_udp:
+                profile['separate_udp'] = True
             (peer/(case+'.json')).write_text(json.dumps(profile))
         probe['environment']['ECHO'] = addr['resource']
         file = root/'compose.json'
@@ -87,7 +91,10 @@ with fixture.test_tun(os.environ['ECHO'], os.environ['TRAP']) as fd:
                                                    '-test.v'], env=env, timeout=20), flush=True)
 
         def test(case):
-            print(case, lab.command(probe_args(case), timeout=45), flush=True)
+            result = lab.command(probe_args(case), timeout=45)
+            if separate_udp and case in ('traffic','ip-san') and 'UDP channel admitted' not in result:
+                raise ValueError('separate UDP path unused')
+            print(case, result, flush=True)
             if os.name != 'nt':
                 return
             state = root/'windows-test-state'
@@ -126,10 +133,11 @@ with fixture.test_tun(os.environ['ECHO'], os.environ['TRAP']) as fd:
 
         try:
             lab.command([*compose,'up','-d','--wait','--wait-timeout','60','--pull','never'],timeout=90)
-            actual = lab.command([*compose,'exec','-T','gateway','sha256sum','/opt/rogue/gateway.py']).split()[0]
-            if actual != hashlib.sha256((ROOT/'server/gateway.py').read_bytes()).hexdigest():
-                raise RuntimeError('image gateway.py differs from workspace')
-            print('test gateway.py sha256:', actual, flush=True)
+            native = gateway_image.identify(lab.command, image)
+            actual = gateway_image.verify(
+                lambda *args: lab.command([*compose,'exec','-T','gateway',*args]), native,
+                hashlib.sha256((ROOT/'server/gateway.py').read_bytes()).hexdigest())
+            print('test gateway', 'Go' if native else 'Python', 'sha256:', actual, flush=True)
             test('traffic')
             for case in ('wrong-name','untrusted','unenrolled'):
                 test(case)
@@ -165,5 +173,6 @@ if __name__ == '__main__':
     parser.add_argument('--image', required=True)
     parser.add_argument('--pki-image', help='local Linux image with Python and OpenSSL CLI for Windows hosts')
     parser.add_argument('--subnet', default='10.230.248.0/24', type=ipaddress.IPv4Network)
+    parser.add_argument('--separate-udp', action='store_true')
     args = parser.parse_args()
-    verify(args.image, args.subnet, args.pki_image)
+    verify(args.image, args.subnet, args.pki_image, args.separate_udp)

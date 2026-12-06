@@ -165,31 +165,114 @@ async def wait_fd(fd, readable):
         remove(fd)
 
 
-async def receive_packets(reader, fd):
+class DatagramChannel:
+    """One invitation per admitted session, bound to its primary channel."""
+    def __init__(self):
+        self.token = None
+        self.offered = asyncio.Event()
+        self.ready = asyncio.Event()
+        self.stopped = asyncio.Event()
+        self.writable = asyncio.Lock()
+        self.queues = [asyncio.Queue(64), asyncio.Queue(64)]
+        self.drops = [0, 0]
+        self.reader = self.writer = None
+        self.saw_udp = False
+
+    def offer(self, token):
+        if self.offered.is_set() or self.saw_udp or len(token) != 32:
+            raise ValueError('invalid datagram invitation')
+        self.token = token
+        self.offered.set()
+
+    async def attach(self, reader, writer):
+        # The primary packet may be retransmitted after the second handshake.
+        # Keep this wait bounded, and never match against a later session.
+        async with asyncio.timeout(10):
+            proof = await reader.readexactly(32)
+            await self.offered.wait()
+        if self.stopped.is_set() or self.token is None or not hmac.compare_digest(self.token, proof):
+            return
+        self.token = None
+        self.reader, self.writer = reader, writer
+        writer.write(b'ROGUE-UDP-1\n')
+        self.ready.set()
+        print('paired', flush=True)
+        await self.stopped.wait()
+
+    async def run(self, fd, primary):
+        await self.offered.wait()
+        async with asyncio.timeout(15):
+            await self.ready.wait()
+        await supervise(receive_packets(self.reader, fd, self, udp=True),
+                        self.flush(self.queues[0], primary), self.flush(self.queues[1], self.writer))
+
+    async def flush(self, queue, writer):
+        while True:
+            writer.write(await queue.get())
+            async with asyncio.timeout(30):
+                await writer.drain()
+
+    def enqueue(self, lane, frames):
+        if frames:
+            try:
+                self.queues[lane].put_nowait(frames)
+            except asyncio.QueueFull:
+                # Bounded like a TUN ring. A congested stream must not hold
+                # the only TUN reader while another stream has capacity.
+                self.drops[lane] += 1
+                if self.drops[lane] == 1:
+                    print('channel_queue_full', lane, flush=True)
+
+    def close(self):
+        self.token = None
+        self.stopped.set()
+        self.offered.set()
+        if self.writer:
+            self.writer.transport.abort()
+            print('channel_batch_drops', *self.drops, flush=True)
+
+
+async def receive_packets(reader, fd, pair=None, udp=False):
     while True:
         first = await reader.readexactly(1)
         # Idle tunnels have no application heartbeat. Once a frame starts,
         # require the rest promptly so a stalled partial frame releases the slot.
         async with asyncio.timeout(30):
             length = int.from_bytes(first + await reader.readexactly(1), 'big')
+            if length == 0 and pair and not udp:
+                pair.offer(await reader.readexactly(32))
+                continue
             if not 20 <= length <= MTU:
                 raise ValueError('invalid tunnel frame length')
             data = await reader.readexactly(length)
         if valid_packet(data, from_peer=True):
+            if pair:
+                if ((udp and data[9] != 17) or
+                        (not udp and data[9] == 17 and pair.offered.is_set())):
+                    raise ValueError('packet on wrong channel')
+                if data[9] == 17:
+                    pair.saw_udp = True
             while True:
                 try:
                     if os.write(fd, data) != length:
                         raise OSError('incomplete TUN write')
                     break
                 except BlockingIOError:
-                    await wait_fd(fd, readable=False)
+                    if pair:
+                        # asyncio allows only one writer callback per descriptor.
+                        async with pair.writable:
+                            await wait_fd(fd, readable=False)
+                    else:
+                        await wait_fd(fd, readable=False)
 
 
-async def send_packets(fd, writer):
+async def send_packets(fd, writer, pair=None):
     while True:
         # Yield between batches even with an always-readable TUN and a fast peer.
         await wait_fd(fd, readable=True)
         frames = bytearray()
+        separate = pair is not None and pair.ready.is_set()
+        datagrams = bytearray() if separate else None
         for _ in range(MAX_PACKETS_PER_WRITE):
             try:
                 # The TUN is nonblocking. Flush a lone packet as soon as its
@@ -198,18 +281,20 @@ async def send_packets(fd, writer):
             except BlockingIOError:
                 break
             if valid_packet(data, from_peer=False):
-                frames.extend(struct.pack('!H', len(data)))
-                frames.extend(data)
-        if frames:
+                out = datagrams if separate and data[9] == 17 else frames
+                out.extend(struct.pack('!H', len(data)))
+                out.extend(data)
+        if separate:
+            pair.enqueue(0, frames)
+            pair.enqueue(1, datagrams)
+        elif frames:
             writer.write(frames)
             async with asyncio.timeout(30):
                 await writer.drain()
 
 
-async def relay(reader, writer, fd):
-    sending = asyncio.create_task(send_packets(fd, writer))
-    receiving = asyncio.create_task(receive_packets(reader, fd))
-    tasks = (sending, receiving)
+async def supervise(*coroutines):
+    tasks = [asyncio.create_task(c) for c in coroutines]
     try:
         done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         for task in done:
@@ -220,11 +305,20 @@ async def relay(reader, writer, fd):
         await asyncio.gather(*tasks, return_exceptions=True)
 
 
+async def relay(reader, writer, fd, pair=None):
+    tasks = [send_packets(fd, writer, pair), receive_packets(reader, fd, pair)]
+    if pair:
+        tasks.append(pair.run(fd, writer))
+    await supervise(*tasks)
+
+
 class Gateway:
     def __init__(self, context, pin):
         self.context = context
         self.pin = pin
         self.active = False
+        self.allow_separate_udp = os.getenv('ROGUE_ALLOW_SEPARATE_UDP') == '1'
+        self.pair = None
         self.slots = asyncio.Semaphore(8)
         self.tasks = set()
 
@@ -245,6 +339,8 @@ class Gateway:
             if not self.pin or not hmac.compare_digest(self.pin, hashlib.sha256(certificate).digest()):
                 return
             if self.active:
+                if self.pair is not None and not self.pair.ready.is_set():
+                    await self.pair.attach(reader, asyncio.StreamWriter(transport, protocol, reader, loop))
                 return
             try:
                 clear_peer_flows()
@@ -254,12 +350,17 @@ class Gateway:
                 return
             self.active = True
             try:
+                if self.allow_separate_udp:
+                    self.pair = DatagramChannel()
                 writer = asyncio.StreamWriter(transport, protocol, reader, loop)
                 writer.write(HELLO)
                 await writer.drain()
                 print('authenticated', flush=True)
-                await relay(reader, writer, fd)
+                await relay(reader, writer, fd, self.pair)
             finally:
+                if self.pair is not None:
+                    self.pair.close()
+                    self.pair = None
                 os.close(fd)
                 self.active = False
                 try:

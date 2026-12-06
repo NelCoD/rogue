@@ -15,6 +15,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     pids_limit: 64
     environment:
+      ROGUE_ALLOW_SEPARATE_UDP: "${ROGUE_ALLOW_SEPARATE_UDP:-0}"
       ROGUE_BLOCKED_NETWORKS: "${ROGUE_BLOCKED_NETWORKS:?Set this to all public VPS IPv4 addresses and provider service networks in CIDR notation}"
     volumes:
       - type: bind

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Verify the deployable gateway using an isolated Linux Docker network."""
 import argparse
+from contextlib import ExitStack
 import ipaddress
 import json
 import os
 from pathlib import Path
 import secrets
-import selectors
 import shutil
 import subprocess
 import sys
@@ -18,6 +18,7 @@ SERVER_DIR = HERE.parents[1] / 'server'
 sys.path.insert(0, str(HERE.parent))
 from awg_lab.run import ensure_project_unused, local_docker
 from tun_poc.run import wait_for
+import gateway_image
 
 # Number the second isolated bridge like a public egress network to exercise
 # the shipped public-address policy. It has no uplink, gateway IP or host route.
@@ -116,9 +117,25 @@ def run(args, report):
     probe_image = args.probe_image or args.image
     for name in {args.image, probe_image}:
         report['images'][name] = command(['docker', 'image', 'inspect', '--format', '{{.Id}}', name])
-    with tempfile.TemporaryDirectory(prefix='rogue-vps-test-') as tmp:
-        root = Path(tmp)
-        directory, saved = identities(root)
+    with ExitStack() as stack:
+        root = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='rogue-vps-test-')))
+        if getattr(args,'pki_image',None):
+            sys.path.insert(0,str(SERVER_DIR.parent/'client/windows/acceptance'))
+            from desktop_fixture import credentials
+            report['images'][args.pki_image] = command(['docker','image','inspect','--format','{{.Id}}',args.pki_image])
+            def issue(at):
+                return stack.enter_context(credentials(at,SERVER_DIR/'provision.py',args.pki_image,command))
+            directory,saved,change = issue(root)
+            _,other,_ = issue(root/'unrelated')
+            for suffix in ('.crt','.key'):
+                shutil.copyfile(other/('peer'+suffix),saved/('foreign'+suffix))
+            readable_in_fixture(saved)
+            readable_in_fixture(directory/'runtime')
+        else:
+            directory, saved = identities(root)
+            def change(action):
+                command([sys.executable,str(SERVER_DIR/'provision.py'),action,directory])
+        native = gateway_image.identify(command,args.image)
         doc, addr = topology(args.image, probe_image, directory, saved, network)
         composefile = root / 'compose.json'
         composefile.write_text(json.dumps(doc))
@@ -148,28 +165,32 @@ def run(args, report):
         def start():
             command([*compose, 'up', '-d', '--no-build', '--pull', 'never'], timeout=90)
             wait_listening()
+            if native:
+                report['running_sha256'] = gateway_image.verify(
+                    lambda *args: command([*compose,'exec','-T','gateway',*args]),native,None)
             for role in ('resource', 'trap'):
                 wait_for(lambda: 'echo listening' in logs(role))
 
         def revoke_live():
-            hold = subprocess.Popen([*compose, 'exec', '-T', 'probe', 'python3', '/fixture.py', 'hold'],
-                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-            try:
-                with selectors.DefaultSelector() as selector:
-                    selector.register(hold.stdout, selectors.EVENT_READ)
-                    if not selector.select(10) or hold.stdout.readline().strip() != 'active':
+            # Windows selectors cannot monitor an anonymous subprocess pipe.
+            path = root/'hold.log'
+            with path.open('w') as log:
+                hold = subprocess.Popen([*compose,'exec','-T','probe','python3','/fixture.py','hold'],
+                                        stdout=log,stderr=subprocess.STDOUT)
+                try:
+                    wait_for(lambda: 'active' in path.read_text().splitlines() or hold.poll() is not None)
+                    if hold.poll() is not None:
                         raise RuntimeError('failed to establish a live peer for revocation')
-                command([sys.executable, str(SERVER_DIR / 'provision.py'), 'revoke', directory])
-                readable_in_fixture(directory / 'runtime')
-                recreate()
-                out, err = hold.communicate(timeout=10)
-                if hold.returncode:
-                    raise RuntimeError('active peer did not observe closure: ' + err)
-                return json.loads(out.strip())
-            finally:
-                if hold.poll() is None:
-                    hold.kill()
-                hold.communicate()
+                    change('revoke')
+                    readable_in_fixture(directory / 'runtime')
+                    recreate()
+                    if hold.wait(timeout=10):
+                        raise RuntimeError('active peer did not observe closure: ' + path.read_text())
+                    return json.loads(path.read_text().splitlines()[-1])
+                finally:
+                    if hold.poll() is None:
+                        hold.kill()
+                    hold.wait()
 
         checks = report['checks']
         try:
@@ -182,7 +203,7 @@ def run(args, report):
             check_receivers()
             checks['active_revocation'] = revoke_live()
             checks['revocation'] = probe('revoked')
-            command([sys.executable, str(SERVER_DIR / 'provision.py'), 'rotate', directory])
+            change('rotate')
             copy_peer(directory, saved, 'peer')
             readable_in_fixture(saved)
             readable_in_fixture(directory / 'runtime')
@@ -216,6 +237,7 @@ def run(args, report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--image', required=True, help='locally built VPS gateway image')
+    parser.add_argument('--pki-image', help='issue disposable identities on Linux tmpfs (required on Windows)')
     parser.add_argument('--probe-image', help='local Linux image with Python 3 and iproute2 (defaults to --image)')
     parser.add_argument('--subnet', default='10.230.243.0/24', help='unused RFC1918 /24 for the internal test')
     args = parser.parse_args()

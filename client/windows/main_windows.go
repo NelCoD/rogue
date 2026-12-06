@@ -112,7 +112,7 @@ func (s *installation) connect(ctx context.Context, full bool) error {
 	for ctx.Err() == nil {
 		pathCtx, cancel := context.WithCancel(ctx)
 		unwatch := watchPath(pathCtx, cancel)
-		err := s.attempt(pathCtx, ring{session}, address, tlsConfig, mode)
+		err := s.attempt(pathCtx, ring{session}, address, tlsConfig, mode, id.SeparateUDP)
 		cancel()
 		unwatch()
 		if ctx.Err() != nil {
@@ -136,7 +136,7 @@ func (s *installation) connect(ctx context.Context, full bool) error {
 	return nil
 }
 
-func (s *installation) attempt(ctx context.Context, dev ring, address string, config *tls.Config, mode string) error {
+func (s *installation) attempt(ctx context.Context, dev ring, address string, config *tls.Config, mode string, separateUDP bool) error {
 	c, err := dialGateway(ctx, address, config)
 	if err != nil {
 		return err
@@ -157,6 +157,9 @@ func (s *installation) attempt(ctx context.Context, dev ring, address string, co
 	}
 	if err := s.stage(mode, "connected"); err != nil {
 		return err
+	}
+	if separateUDP {
+		return relaySeparate(ctx, dev, c, address, config, nil)
 	}
 	return relay(ctx, dev, c)
 }

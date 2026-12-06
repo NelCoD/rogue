@@ -74,6 +74,22 @@ function Run-Lab($cmd) {
             }
         }
         '^baseline$' { return @(& "$root\snapshot.ps1") }
+        '^flow-qa$' {
+            $pkg = MediaRoot 'ROGUEFLOW'
+            $env:ROGUE_FLOW_QA_PROFILE = Join-Path $pkg 'profile.json'
+            $rule = $null
+            try {
+                $file = Join-Path $pkg 'flow-test.exe'
+                # Only the guest-side TCP reflection on this disposable adapter.
+                $rule = New-NetFirewallRule -DisplayName 'Rogue Flow QA TCP reflection' -Program $file `
+                    -Direction Inbound -Action Allow -Protocol TCP -LocalAddress 10.253.240.2 -RemoteAddress 10.253.240.1
+                $result = Native $file @('-test.run=^TestFlowWintunQA$', '-test.v', '-test.timeout=60s')
+                return @{test=$result; sha256=(Get-FileHash $file).Hash}
+            } finally {
+                if ($rule) { $rule | Remove-NetFirewallRule }
+                $env:ROGUE_FLOW_QA_PROFILE = $null
+            }
+        }
         '^live-import$' {
             $profile = Join-Path (MediaRoot 'ROGUELIVE') 'profile.json'
             $p = Get-Content -Raw -LiteralPath $profile | ConvertFrom-Json

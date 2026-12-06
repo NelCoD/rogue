@@ -1,6 +1,12 @@
 # Rogue VPN и локальная лаборатория
 
+**Основная ветка разработки** — [шлюз на Go для Linux VPS](server/go/README.md) и [клиент для Windows 11 x64](client/windows/README.md). Для транспорта выбраны HTTP/2 `flows`, отдельный канал UDP и чтение до 16 КиБ за вызов. Это прототип с одним тестовым назначением. Штатные сборки и профили подключения пока используют прежний протокол.
+
+[Опорные результаты и проверка Wintun](research/tun-flow-20261206/README.md) · [Быстрые проверки и хранение результатов](lab/tun_compare/README.md) · [Дорожная карта](LAB_ROADMAP.md)
+
 Сервер Rogue можно установить на Linux VPS через Docker Compose. Он принимает одно зарегистрированное устройство по mTLS 1.3, передаёт IPv4 через TUN и использует NAT ядра Linux для выхода в сеть. Для Windows 11 x64 доступны графическое приложение и CLI. [Windows-клиент](client/windows/README.md) · [Установка и управление ключами](server/README.md) · [Дорожная карта](LAB_ROADMAP.md)
+
+**Цикл 6 декабря 2026 года.** [Проверка модели ТСПУ, сравнение с Xray и приёмка нового клиента](research/tspu-20261206/README.md) охватывает 348 локальных потоков. В клиенте ускорен разбор готовых кадров. Серверное дополнение увеличило число тревог и осталось экспериментом. Для пересчёта повторяемости первых пакетов выполните `python lab/traffic_detection/run.py prefixes research/tspu-20261206`.
 
 **Приёмка Windows, сборка `1346bc7c349f`**
 
@@ -9,6 +15,7 @@
 
 | Что нужно сделать | Точка входа |
 | --- | --- |
+| Сравнить два режима Rogue, AmneziaWG и четыре профиля Xray через TUN | [Запуск и условия](lab/tun_compare/README.md) · [Разделение TCP и UDP, скорость и наблюдаемые признаки](research/tun-split-20261206/README.md) · [Первый цикл](research/tun-compare-20261206/README.md) |
 | Проверить версии VPN и подготовить образы для сравнения | [Сборка Xray и AmneziaWG](#образ-для-новых-сравнительных-прогонов) · [Проверка 06.12.2026 и приоритеты для российских сетей](research/vpn-packages-20261206/README.md) |
 | Сравнить Rogue с VLESS/TLS, REALITY и XHTTP | [Команды запуска](lab/xray_compare/README.md) · [Первый прогон и детектор](research/vless-matrix-20261206/README.md) · [Причина задержки Rogue и сравнение с переиспользованием XHTTP](research/rogue-xhttp-20261206/README.md) |
 | Собрать и проверить кандидат на Windows VM и рабочем VPS | Из PowerShell: `python client/windows/acceptance/vm/cycle.py --vps`. [Режимы проверки, сборка и отчёты](client/windows/acceptance/vm/README.md#цикл-разработки-на-rogue-qa) |

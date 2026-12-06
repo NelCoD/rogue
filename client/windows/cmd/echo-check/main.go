@@ -15,16 +15,17 @@ import (
 )
 
 func check(network, addr string, n int, nat netip.Addr) error {
+	payload := make([]byte, n)
+	if _, err := rand.Read(payload); err != nil {
+		return err
+	}
+	start := time.Now()
 	c, err := net.DialTimeout(network, addr, 6*time.Second)
 	if err != nil {
 		return err
 	}
 	defer c.Close()
 	c.SetDeadline(time.Now().Add(10 * time.Second))
-	payload := make([]byte, n)
-	if _, err := rand.Read(payload); err != nil {
-		return err
-	}
 	if network == "tcp4" {
 		if err := binary.Write(c, binary.BigEndian, uint32(n)); err != nil {
 			return err
@@ -49,6 +50,9 @@ func check(network, addr string, n int, nat netip.Addr) error {
 	if !bytes.Equal(reply, want) {
 		return errors.New("echo or observed NAT address mismatch")
 	}
+	if os.Getenv("ROGUE_TIMED_ECHO") == "1" {
+		fmt.Printf("echo_ns %s %d %d\n", network, n, time.Since(start).Nanoseconds())
+	}
 	fmt.Printf("%s verified bytes=%d source=%s\n", network, n, nat)
 	return nil
 }
@@ -66,6 +70,11 @@ func run(args []string) error {
 		return errors.New("invalid IPv4 NAT address")
 	}
 	addr := net.JoinHostPort(target.String(), "16000")
+	if os.Getenv("ROGUE_TIMED_ECHO") == "1" {
+		if err = check("tcp4", addr, 24, nat); err != nil {
+			return err
+		}
+	}
 	if err = check("tcp4", addr, 262144, nat); err != nil {
 		return err
 	}

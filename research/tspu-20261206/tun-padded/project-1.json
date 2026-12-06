@@ -1,0 +1,384 @@
+{
+  "schema": "rogue-client-ab-v1",
+  "project": "rogue-client-ab-52a3dcdd5ed1",
+  "image": "sha256:9de3006a33dbfd4c224d4fe4ee11d47662cbfb134d3e1e30343c3c3cb5a8ce4e",
+  "pki_image": "sha256:4c08b6d4508eca6d9a5805cb9402b5d2db885fe1032ce66cce37de4d9d633ed9",
+  "seed": 20261206,
+  "build": {
+    "protocol_sha256": {
+      "before": "1f61b8870cad8f31282cfb9fe45154778e07268126ae73c08b86ebfc3b40da0e",
+      "after": "bcd018a548eca4fa8c826fd02631301e78aeb2b362fd84eff65dffe333390a94"
+    },
+    "binaries_sha256": {
+      "before": "4edb0518fb3a649419195eee9aa60effb9d1c1cc197b9c0a59e1c7d4731eb14b",
+      "after": "17560570ed18639fd8caa32de57e4ecb159d6adadde1c8034d2fc3c6813e1a14",
+      "echo-check": "73fbb736665ec889e346847eae5f413fb6add2aa52ba33849cf503805f9b2e16"
+    },
+    "go": "go version go1.27.4 windows/amd64"
+  },
+  "status": "pass",
+  "cleanup_ok": true,
+  "ip_san": false,
+  "admission_padding": true,
+  "sources": {
+    "lab/vps_server/client_ab.py": "65afe2a31304683cf9ced6ac8363b331ad54bd5218dce659f7c0d87bbe0e1d54",
+    "lab/traffic_detection/path_probe.py": "3708413ba372dc982f7fd8d15f8fe5c555fa45f565575eca1b0cce2c300cc7de",
+    "lab/aligned/capture.py": "8bffb13a065f2eaf92d137b20a5afbe61ef264476e0f1f2bc27797ce42765278",
+    "lab/aligned/observer.py": "6c89a22f0105cc3734a56a703497d45131a1d4947b81980186e426f578e6ccd7",
+    "lab/packet_capture.py": "3bc8a3825e639cab071513dc7e683237d747f32490ccb3e08d2be1b1400dafba",
+    "lab/traffic_detection/classify.py": "a50caa7ac74a89a27b12f020a01df32943b4828426960362b2f628633b93b560",
+    "server/gateway.py": "2012139949e8b7650d1f08e2ec3fd1f4705855cbd33a0fedfe3c446449ba648f",
+    "server/record-padding.cnf": "f4b028a7ed68873561890e0bd3543480f67e79b1e3c8c32a558a8be66471de9f",
+    "client/windows/gateway_linux_test.go": "0d30b317e48ca5f74ec01eff3efa7170e52506a4618a365bd5a257d3cf0940ae",
+    "client/windows/cmd/echo-check/main.go": "1abcbe756071a34364d27794e2378616b2c8d6149281619ce4643c80f8b0c489"
+  },
+  "https": [
+    {
+      "stage": "body",
+      "outcome": "complete",
+      "verified_bytes": 262144,
+      "start_ns": 692492937880,
+      "end_ns": 692504833582,
+      "injected": "pass",
+      "diagnosis": "delivered",
+      "wire": {
+        "flow_id": 1,
+        "ip_bytes": 269341,
+        "packets": 52,
+        "verdict": "web_like",
+        "teardown_seen": true
+      }
+    },
+    {
+      "stage": "tls",
+      "outcome": "timeout",
+      "verified_bytes": 0,
+      "start_ns": 692504844032,
+      "end_ns": 693506436102,
+      "injected": "before_tls",
+      "diagnosis": "tls_timeout",
+      "wire": {
+        "flow_id": 2,
+        "ip_bytes": 1956,
+        "packets": 9,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "stage": "body",
+      "outcome": "complete",
+      "verified_bytes": 262144,
+      "start_ns": 693506450802,
+      "end_ns": 693509058850,
+      "injected": "pass",
+      "diagnosis": "delivered",
+      "wire": {
+        "flow_id": 3,
+        "ip_bytes": 269028,
+        "packets": 46,
+        "verdict": "web_like",
+        "teardown_seen": true
+      }
+    },
+    {
+      "stage": "headers",
+      "outcome": "timeout",
+      "verified_bytes": 0,
+      "start_ns": 693509063070,
+      "end_ns": 694511908158,
+      "injected": "before_headers",
+      "diagnosis": "headers_timeout",
+      "wire": {
+        "flow_id": 4,
+        "ip_bytes": 4887,
+        "packets": 16,
+        "verdict": "web_like",
+        "teardown_seen": true
+      }
+    },
+    {
+      "stage": "body",
+      "outcome": "complete",
+      "verified_bytes": 262144,
+      "start_ns": 694511915148,
+      "end_ns": 694514563877,
+      "injected": "pass",
+      "diagnosis": "delivered",
+      "wire": {
+        "flow_id": 5,
+        "ip_bytes": 269392,
+        "packets": 53,
+        "verdict": "web_like",
+        "teardown_seen": true
+      }
+    },
+    {
+      "stage": "body",
+      "outcome": "timeout",
+      "verified_bytes": 16384,
+      "start_ns": 694514576718,
+      "end_ns": 695517778118,
+      "injected": "stall_16384",
+      "diagnosis": "body_stall",
+      "wire": {
+        "flow_id": 6,
+        "ip_bytes": 21586,
+        "packets": 20,
+        "verdict": "web_like",
+        "teardown_seen": true
+      }
+    },
+    {
+      "stage": "body",
+      "outcome": "complete",
+      "verified_bytes": 262144,
+      "start_ns": 695517799348,
+      "end_ns": 695520457688,
+      "injected": "pass",
+      "diagnosis": "delivered",
+      "wire": {
+        "flow_id": 7,
+        "ip_bytes": 269028,
+        "packets": 46,
+        "verdict": "web_like",
+        "teardown_seen": true
+      }
+    },
+    {
+      "stage": "body",
+      "outcome": "timeout",
+      "verified_bytes": 32768,
+      "start_ns": 695520462758,
+      "end_ns": 696523221478,
+      "injected": "stall_32768",
+      "diagnosis": "body_stall",
+      "wire": {
+        "flow_id": 8,
+        "ip_bytes": 38044,
+        "packets": 21,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "stage": "body",
+      "outcome": "complete",
+      "verified_bytes": 262144,
+      "start_ns": 696523231248,
+      "end_ns": 696525790995,
+      "injected": "pass",
+      "diagnosis": "delivered",
+      "wire": {
+        "flow_id": 9,
+        "ip_bytes": 269235,
+        "packets": 50,
+        "verdict": "web_like",
+        "teardown_seen": true
+      }
+    },
+    {
+      "stage": "body",
+      "outcome": "early_eof",
+      "verified_bytes": 8192,
+      "start_ns": 696525808665,
+      "end_ns": 696527675546,
+      "injected": "short_eof",
+      "diagnosis": "early_eof",
+      "wire": {
+        "flow_id": 10,
+        "ip_bytes": 13251,
+        "packets": 17,
+        "verdict": "web_like",
+        "teardown_seen": true
+      }
+    },
+    {
+      "stage": "body",
+      "outcome": "complete",
+      "verified_bytes": 262144,
+      "start_ns": 696527679086,
+      "end_ns": 696529762911,
+      "injected": "pass",
+      "diagnosis": "delivered",
+      "wire": {
+        "flow_id": 11,
+        "ip_bytes": 269029,
+        "packets": 46,
+        "verdict": "web_like",
+        "teardown_seen": true
+      }
+    }
+  ],
+  "sessions": [
+    {
+      "start_ns": 697705823013,
+      "end_ns": 697933851652,
+      "times_ns": {
+        "admission": 24783521,
+        "tcp4_24": 3550070,
+        "tcp4_262144": 26407168,
+        "udp4_1": 535907,
+        "udp4_1200": 679981,
+        "udp4_4000": 697877
+      },
+      "pair": 1,
+      "arm": "after",
+      "wire": {
+        "flow_id": 1,
+        "ip_bytes": 588923,
+        "packets": 212,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "start_ns": 698274381647,
+      "end_ns": 698477379458,
+      "times_ns": {
+        "admission": 25665936,
+        "tcp4_24": 1554727,
+        "tcp4_262144": 28404226,
+        "udp4_1": 863841,
+        "udp4_1200": 707848,
+        "udp4_4000": 824325
+      },
+      "pair": 1,
+      "arm": "before",
+      "wire": {
+        "flow_id": 2,
+        "ip_bytes": 587262,
+        "packets": 210,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "start_ns": 698801383676,
+      "end_ns": 698975032527,
+      "times_ns": {
+        "admission": 19613819,
+        "tcp4_24": 1526137,
+        "tcp4_262144": 38095700,
+        "udp4_1": 857841,
+        "udp4_1200": 627754,
+        "udp4_4000": 769659
+      },
+      "pair": 2,
+      "arm": "before",
+      "wire": {
+        "flow_id": 3,
+        "ip_bytes": 588587,
+        "packets": 213,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "start_ns": 699393079047,
+      "end_ns": 699563499165,
+      "times_ns": {
+        "admission": 20674555,
+        "tcp4_24": 2340536,
+        "tcp4_262144": 33457003,
+        "udp4_1": 763853,
+        "udp4_1200": 726728,
+        "udp4_4000": 826000
+      },
+      "pair": 2,
+      "arm": "after",
+      "wire": {
+        "flow_id": 4,
+        "ip_bytes": 588471,
+        "packets": 211,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "start_ns": 699904633215,
+      "end_ns": 700071524519,
+      "times_ns": {
+        "admission": 19990922,
+        "tcp4_24": 1519477,
+        "tcp4_262144": 31191203,
+        "udp4_1": 742698,
+        "udp4_1200": 635162,
+        "udp4_4000": 662649
+      },
+      "pair": 3,
+      "arm": "after",
+      "wire": {
+        "flow_id": 5,
+        "ip_bytes": 586673,
+        "packets": 202,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "start_ns": 700399809353,
+      "end_ns": 700561536782,
+      "times_ns": {
+        "admission": 19785472,
+        "tcp4_24": 2362950,
+        "tcp4_262144": 25931415,
+        "udp4_1": 653885,
+        "udp4_1200": 633716,
+        "udp4_4000": 908162
+      },
+      "pair": 3,
+      "arm": "before",
+      "wire": {
+        "flow_id": 6,
+        "ip_bytes": 589963,
+        "packets": 222,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "start_ns": 700860425271,
+      "end_ns": 701027347246,
+      "times_ns": {
+        "admission": 21900638,
+        "tcp4_24": 1392493,
+        "tcp4_262144": 28730693,
+        "udp4_1": 666966,
+        "udp4_1200": 587359,
+        "udp4_4000": 731383
+      },
+      "pair": 4,
+      "arm": "before",
+      "wire": {
+        "flow_id": 7,
+        "ip_bytes": 589604,
+        "packets": 224,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "start_ns": 701337047058,
+      "end_ns": 701498789802,
+      "times_ns": {
+        "admission": 19715871,
+        "tcp4_24": 1380594,
+        "tcp4_262144": 26913340,
+        "udp4_1": 706857,
+        "udp4_1200": 602405,
+        "udp4_4000": 684787
+      },
+      "pair": 4,
+      "arm": "after",
+      "wire": {
+        "flow_id": 8,
+        "ip_bytes": 587886,
+        "packets": 204,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    }
+  ],
+  "capture_sha256": "2922842e7596830d634060d5976c1148e1337c1c32a5e386065db36058fb832a"
+}
