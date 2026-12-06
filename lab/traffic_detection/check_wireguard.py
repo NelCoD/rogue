@@ -8,9 +8,10 @@ from contextlib import ExitStack
 import hashlib
 import json
 from pathlib import Path
-import select
+import queue
 import subprocess
 import sys
+import threading
 import uuid
 
 from classify import inspect_capture
@@ -63,9 +64,15 @@ def verify(image, apk):
              '--port', '37123', '--max-seconds', '12', '--run-id', name],
             stdout=subprocess.PIPE, text=True)
         with observer:
-            if not select.select([observer.stdout], [], [], 5)[0]:
-                raise RuntimeError('capture readiness timed out')
-            if json.loads(observer.stdout.readline())['event'] != 'packet_capture_ready':
+            # Windows select() accepts sockets only, not subprocess pipes.
+            ready = queue.Queue()
+            threading.Thread(target=lambda: ready.put(observer.stdout.readline()), daemon=True).start()
+            try:
+                line = ready.get(timeout=5)
+            except queue.Empty:
+                observer.kill()
+                raise RuntimeError('capture readiness timed out') from None
+            if json.loads(line)['event'] != 'packet_capture_ready':
                 raise RuntimeError('capture failed to start')
             docker('exec', client, 'ping', '-c', '1', '-W', '3', '10.253.240.1')
             handshakes = docker('exec', server, 'wg', 'show', 'wg0', 'latest-handshakes').splitlines()
@@ -92,7 +99,7 @@ def verify(image, apk):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--image', default='rogue-awg-lab:with-tools-20261114')
+    parser.add_argument('--image', default='rogue-awg-lab:3.1.20261116')
     parser.add_argument('--wg-apk', required=True, type=Path)
     args = parser.parse_args()
     print(json.dumps(verify(args.image, args.wg_apk.resolve(strict=True)), indent=2))

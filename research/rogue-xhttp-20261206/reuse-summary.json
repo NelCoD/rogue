@@ -1,0 +1,525 @@
+{
+  "schema": "rogue-xray-reuse-summary-v1",
+  "projects": [
+    "rogue-xray-23b7606ba951e918",
+    "rogue-xray-e367e9355a4e64d3",
+    "rogue-xray-0f155748aa14e8f3"
+  ],
+  "seeds": [
+    20261206,
+    20261207,
+    20261208
+  ],
+  "identity": {
+    "lab_image_id": "sha256:4f2d83c3454954388863f3f9b8f251b1060b1951e2e26172ca422682ba718779",
+    "xray_image_id": "sha256:d42420dca2014cbd06e24daad8a039b455b7d9e905cda1cf871254cfffda2149",
+    "xray_version": "Xray 26.11.9 (Xray, Penetrates Everything.) Custom (go1.27.4 linux/amd64)",
+    "runner_sha256": "1f8875908b44a69076e034da5e5ac2e89cf267bd7f18226a947a813dad71dd75",
+    "app_sha256": "7592d54028939a83c4b72fa9d0e3a5ceb9395d71f1070b2c7454f0e32cad6a14",
+    "profiles_sha256": "052abf69f6d7a3a33e6c0a659fa4666dbdb5bcffb6bffe3c86d467b4ec434bbf",
+    "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+    "per_cell": 3
+  },
+  "sessions": 180,
+  "groups": {
+    "rogue": {
+      "sessions": 36,
+      "requests": 63,
+      "verified_bytes": 7079184,
+      "detector": {
+        "possible_tunnel": 27,
+        "inconclusive": 9
+      },
+      "teardown_seen": 36,
+      "loads": {
+        "short": {
+          "n": 9,
+          "median_ms": 20.76,
+          "min_ms": 20.02,
+          "max_ms": 22.27,
+          "median_first_verified_ms": 20.707,
+          "median_request_ms_after_socks": [
+            1.48
+          ],
+          "median_paired_delta_vs_vless_tls_ms": 6.7,
+          "faster_than_vless_tls": 0,
+          "project_medians_ms": [
+            20.76,
+            20.47,
+            20.84
+          ],
+          "median_ip_bytes": 11093,
+          "median_packets": 18,
+          "detector": {
+            "possible_tunnel": 9
+          }
+        },
+        "large": {
+          "n": 9,
+          "median_ms": 25.94,
+          "min_ms": 25.26,
+          "max_ms": 27.43,
+          "median_first_verified_ms": 25.84,
+          "median_request_ms_after_socks": [
+            6.52
+          ],
+          "median_paired_delta_vs_vless_tls_ms": 8.06,
+          "faster_than_vless_tls": 0,
+          "project_medians_ms": [
+            25.94,
+            25.74,
+            26.06
+          ],
+          "median_ip_bytes": 801473,
+          "median_packets": 74,
+          "detector": {
+            "possible_tunnel": 9
+          }
+        },
+        "sequential": {
+          "n": 9,
+          "median_ms": 22.63,
+          "min_ms": 21.8,
+          "max_ms": 23.27,
+          "median_first_verified_ms": 20.882,
+          "median_request_ms_after_socks": [
+            1.39,
+            0.84,
+            0.83
+          ],
+          "median_paired_delta_vs_vless_tls_ms": 7.13,
+          "faster_than_vless_tls": 0,
+          "project_medians_ms": [
+            22.41,
+            22.51,
+            23.05
+          ],
+          "median_ip_bytes": 11743,
+          "median_packets": 22,
+          "detector": {
+            "possible_tunnel": 9
+          }
+        },
+        "long": {
+          "n": 9,
+          "median_ms": 1022.28,
+          "min_ms": 1021.76,
+          "max_ms": 1023.15,
+          "median_first_verified_ms": 20.671,
+          "median_request_ms_after_socks": [
+            1.47,
+            1.34
+          ],
+          "median_paired_delta_vs_vless_tls_ms": 7.07,
+          "faster_than_vless_tls": 0,
+          "project_medians_ms": [
+            1022.17,
+            1022.06,
+            1022.42
+          ],
+          "median_ip_bytes": 11522,
+          "median_packets": 22,
+          "detector": {
+            "inconclusive": 9
+          }
+        }
+      },
+      "outer_flows": 36,
+      "reused_sessions": 0
+    },
+    "vless_tls": {
+      "sessions": 36,
+      "requests": 63,
+      "verified_bytes": 7079184,
+      "detector": {
+        "possible_tunnel": 36
+      },
+      "teardown_seen": 36,
+      "loads": {
+        "short": {
+          "n": 9,
+          "median_ms": 13.94,
+          "min_ms": 13.49,
+          "max_ms": 15.1,
+          "median_first_verified_ms": 13.876,
+          "median_request_ms_after_socks": [
+            5.71
+          ],
+          "median_paired_delta_vs_vless_tls_ms": 0.0,
+          "faster_than_vless_tls": 0,
+          "project_medians_ms": [
+            13.77,
+            13.94,
+            14.46
+          ],
+          "median_ip_bytes": 5779,
+          "median_packets": 17,
+          "detector": {
+            "possible_tunnel": 9
+          }
+        },
+        "large": {
+          "n": 9,
+          "median_ms": 17.6,
+          "min_ms": 16.95,
+          "max_ms": 19.21,
+          "median_first_verified_ms": 17.522,
+          "median_request_ms_after_socks": [
+            9.83
+          ],
+          "median_paired_delta_vs_vless_tls_ms": 0.0,
+          "faster_than_vless_tls": 0,
+          "project_medians_ms": [
+            18.63,
+            17.54,
+            17.48
+          ],
+          "median_ip_bytes": 796837,
+          "median_packets": 63,
+          "detector": {
+            "possible_tunnel": 9
+          }
+        },
+        "sequential": {
+          "n": 9,
+          "median_ms": 15.43,
+          "min_ms": 14.87,
+          "max_ms": 17.77,
+          "median_first_verified_ms": 13.79,
+          "median_request_ms_after_socks": [
+            5.71,
+            0.72,
+            0.78
+          ],
+          "median_paired_delta_vs_vless_tls_ms": 0.0,
+          "faster_than_vless_tls": 0,
+          "project_medians_ms": [
+            15.43,
+            15.5,
+            14.98
+          ],
+          "median_ip_bytes": 6429,
+          "median_packets": 21,
+          "detector": {
+            "possible_tunnel": 9
+          }
+        },
+        "long": {
+          "n": 9,
+          "median_ms": 1015.16,
+          "min_ms": 1014.64,
+          "max_ms": 1015.96,
+          "median_first_verified_ms": 13.749,
+          "median_request_ms_after_socks": [
+            5.91,
+            1.21
+          ],
+          "median_paired_delta_vs_vless_tls_ms": 0.0,
+          "faster_than_vless_tls": 0,
+          "project_medians_ms": [
+            1015.29,
+            1015.71,
+            1015.15
+          ],
+          "median_ip_bytes": 6208,
+          "median_packets": 21,
+          "detector": {
+            "possible_tunnel": 9
+          }
+        }
+      },
+      "outer_flows": 36,
+      "reused_sessions": 0
+    },
+    "vless_reality": {
+      "sessions": 36,
+      "requests": 63,
+      "verified_bytes": 7079184,
+      "detector": {
+        "possible_tunnel": 36
+      },
+      "teardown_seen": 36,
+      "loads": {
+        "short": {
+          "n": 9,
+          "median_ms": 14.21,
+          "min_ms": 13.92,
+          "max_ms": 17.03,
+          "median_first_verified_ms": 14.146,
+          "median_request_ms_after_socks": [
+            6.24
+          ],
+          "median_paired_delta_vs_vless_tls_ms": 0.43,
+          "faster_than_vless_tls": 2,
+          "project_medians_ms": [
+            14.16,
+            15.27,
+            14.21
+          ],
+          "median_ip_bytes": 5859,
+          "median_packets": 18,
+          "detector": {
+            "possible_tunnel": 9
+          }
+        },
+        "large": {
+          "n": 9,
+          "median_ms": 18.42,
+          "min_ms": 17.63,
+          "max_ms": 25.16,
+          "median_first_verified_ms": 18.35,
+          "median_request_ms_after_socks": [
+            10.25
+          ],
+          "median_paired_delta_vs_vless_tls_ms": 0.75,
+          "faster_than_vless_tls": 2,
+          "project_medians_ms": [
+            18.84,
+            17.79,
+            18.42
+          ],
+          "median_ip_bytes": 797073,
+          "median_packets": 67,
+          "detector": {
+            "possible_tunnel": 9
+          }
+        },
+        "sequential": {
+          "n": 9,
+          "median_ms": 15.51,
+          "min_ms": 15.21,
+          "max_ms": 17.01,
+          "median_first_verified_ms": 14.008,
+          "median_request_ms_after_socks": [
+            6.13,
+            0.76,
+            0.75
+          ],
+          "median_paired_delta_vs_vless_tls_ms": 0.23,
+          "faster_than_vless_tls": 1,
+          "project_medians_ms": [
+            15.8,
+            15.74,
+            15.41
+          ],
+          "median_ip_bytes": 6509,
+          "median_packets": 22,
+          "detector": {
+            "possible_tunnel": 9
+          }
+        },
+        "long": {
+          "n": 9,
+          "median_ms": 1015.84,
+          "min_ms": 1015.0,
+          "max_ms": 1016.56,
+          "median_first_verified_ms": 14.438,
+          "median_request_ms_after_socks": [
+            6.21,
+            1.18
+          ],
+          "median_paired_delta_vs_vless_tls_ms": 0.61,
+          "faster_than_vless_tls": 2,
+          "project_medians_ms": [
+            1015.25,
+            1015.84,
+            1015.95
+          ],
+          "median_ip_bytes": 6196,
+          "median_packets": 19,
+          "detector": {
+            "possible_tunnel": 9
+          }
+        }
+      },
+      "outer_flows": 36,
+      "reused_sessions": 0
+    },
+    "xhttp_tls": {
+      "sessions": 36,
+      "requests": 63,
+      "verified_bytes": 7079184,
+      "detector": {
+        "inconclusive": 3
+      },
+      "teardown_seen": 3,
+      "loads": {
+        "short": {
+          "n": 9,
+          "median_ms": 9.74,
+          "min_ms": 9.63,
+          "max_ms": 10.47,
+          "median_first_verified_ms": 9.682,
+          "median_request_ms_after_socks": [
+            1.88
+          ],
+          "median_paired_delta_vs_vless_tls_ms": -3.85,
+          "faster_than_vless_tls": 9,
+          "project_medians_ms": [
+            9.74,
+            10.38,
+            9.74
+          ],
+          "median_window_ip_bytes": 2018,
+          "median_window_packets": 7
+        },
+        "large": {
+          "n": 9,
+          "median_ms": 17.24,
+          "min_ms": 16.13,
+          "max_ms": 19.67,
+          "median_first_verified_ms": 17.136,
+          "median_request_ms_after_socks": [
+            8.9
+          ],
+          "median_paired_delta_vs_vless_tls_ms": -0.19,
+          "faster_than_vless_tls": 6,
+          "project_medians_ms": [
+            16.5,
+            17.24,
+            17.98
+          ],
+          "median_window_ip_bytes": 651644,
+          "median_window_packets": 137
+        },
+        "sequential": {
+          "n": 9,
+          "median_ms": 11.98,
+          "min_ms": 11.2,
+          "max_ms": 15.47,
+          "median_first_verified_ms": 10.161,
+          "median_request_ms_after_socks": [
+            1.84,
+            0.9,
+            0.85
+          ],
+          "median_paired_delta_vs_vless_tls_ms": -3.16,
+          "faster_than_vless_tls": 9,
+          "project_medians_ms": [
+            12.55,
+            11.86,
+            11.68
+          ],
+          "median_window_ip_bytes": 2770,
+          "median_window_packets": 11
+        },
+        "long": {
+          "n": 9,
+          "median_ms": 1011.28,
+          "min_ms": 1010.75,
+          "max_ms": 1015.43,
+          "median_first_verified_ms": 9.743,
+          "median_request_ms_after_socks": [
+            1.81,
+            1.29
+          ],
+          "median_paired_delta_vs_vless_tls_ms": -4.01,
+          "faster_than_vless_tls": 8,
+          "project_medians_ms": [
+            1011.28,
+            1011.43,
+            1011.15
+          ],
+          "median_window_ip_bytes": 2129,
+          "median_window_packets": 10
+        }
+      },
+      "outer_flows": 3,
+      "reused_sessions": 36
+    },
+    "xhttp_reality": {
+      "sessions": 36,
+      "requests": 63,
+      "verified_bytes": 7079184,
+      "detector": {
+        "possible_tunnel": 2,
+        "inconclusive": 1
+      },
+      "teardown_seen": 3,
+      "loads": {
+        "short": {
+          "n": 9,
+          "median_ms": 10.33,
+          "min_ms": 9.39,
+          "max_ms": 12.22,
+          "median_first_verified_ms": 10.272,
+          "median_request_ms_after_socks": [
+            1.88
+          ],
+          "median_paired_delta_vs_vless_tls_ms": -4.09,
+          "faster_than_vless_tls": 9,
+          "project_medians_ms": [
+            10.4,
+            9.85,
+            10.33
+          ],
+          "median_window_ip_bytes": 2201,
+          "median_window_packets": 7
+        },
+        "large": {
+          "n": 9,
+          "median_ms": 17.14,
+          "min_ms": 16.22,
+          "max_ms": 21.41,
+          "median_first_verified_ms": 17.069,
+          "median_request_ms_after_socks": [
+            9.15
+          ],
+          "median_paired_delta_vs_vless_tls_ms": -0.36,
+          "faster_than_vless_tls": 5,
+          "project_medians_ms": [
+            16.49,
+            19.42,
+            17.12
+          ],
+          "median_window_ip_bytes": 661262,
+          "median_window_packets": 152
+        },
+        "sequential": {
+          "n": 9,
+          "median_ms": 11.6,
+          "min_ms": 11.02,
+          "max_ms": 12.54,
+          "median_first_verified_ms": 9.497,
+          "median_request_ms_after_socks": [
+            1.89,
+            0.92,
+            0.87
+          ],
+          "median_paired_delta_vs_vless_tls_ms": -3.27,
+          "faster_than_vless_tls": 9,
+          "project_medians_ms": [
+            11.31,
+            11.8,
+            11.6
+          ],
+          "median_window_ip_bytes": 2532,
+          "median_window_packets": 11
+        },
+        "long": {
+          "n": 9,
+          "median_ms": 1011.62,
+          "min_ms": 1011.05,
+          "max_ms": 1012.59,
+          "median_first_verified_ms": 10.11,
+          "median_request_ms_after_socks": [
+            1.91,
+            1.35
+          ],
+          "median_paired_delta_vs_vless_tls_ms": -3.41,
+          "faster_than_vless_tls": 9,
+          "project_medians_ms": [
+            1011.88,
+            1011.6,
+            1012.4
+          ],
+          "median_window_ip_bytes": 2399,
+          "median_window_packets": 10
+        }
+      },
+      "outer_flows": 3,
+      "reused_sessions": 36
+    }
+  },
+  "shared_xhttp": true
+}

@@ -1,0 +1,154 @@
+{
+  "image_id": "sha256:0f8b17cf1c7aeda2c3c8048f230d82aa409b11d5fc4ec88f25391adff4cded19",
+  "data_plane": "Linux kernel WireGuard",
+  "wg_version": "wireguard-tools v1.0.20260223 - https://git.zx2c4.com/wireguard-tools/",
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "apk_sha256": "7018fb5f9ba9e029416d05a3530c8b43a2c63694942d59f083a79e2766027a15",
+  "capture_source_sha256": "3bc8a3825e639cab071513dc7e683237d747f32490ccb3e08d2be1b1400dafba",
+  "internal_network": true,
+  "inner_icmp_echo_verified": true,
+  "kernel_handshake_verified": true,
+  "capture": {
+    "event": "packet_capture_stopped",
+    "schema": "rogue-packet-observation-v1",
+    "run_id": "rogue-wg-check-235e9398c56f",
+    "udp_handshake_version": "udp-handshakes-v1",
+    "observation_point": "observer_front_interface",
+    "interface": "eth0",
+    "timestamp_source": "userspace_monotonic_after_receive",
+    "capture_duration_ns": 364363539,
+    "observed_interface_offloads": {
+      "gro": false,
+      "gso": true,
+      "tso": true
+    },
+    "socket_receive_buffer_bytes": 8388608,
+    "window_ms": 1000,
+    "burst_gap_ms": 100,
+    "burst_definition": "consecutive packets in both directions; a gap greater than threshold starts a new burst",
+    "size_definition": "IPv4 total length including IP header; no Ethernet header",
+    "stop_reason": "signal",
+    "quality": "no_known_capture_loss",
+    "kernel": {
+      "packets": 8,
+      "drops": 0
+    },
+    "excluded_by_limits": 0,
+    "unparseable": {},
+    "packets": [
+      {
+        "flow_id": 1,
+        "transport": "udp",
+        "direction": "client_to_server",
+        "ip_bytes": 176,
+        "capture_elapsed_ns": 61227906,
+        "elapsed_ns": 0,
+        "interarrival_ns": null
+      },
+      {
+        "flow_id": 1,
+        "transport": "udp",
+        "direction": "server_to_client",
+        "ip_bytes": 120,
+        "capture_elapsed_ns": 61294328,
+        "elapsed_ns": 66422,
+        "interarrival_ns": 66422
+      },
+      {
+        "flow_id": 1,
+        "transport": "udp",
+        "direction": "client_to_server",
+        "ip_bytes": 156,
+        "capture_elapsed_ns": 61462422,
+        "elapsed_ns": 234516,
+        "interarrival_ns": 168094
+      },
+      {
+        "flow_id": 1,
+        "transport": "udp",
+        "direction": "server_to_client",
+        "ip_bytes": 156,
+        "capture_elapsed_ns": 61616946,
+        "elapsed_ns": 389040,
+        "interarrival_ns": 154524
+      }
+    ],
+    "flows": [
+      {
+        "flow_id": 1,
+        "transport": "udp",
+        "observed_duration_ns": 389040,
+        "totals": {
+          "client_to_server": {
+            "packets": 2,
+            "ip_bytes": 332
+          },
+          "server_to_client": {
+            "packets": 2,
+            "ip_bytes": 276
+          }
+        },
+        "windows": [
+          {
+            "index": 0,
+            "start_ns": 0,
+            "end_ns": 1000000000,
+            "directions": {
+              "client_to_server": {
+                "packets": 2,
+                "ip_bytes": 332
+              },
+              "server_to_client": {
+                "packets": 2,
+                "ip_bytes": 276
+              }
+            }
+          }
+        ],
+        "bursts": [
+          {
+            "start_ns": 0,
+            "end_ns": 389040,
+            "directions": {
+              "client_to_server": {
+                "packets": 2,
+                "ip_bytes": 332
+              },
+              "server_to_client": {
+                "packets": 2,
+                "ip_bytes": 276
+              }
+            }
+          }
+        ],
+        "udp_handshakes": {
+          "status": "observed",
+          "inspected_datagrams": 4,
+          "signals": {
+            "wireguard": "linked_exchange"
+          }
+        }
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "flow_id": 1,
+      "transport": "udp",
+      "packets": 4,
+      "udp_handshakes": {
+        "status": "observed",
+        "inspected_datagrams": 4,
+        "signals": {
+          "wireguard": "linked_exchange"
+        }
+      },
+      "verdict": "protocol_match",
+      "reason": "linked_handshake",
+      "behavior": {
+        "verdict": "inconclusive",
+        "reason": "missing_reference_class"
+      }
+    }
+  ]
+}

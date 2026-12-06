@@ -5,6 +5,7 @@ from contextlib import contextmanager
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
@@ -43,7 +44,7 @@ class Trial:
         while True:
             result = self.guest("status")["output"]
             if state in result and f"installed={count}/4" in result:
-                return
+                return result
             if time.monotonic() >= end:
                 raise RuntimeError(f"Expected {state}, {count}/4; observed {result}")
             time.sleep(1)
@@ -82,7 +83,7 @@ class Trial:
 
     def connect(self,mode,timeout=65):
         self.guest("connect-"+mode)
-        self.wait(mode+" connected",4 if mode=="full" else 0,timeout)
+        return self.wait(mode+" connected",4 if mode=="full" else 0,timeout)
 
     def good(self,mode,timeout=65):
         self.connect(mode,timeout)
@@ -145,6 +146,16 @@ class Trial:
         self.identity("profile")
         self.control("tray","eject")
 
+    def smoke(self):
+        state = self.guest("status")
+        if state["code"] or not state["output"].startswith("stopped;"):
+            raise RuntimeError("The smoke check needs an idle, installed lab client")
+        try:
+            self.good("full")
+            self.dns(True)
+        finally:
+            self.disconnect()
+
     def split(self):
         for attempt in (1,2):
             self.good("split")
@@ -202,10 +213,20 @@ class Trial:
                 self.canaries()
                 self.guest("dns-direct")
 
-    def standby(self):
-        power=self.guest("info")["sleep"]["output"]
+    def standby(self, *, with_client=False):
+        info = self.guest("info")
+        if info["installed"] != with_client:
+            raise RuntimeError("Unexpected Rogue installation state for this S3 test")
+        power=info["sleep"]["output"]
         if "Standby (S3)" not in power.partition("not available")[0]:
             raise RuntimeError("Standby S3 unavailable: "+power)
+        def power_events():
+            rows = self.guest("power-events")
+            if isinstance(rows, dict):
+                rows = [rows] if rows else []
+            return {(row["Id"], row["utc"]) for row in rows or []}
+
+        before = power_events()
         # Windows can keep SetSuspendState on the stack until wake. The host
         # watches ACPI and wakes it independently of the serial request.
         with ThreadPoolExecutor(max_workers=1) as pool:
@@ -220,15 +241,13 @@ class Trial:
             self.record("ACPI state","suspended")
             time.sleep(35)
             self.control("wake")
-            request.result()
+            if request.result() is not True:
+                raise RuntimeError("The Windows suspend call did not return success")
         # A QMP wake event alone cannot establish that Windows resumed.
         self.guest("info",timeout=180)
         until=time.monotonic()+60
         while True:
-            events=self.guest("power-events")
-            if isinstance(events, dict):
-                events=[events]
-            if {42,107}.issubset({event["Id"] for event in events or []}):
+            if {42,107}.issubset({number for number, _ in power_events() - before}):
                 return
             if time.monotonic() >= until:
                 raise RuntimeError("Missing Windows Kernel-Power suspend/resume events")
@@ -251,10 +270,12 @@ class Trial:
         self.wait_ipv6_routers()
         self.snapshot("after-bounce")
 
-    def wake_recovery(self):
+    def wake_recovery(self, worker_pid=None):
         deadline=time.monotonic()+180
         while True:
-            self.wait("full connected",4, max(1,deadline-time.monotonic()))
+            status = self.wait("full connected",4, max(1,deadline-time.monotonic()))
+            if worker_pid is not None and f"pid={worker_pid};" not in status:
+                raise RuntimeError("A different VPN worker connected after resume")
             if self.guest("echo")["code"] == 0:
                 try:
                     self.dns(True)
@@ -271,20 +292,29 @@ class Trial:
         self.control("capture","begin",run)
         try:
             self.wait_ipv6_routers()
-            self.guest("canaries-old")
+            old_canary = self.guest("canaries-old")
             self.controls("before")
-            self.connect("full",timeout=180)
+            status = self.connect("full",timeout=180)
+            worker_pid = re.search(r"\bpid=(\d+);", status)
+            if worker_pid is None:
+                raise RuntimeError("Missing VPN worker PID before sleep")
             armed=self.observer_time()
             with self.phase("connected","a","connected"):
                 self.echo(True)
                 self.dns(True)
                 self.canaries()
             with self.phase("sleep"):
-                self.standby()
-                self.wake_recovery()
+                self.standby(with_client=True)
+                self.wake_recovery(worker_pid.group(1))
+                old_state = self.guest("old-canary-state")
+                if not old_state["running"] or old_state["pid"] != old_canary["pid"]:
+                    raise RuntimeError("The pre-sleep probe process did not survive resume")
                 self.canaries()
             self.window("whole-protected-session",armed,self.observer_time())
             self.disconnect()
+            # Windows may return to unattended sleep while waiting for the
+            # router advertisements needed by the unprotected controls.
+            self.control("key", "shift")
             self.wait_ipv6_routers()
             self.controls("after")
         finally:
@@ -367,7 +397,7 @@ class Trial:
                 self.record("sleep skipped","separate sleep run")
             else:
                 with self.phase("sleep"):
-                    self.standby()
+                    self.standby(with_client=True)
                     self.wake_recovery()
                     self.canaries()
             self.window("whole-protected-session",armed,self.observer_time())
@@ -402,7 +432,7 @@ class Trial:
 if __name__ == "__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("run",help="unique trace and log directory name")
-    p.add_argument("stage",choices=["install","split","admission","full","standby","sleep","link-control"])
+    p.add_argument("stage",choices=["install","smoke","split","admission","full","standby","sleep","link-control"])
     p.add_argument("--skip-sleep",action="store_true",help="exercise the other full scenarios after a separate S3 trial")
     args=p.parse_args()
     if not args.run.isascii() or not args.run.replace("-","").isalnum():

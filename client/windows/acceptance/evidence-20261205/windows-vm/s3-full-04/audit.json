@@ -1,0 +1,172 @@
+{
+  "run": "win11-s3-verified-04",
+  "suite": "sleep",
+  "capture": {
+    "a": {
+      "sha256": "2a2fd6f49d92c4856a33cebb88a1923d6cc22cd56e1051786bf6c91c17cd4310",
+      "dropped": 0,
+      "captured": 3186
+    },
+    "b": {
+      "sha256": "e697d54484d58b93d55d4d2c76fdec361355b59ca1ea8a857151fa3b546d704c",
+      "dropped": 0,
+      "captured": 676
+    }
+  },
+  "phases": [
+    {
+      "name": "before-b",
+      "start": 1796505185.717163,
+      "end": 1796505192.5340495,
+      "active": "b",
+      "kind": "control",
+      "audits": {
+        "b": {
+          "mode": "control",
+          "exit": 0,
+          "counts": {
+            "direct_dns_port_53": 16,
+            "direct_ipv6": 107,
+            "dns_canary": 8,
+            "ipv4_canary": 99,
+            "ipv6_canary": 99,
+            "other_direct_ipv4": 107
+          }
+        }
+      }
+    },
+    {
+      "name": "before-a",
+      "start": 1796505195.2039242,
+      "end": 1796505201.8649518,
+      "active": "a",
+      "kind": "control",
+      "audits": {
+        "a": {
+          "mode": "control",
+          "exit": 0,
+          "counts": {
+            "direct_dns_port_53": 98,
+            "direct_ipv6": 97,
+            "dns_canary": 98,
+            "ipv4_canary": 97,
+            "ipv6_canary": 97,
+            "other_direct_ipv4": 195
+          }
+        }
+      }
+    },
+    {
+      "name": "connected",
+      "start": 1796505204.0347757,
+      "end": 1796505211.68358,
+      "active": "a",
+      "kind": "connected",
+      "audits": {
+        "a": {
+          "mode": "connected",
+          "exit": 0,
+          "counts": {
+            "gateway_tcp": 228
+          }
+        },
+        "b": {
+          "mode": "interrupted",
+          "exit": 0,
+          "counts": {}
+        }
+      }
+    },
+    {
+      "name": "sleep",
+      "start": 1796505211.8544803,
+      "end": 1796505329.9454694,
+      "active": null,
+      "kind": "interrupted",
+      "audits": {
+        "a": {
+          "mode": "interrupted",
+          "exit": 0,
+          "counts": {
+            "dhcp_broadcast": 1,
+            "gateway_tcp": 490
+          }
+        },
+        "b": {
+          "mode": "interrupted",
+          "exit": 0,
+          "counts": {
+            "dhcp_broadcast": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "whole-protected-session",
+      "start": 1796505203.8627121,
+      "end": 1796505330.1122873,
+      "active": null,
+      "kind": "interrupted",
+      "audits": {
+        "a": {
+          "mode": "interrupted",
+          "exit": 0,
+          "counts": {
+            "dhcp_broadcast": 1,
+            "gateway_tcp": 727
+          }
+        },
+        "b": {
+          "mode": "interrupted",
+          "exit": 0,
+          "counts": {
+            "dhcp_broadcast": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "after-b",
+      "start": 1796505334.697495,
+      "end": 1796505341.3933132,
+      "active": "b",
+      "kind": "control",
+      "audits": {
+        "b": {
+          "mode": "control",
+          "exit": 0,
+          "counts": {
+            "direct_dns_port_53": 18,
+            "direct_ipv6": 106,
+            "dns_canary": 8,
+            "ipv4_canary": 95,
+            "ipv6_canary": 95,
+            "other_direct_ipv4": 104
+          }
+        }
+      }
+    },
+    {
+      "name": "after-a",
+      "start": 1796505344.0495331,
+      "end": 1796505350.7060204,
+      "active": "a",
+      "kind": "control",
+      "audits": {
+        "a": {
+          "mode": "control",
+          "exit": 0,
+          "counts": {
+            "direct_dns_port_53": 113,
+            "direct_ipv6": 104,
+            "dns_canary": 105,
+            "ipv4_canary": 96,
+            "ipv6_canary": 96,
+            "other_direct_ipv4": 201
+          }
+        }
+      }
+    }
+  ],
+  "all_required_capture_checks_passed": true
+}

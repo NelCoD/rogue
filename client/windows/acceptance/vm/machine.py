@@ -15,7 +15,9 @@ PV_FIRMWARE = Path("/usr/share/edk2/ovmf/OVMF.qemuvars.fd")
 DISK = Path("/disk/kvm-win11") if PV_FIRMWARE.is_file() else Path("/disk")
 if PV_FIRMWARE.is_file() and Path("/disk/win11-verified/base.qcow2").is_file():
     DISK=Path("/disk/win11-verified")
-DISK.mkdir(exist_ok=True)
+if os.environ.get("ROGUE_DISPOSABLE_TRIAL") == "1":
+    DISK = Path("/scratch/win11-verified")
+DISK.mkdir(parents=True, exist_ok=True)
 MEDIA = Path("/media/lab")
 RUN = Path("/run/rogue-vm")
 RUN.mkdir(exist_ok=True)
@@ -65,7 +67,7 @@ def launch(mode):
         with (MEDIA/"windows11.iso").open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != ISO_SHA:
                 raise ValueError("Unexpected Windows Evaluation ISO digest")
-    trial = mode in ("trial","trial-display","trial-smm")
+    trial = mode in ("trial","trial-display","trial-smm","trial-s3")
     installed = trial or mode in ("base", "setup-disk","finish","trial-tools")
     disk = DISK / ("trial.qcow2" if trial or mode=="trial-tools" else "base.qcow2")
     previous = {"finish":"applied.qcow2", "setup-disk":"before-first-boot.qcow2"}.get(mode)
@@ -121,6 +123,12 @@ def launch(mode):
                   "-global","driver=cfi.pflash01,property=secure,value=on",
                   "-drive","if=pflash,unit=0,format=raw,readonly=on,file="+str(PV_FIRMWARE.with_name("OVMF_CODE.secboot.fd")),
                   "-drive","if=pflash,unit=1,format=raw,file="+str(vars_file)]
+    elif mode == "trial-s3":
+        rom = MEDIA / "s3-firmware/usr/share/edk2/ovmf/OVMF.stateless.secboot.fd"
+        with rom.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != "a256cba88c041fb5994bc640a0b10041a2fcdc0197d308ec4d91b59b0c03b708":
+                raise ValueError("Unexpected S3 firmware digest; see the VM README")
+        firmware = ["-machine", "q35,accel=kvm,smm=off", "-cpu", "host,svm=off", "-bios", str(rom)]
     elif PV_FIRMWARE.is_file():
         vars_file = state/"vars.json"
         if not vars_file.exists():
@@ -152,6 +160,8 @@ def launch(mode):
         args.append("-no-reboot")
     if mode in ("trial-display","trial-smm"):
         args += ["-vga","virtio"]
+    elif mode == "trial-s3":
+        args += ["-vga","none"]
     for i, (name, mac) in enumerate(CARDS.items()):
         args += ["-netdev", f"tap,id=port-{name},ifname=tap-{name},script=no,downscript=no",
                  "-device", f"virtio-net-pci,id=nic-{name},netdev=port-{name},mac={mac},bootindex={3+i}"]
@@ -348,7 +358,7 @@ def capture(action, name):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     subs = p.add_subparsers(dest="action",required=True)
-    subs.add_parser("launch").add_argument("mode", choices=["firmware","install","finish","setup-disk","base","trial","trial-tools","trial-display","trial-smm"])
+    subs.add_parser("launch").add_argument("mode", choices=["firmware","install","finish","setup-disk","base","trial","trial-tools","trial-display","trial-smm","trial-s3"])
     subs.add_parser("snapshot")
     subs.add_parser("restore")
     subs.add_parser("events").add_argument("mode")

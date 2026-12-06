@@ -35,15 +35,17 @@
 
 Нужны Docker Desktop/Engine с Linux, TUN и уже существующие локальные доверенные образы. Выберите свободный частный `/16`, не пересекающий Docker-сети или маршруты хоста, и новые каталоги результатов. Раннеры проверяют Docker-сети, но не все хостовые маршруты и не координируют параллельные опыты. Оба запуска создают временные внутренние сети без опубликованных портов; полная изоляция хоста и IPv6 не доказана.
 
+[Подготовьте локальные образы и переменные с их ID](../README.md#образ-для-новых-сравнительных-прогонов).
+
 ```sh
 python3 lab/dpi_tcp_poc/run.py \
-  --image sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774 \
+  --image "$LAB_IMAGE_ID" \
   --prefix 10.249 --repeats 1 --packet-capture \
   --output-dir /private/tmp/rogue-packets-tcp-new
 
 python3 lab/dpi_udp_awg/run.py \
-  --lab-image sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774 \
-  --awg-image sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613 \
+  --lab-image "$LAB_IMAGE_ID" \
+  --awg-image "$AWG_IMAGE_ID" \
   --prefix 10.249 --repeats 1 --packet-capture \
   --output-dir /private/tmp/rogue-packets-udp-new
 ```

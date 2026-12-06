@@ -28,15 +28,15 @@ Rogue измеряется на уже прогретом TUN, Xray создаё
 
 Нужны локальные доверенные образы и Docker Engine/Desktop с Linux TUN, `NET_ADMIN`, nftables/conntrack, Compose, Python и OpenSSL. Наблюдатель использует внутренние Docker-сети, а сбор статистики обращается к локальному Docker socket только с хоста; socket не монтируется в контейнеры. Укажите свободный частный префикс и новый каталог. Пересечение с Docker-сетями проверяется, но не со всеми маршрутами хоста; общего блокировщика с другими раннерами нет.
 
-Для `LAB_IMAGE_ID` используйте [образ текущего рабочего дерева](../../README.md#образ-для-новых-сравнительных-прогонов).
+[Подготовьте локальные образы и переменные с их ID](../../README.md#образ-для-новых-сравнительных-прогонов).
 
 ```sh
 python3 -m unittest discover -s lab/shared_compare -p 'test_*.py'
 python3 -m unittest discover -s lab -p 'test_resource_metrics.py'
 python3 lab/shared_compare/run.py \
   --lab-image "$LAB_IMAGE_ID" \
-  --xray-image sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75 \
-  --awg-image sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613 \
+  --xray-image "$XRAY_IMAGE_ID" \
+  --awg-image "$AWG_IMAGE_ID" \
   --prefix 10.249 --seed 20261116 --repeats 2 --bulk --output-dir /private/tmp/shared-dpi-new
 
 python3 lab/shared_compare/audit.py \

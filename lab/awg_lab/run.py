@@ -21,6 +21,7 @@ import tempfile
 ROOT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT.parent))
 import awg_preflight
+from local_docker import require_local_endpoint
 import workload_contract
 from awg_lab import keys, prepare, roles
 
@@ -36,14 +37,7 @@ def command(args, *, timeout=30):
 
 
 def local_docker():
-    host=os.environ.get('DOCKER_HOST'); explicit_context=os.environ.get('DOCKER_CONTEXT')
-    if host and not explicit_context:
-        if not host.startswith('unix://'): raise ValueError('only local Docker socket supported')
-        return
-    context=explicit_context or command(['docker','context','show'])
-    doc=json.loads(command(['docker','context','inspect',context]))
-    if len(doc)!=1 or not doc[0].get('Endpoints',{}).get('docker',{}).get('Host','').startswith('unix://'):
-        raise ValueError('only local Docker context supported')
+    require_local_endpoint(command)
 
 
 def ensure_image(image):
@@ -186,7 +180,7 @@ def run(args):
     plan=workload_contract.build_plan(args.seed,per_cell) if suite else []
     local_docker(); ensure_image(args.awg_image); ensure_image(args.lab_image); ensure_subnets(args.prefix)
     project='rogue-awg-'+secrets.token_hex(8); ensure_project_unused(project)
-    output=args.output.resolve(); temporary=Path(tempfile.mkdtemp(prefix='rogue-awg-',dir='/private/tmp')); os.chmod(temporary,0o700)
+    output=args.output.resolve(); temporary=Path(tempfile.mkdtemp(prefix='rogue-awg-')).resolve()
     report={'schema':1,'status':'incomplete','time':datetime.datetime.now(datetime.timezone.utc).isoformat(),
             'project':project,'prefix':args.prefix,'backend':args.backend,'profile':args.profile,
             'seed':args.seed,'impairment_parameters':roles.PROFILES[args.profile], 'awg_image_id':args.awg_image,

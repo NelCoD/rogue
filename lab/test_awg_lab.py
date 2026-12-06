@@ -1,6 +1,7 @@
 import base64
 import copy
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -37,7 +38,9 @@ class AWGLabPreparationTests(unittest.TestCase):
         self.assertEqual({name for name,s in spec['services'].items() if s.get('cap_add')}, {'awg_client','awg_server'})
         self.assertTrue(all(n['internal'] for n in spec['networks'].values()))
         self.assertTrue(all(not s.get('ports') and not s.get('privileged') for s in spec['services'].values()))
-        self.assertEqual((target/'client.key').stat().st_mode & 0o777,0o600)
+        # Windows stat() reports a synthetic mode, not the Windows ACL.
+        if os.name == 'posix':
+            self.assertEqual((target/'client.key').stat().st_mode & 0o777,0o600)
         self.assertNotIn(self.keys['client.key'].read_text().strip(),(target/'compose.json').read_text())
         for role,network in (('app','resource'),('awg_client','back'),('awg_server','front')):
             broken=copy.deepcopy(spec); broken['services'][role]['networks'][network]={}
@@ -83,7 +86,8 @@ class AWGLabRoleTests(unittest.TestCase):
         for reply,ok in ((b'errno=0\n\n',True),(b'errno=-22\n\n',False),(b'x'*1024,False),(b'',False)):
             sock=Mock(); sock.__enter__=Mock(return_value=sock); sock.__exit__=Mock(return_value=False)
             sock.recv.side_effect=[reply,b'']
-            with self.subTest(reply=reply[:20]),patch.object(roles.socket,'socket',return_value=sock):
+            with self.subTest(reply=reply[:20]),patch.object(roles.socket,'AF_UNIX',1,create=True), \
+                    patch.object(roles.socket,'socket',return_value=sock):
                 if ok: roles.apply_uapi(b'set=1\n\n')
                 else:
                     with self.assertRaises(RuntimeError): roles.apply_uapi(b'set=1\n\n')
@@ -108,7 +112,7 @@ class AWGLabRoleTests(unittest.TestCase):
         self.assertNotIn(b'jc=',server)
         sock=Mock(); sock.__enter__=Mock(return_value=sock); sock.__exit__=Mock(return_value=False)
         sock.recv.return_value=b'private_key=secret\njc=3\njmin=40\njmax=80\npublic_key=key\nerrno=0\n\n'
-        with patch.object(roles.socket,'socket',return_value=sock):
+        with patch.object(roles.socket,'AF_UNIX',1,create=True),patch.object(roles.socket,'socket',return_value=sock):
             values=roles.read_uapi_junk()
         self.assertEqual(values,{'jc':3,'jmin':40,'jmax':80})
         self.assertNotIn('secret',json.dumps(values))
@@ -134,7 +138,8 @@ class AWGTestKeys(unittest.TestCase):
                 secret=base64.b64decode((target/(role+'.key')).read_bytes(),validate=False)
                 public=base64.b64decode((target/(role+'.pub')).read_bytes(),validate=False)
                 self.assertEqual(len(secret),32); self.assertEqual(len(public),32)
-                self.assertEqual((target/(role+'.key')).stat().st_mode & 0o777,0o600)
+                if os.name == 'posix':
+                    self.assertEqual((target/(role+'.key')).stat().st_mode & 0o777,0o600)
                 verify=subprocess.run(['openssl','pkey','-inform','DER','-pubout','-outform','DER'],
                     input=keys.PRIVATE_PREFIX+secret,capture_output=True,check=True,timeout=10)
                 self.assertEqual(verify.stdout,keys.PUBLIC_PREFIX+public)
@@ -194,7 +199,8 @@ class AWGLabRunnerTests(unittest.TestCase):
             self.assertEqual(report['status'],'unsupported')
             self.assertTrue(report['cleanup_ok']); self.assertNotIn('temporary_directory',report)
             self.assertEqual(json.loads(output.read_text())['status'],'unsupported')
-            self.assertEqual(output.stat().st_mode&0o777,0o600)
+            if os.name == 'posix':
+                self.assertEqual(output.stat().st_mode&0o777,0o600)
 
     def test_success_requires_observer_and_cleans_only_owned_project(self):
         if not __import__('shutil').which('openssl'): self.skipTest('OpenSSL unavailable')

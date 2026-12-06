@@ -1,0 +1,2022 @@
+{
+  "schema": "rogue-nodelay-ab-v1",
+  "time": "2026-12-06T08:53:37.540579+00:00",
+  "seed": 20261209,
+  "per_cell": 3,
+  "groups": [
+    "rogue"
+  ],
+  "loads": [
+    "sequential",
+    "long"
+  ],
+  "lab_image_id": "sha256:55d39b40a155ead65e9dcc85f50800a9755e8852f0891ab872828a09e3cc7219",
+  "xray_image_id": "sha256:d42420dca2014cbd06e24daad8a039b455b7d9e905cda1cf871254cfffda2149",
+  "prefix": "10.247",
+  "project": "rogue-xray-5d29a184e8f414d6",
+  "runner_sha256": "1f8875908b44a69076e034da5e5ac2e89cf267bd7f18226a947a813dad71dd75",
+  "resource_metrics_sha256": "997f5e296eb9081c4bbbeb11466302240d6ce6869d704650117005b50b4c2337",
+  "workload_spec": {
+    "version": "http1-lab-v1",
+    "loads": {
+      "short": {
+        "path": "/short",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "large": {
+        "path": "/large",
+        "requests": 1,
+        "pause_seconds": 0
+      },
+      "sequential": {
+        "path": "/short",
+        "requests": 3,
+        "pause_seconds": 0
+      },
+      "long": {
+        "path": "/short",
+        "requests": 2,
+        "pause_seconds": 1.0
+      }
+    },
+    "responses": {
+      "/short": {
+        "bytes": 24,
+        "sha256": "0388b0411431f887f15ea8b40180d6f6c7aad1a871dc657c6423af093b2a09ad"
+      },
+      "/large": {
+        "bytes": 786432,
+        "sha256": "19b37b48ffd9db0b1a2f8981ad40b4aa677944fa23cbcede1bb28c4b2f2dd9d6"
+      }
+    },
+    "request_template": "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: {connection}\r\n\r\n"
+  },
+  "workload_spec_sha256": "2ea90894bde59f47f7870d735bcb236b2e8379b63a1d3044caffc8adcf28f26b",
+  "measurement_mode": "first_tls_write_2x2",
+  "workload_alignment_test_sha256": "5d43f63d0f3e6b38bf5dce75c853193eaf180eb0250c79dee7286e7f3ab9e33b",
+  "workload_alignment_verified": true,
+  "mode": "fingerprint_observe",
+  "sessions": [
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 58.27,
+      "connect_ms": 46.74,
+      "first_verified_ms": 56.371649000027446,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 9.62
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.93
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.92
+        }
+      ],
+      "session_duration_ms": 58.28,
+      "_began": 1796547232.8140879,
+      "start_ns": 370969303681,
+      "end_ns": 371027589203,
+      "_ended": 1796547232.8723722,
+      "repetition": 1,
+      "client": 0,
+      "exit": 1,
+      "writes": {
+        "client": {
+          "index": 0,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": null,
+          "start_ns": 371016200792,
+          "end_ns": 371016251423,
+          "size": 64
+        },
+        "exit": {
+          "index": 0,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": 0,
+          "start_ns": 371025244229,
+          "end_ns": 371025307751,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 1,
+        "ip_bytes": 9221,
+        "packets": 19,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 23.86,
+      "connect_ms": 20.68,
+      "first_verified_ms": 22.019130999979097,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.35
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.88
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.87
+        }
+      ],
+      "session_duration_ms": 23.87,
+      "_began": 1796547233.5027618,
+      "start_ns": 371657977811,
+      "end_ns": 371681850877,
+      "_ended": 1796547233.5266337,
+      "repetition": 1,
+      "client": 0,
+      "exit": 0,
+      "writes": {
+        "client": {
+          "index": 1,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": null,
+          "start_ns": 371678794303,
+          "end_ns": 371678845814,
+          "size": 64
+        },
+        "exit": {
+          "index": 1,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": 0,
+          "start_ns": 371679578032,
+          "end_ns": 371679650853,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 2,
+        "ip_bytes": 9221,
+        "packets": 19,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 22.88,
+      "connect_ms": 20.01,
+      "first_verified_ms": 21.235654999998133,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.21
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.8
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.8
+        }
+      ],
+      "session_duration_ms": 22.89,
+      "_began": 1796547234.152282,
+      "start_ns": 372307498315,
+      "end_ns": 372330396040,
+      "_ended": 1796547234.175179,
+      "repetition": 1,
+      "client": 1,
+      "exit": 1,
+      "writes": {
+        "client": {
+          "index": 2,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": null,
+          "start_ns": 372327658914,
+          "end_ns": 372327718125,
+          "size": 64
+        },
+        "exit": {
+          "index": 2,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": 0,
+          "start_ns": 372328357611,
+          "end_ns": 372328422002,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 3,
+        "ip_bytes": 9221,
+        "packets": 19,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 22.26,
+      "connect_ms": 19.28,
+      "first_verified_ms": 20.569525999974303,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.27
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.81
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.83
+        }
+      ],
+      "session_duration_ms": 22.27,
+      "_began": 1796547234.8110056,
+      "start_ns": 372966221877,
+      "end_ns": 372988492354,
+      "_ended": 1796547234.833275,
+      "repetition": 1,
+      "client": 1,
+      "exit": 0,
+      "writes": {
+        "client": {
+          "index": 3,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": null,
+          "start_ns": 372985651225,
+          "end_ns": 372985705336,
+          "size": 64
+        },
+        "exit": {
+          "index": 3,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": 0,
+          "start_ns": 372986411873,
+          "end_ns": 372986471965,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 4,
+        "ip_bytes": 9221,
+        "packets": 19,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1022.54,
+      "connect_ms": 19.61,
+      "first_verified_ms": 20.99685700000009,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.38
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 1.37
+        }
+      ],
+      "session_duration_ms": 1022.56,
+      "_began": 1796547235.4509351,
+      "start_ns": 373606151122,
+      "end_ns": 374628717180,
+      "_ended": 1796547236.4735,
+      "repetition": 1,
+      "client": 1,
+      "exit": 1,
+      "writes": {
+        "client": {
+          "index": 4,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": null,
+          "start_ns": 373625905679,
+          "end_ns": 373625962800,
+          "size": 64
+        },
+        "exit": {
+          "index": 4,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": 0,
+          "start_ns": 373626742446,
+          "end_ns": 373626804657,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 5,
+        "ip_bytes": 9000,
+        "packets": 19,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1021.61,
+      "connect_ms": 18.95,
+      "first_verified_ms": 20.18029599997817,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.21
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 1.29
+        }
+      ],
+      "session_duration_ms": 1021.63,
+      "_began": 1796547237.082886,
+      "start_ns": 375238102020,
+      "end_ns": 376259733572,
+      "_ended": 1796547238.1045165,
+      "repetition": 1,
+      "client": 0,
+      "exit": 0,
+      "writes": {
+        "client": {
+          "index": 5,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": null,
+          "start_ns": 375257179270,
+          "end_ns": 375257226511,
+          "size": 64
+        },
+        "exit": {
+          "index": 5,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": 0,
+          "start_ns": 375257897887,
+          "end_ns": 375257958819,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 6,
+        "ip_bytes": 9000,
+        "packets": 19,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1022.76,
+      "connect_ms": 19.92,
+      "first_verified_ms": 21.22703200001297,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.29
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 1.36
+        }
+      ],
+      "session_duration_ms": 1022.77,
+      "_began": 1796547238.7040758,
+      "start_ns": 376859291287,
+      "end_ns": 377882072106,
+      "_ended": 1796547239.7268553,
+      "repetition": 1,
+      "client": 1,
+      "exit": 0,
+      "writes": {
+        "client": {
+          "index": 6,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": null,
+          "start_ns": 376879350685,
+          "end_ns": 376879400547,
+          "size": 64
+        },
+        "exit": {
+          "index": 6,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": 0,
+          "start_ns": 376880158660,
+          "end_ns": 376880221601,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 7,
+        "ip_bytes": 9000,
+        "packets": 19,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1021.88,
+      "connect_ms": 19.24,
+      "first_verified_ms": 20.424611000009918,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.17
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 1.27
+        }
+      ],
+      "session_duration_ms": 1021.89,
+      "_began": 1796547240.3262403,
+      "start_ns": 378481456454,
+      "end_ns": 379503351036,
+      "_ended": 1796547241.348134,
+      "repetition": 1,
+      "client": 0,
+      "exit": 1,
+      "writes": {
+        "client": {
+          "index": 7,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": null,
+          "start_ns": 378500820489,
+          "end_ns": 378500864660,
+          "size": 64
+        },
+        "exit": {
+          "index": 7,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": 0,
+          "start_ns": 378501482660,
+          "end_ns": 378501552242,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 8,
+        "ip_bytes": 9000,
+        "packets": 19,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 22.75,
+      "connect_ms": 19.67,
+      "first_verified_ms": 20.98823500000435,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.3
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.87
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.85
+        }
+      ],
+      "session_duration_ms": 22.76,
+      "_began": 1796547242.002622,
+      "start_ns": 380157837560,
+      "end_ns": 380180607107,
+      "_ended": 1796547242.0253901,
+      "repetition": 3,
+      "client": 1,
+      "exit": 1,
+      "writes": {
+        "client": {
+          "index": 8,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": null,
+          "start_ns": 380177647726,
+          "end_ns": 380177693628,
+          "size": 64
+        },
+        "exit": {
+          "index": 8,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": 0,
+          "start_ns": 380178419855,
+          "end_ns": 380178491727,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 9,
+        "ip_bytes": 9221,
+        "packets": 19,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 22.07,
+      "connect_ms": 18.8,
+      "first_verified_ms": 20.21237700000711,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.4
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.91
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.89
+        }
+      ],
+      "session_duration_ms": 22.08,
+      "_began": 1796547242.632527,
+      "start_ns": 380787742666,
+      "end_ns": 380809830304,
+      "_ended": 1796547242.6546133,
+      "repetition": 3,
+      "client": 1,
+      "exit": 0,
+      "writes": {
+        "client": {
+          "index": 9,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": null,
+          "start_ns": 380806668464,
+          "end_ns": 380806714035,
+          "size": 64
+        },
+        "exit": {
+          "index": 9,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": 0,
+          "start_ns": 380807529855,
+          "end_ns": 380807590136,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 10,
+        "ip_bytes": 9221,
+        "packets": 19,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 22.03,
+      "connect_ms": 19.2,
+      "first_verified_ms": 20.414227000003393,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.2
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.82
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.76
+        }
+      ],
+      "session_duration_ms": 22.04,
+      "_began": 1796547243.2736125,
+      "start_ns": 381428828918,
+      "end_ns": 381450875794,
+      "_ended": 1796547243.2956586,
+      "repetition": 3,
+      "client": 0,
+      "exit": 0,
+      "writes": {
+        "client": {
+          "index": 10,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": null,
+          "start_ns": 381448197180,
+          "end_ns": 381448274862,
+          "size": 64
+        },
+        "exit": {
+          "index": 10,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": 0,
+          "start_ns": 381448836305,
+          "end_ns": 381448915777,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 11,
+        "ip_bytes": 9221,
+        "packets": 19,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 22.3,
+      "connect_ms": 19.36,
+      "first_verified_ms": 20.61991699997634,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.24
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.83
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.81
+        }
+      ],
+      "session_duration_ms": 22.31,
+      "_began": 1796547243.9170454,
+      "start_ns": 382072261121,
+      "end_ns": 382094577898,
+      "_ended": 1796547243.9393609,
+      "repetition": 3,
+      "client": 0,
+      "exit": 1,
+      "writes": {
+        "client": {
+          "index": 11,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": null,
+          "start_ns": 382091799102,
+          "end_ns": 382091863743,
+          "size": 64
+        },
+        "exit": {
+          "index": 11,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": 0,
+          "start_ns": 382092512119,
+          "end_ns": 382092576900,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 12,
+        "ip_bytes": 9221,
+        "packets": 19,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1022.03,
+      "connect_ms": 19.11,
+      "first_verified_ms": 20.288446999984444,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.17
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 1.54
+        }
+      ],
+      "session_duration_ms": 1022.04,
+      "_began": 1796547244.5759869,
+      "start_ns": 382731203194,
+      "end_ns": 383753248819,
+      "_ended": 1796547245.5980318,
+      "repetition": 2,
+      "client": 1,
+      "exit": 0,
+      "writes": {
+        "client": {
+          "index": 12,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": null,
+          "start_ns": 382750449256,
+          "end_ns": 382750503767,
+          "size": 64
+        },
+        "exit": {
+          "index": 12,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": 0,
+          "start_ns": 382751103621,
+          "end_ns": 382751173813,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 13,
+        "ip_bytes": 9000,
+        "packets": 19,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1022.35,
+      "connect_ms": 19.59,
+      "first_verified_ms": 20.852646999969693,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.26
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 1.33
+        }
+      ],
+      "session_duration_ms": 1022.36,
+      "_began": 1796547246.1875775,
+      "start_ns": 384342793750,
+      "end_ns": 385365155386,
+      "_ended": 1796547247.2099383,
+      "repetition": 2,
+      "client": 0,
+      "exit": 0,
+      "writes": {
+        "client": {
+          "index": 13,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": null,
+          "start_ns": 384362532450,
+          "end_ns": 384362652143,
+          "size": 64
+        },
+        "exit": {
+          "index": 13,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": 0,
+          "start_ns": 384363255427,
+          "end_ns": 384363327989,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 14,
+        "ip_bytes": 9000,
+        "packets": 19,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1022.06,
+      "connect_ms": 19.16,
+      "first_verified_ms": 20.49482400002489,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.32
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 1.38
+        }
+      ],
+      "session_duration_ms": 1022.08,
+      "_began": 1796547247.8570065,
+      "start_ns": 386012222231,
+      "end_ns": 387034305702,
+      "_ended": 1796547248.8790886,
+      "repetition": 2,
+      "client": 1,
+      "exit": 1,
+      "writes": {
+        "client": {
+          "index": 14,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": null,
+          "start_ns": 386031528678,
+          "end_ns": 386031585609,
+          "size": 64
+        },
+        "exit": {
+          "index": 14,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": 0,
+          "start_ns": 386032329811,
+          "end_ns": 386032407483,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 15,
+        "ip_bytes": 9000,
+        "packets": 19,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1023.44,
+      "connect_ms": 20.5,
+      "first_verified_ms": 21.925643000031414,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.41
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 1.34
+        }
+      ],
+      "session_duration_ms": 1023.45,
+      "_began": 1796547249.5368824,
+      "start_ns": 387692098635,
+      "end_ns": 388715552120,
+      "_ended": 1796547250.560335,
+      "repetition": 2,
+      "client": 0,
+      "exit": 1,
+      "writes": {
+        "client": {
+          "index": 15,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": null,
+          "start_ns": 387712737597,
+          "end_ns": 387712788938,
+          "size": 64
+        },
+        "exit": {
+          "index": 15,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": 0,
+          "start_ns": 387713577262,
+          "end_ns": 387713651704,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 16,
+        "ip_bytes": 9000,
+        "packets": 19,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1038.41,
+      "connect_ms": 34.25,
+      "first_verified_ms": 36.88523900001428,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 2.62
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 1.34
+        }
+      ],
+      "session_duration_ms": 1038.42,
+      "_began": 1796547251.4367793,
+      "start_ns": 389591994751,
+      "end_ns": 390630426342,
+      "_ended": 1796547252.4752095,
+      "repetition": 3,
+      "client": 0,
+      "exit": 1,
+      "writes": {
+        "client": {
+          "index": 16,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": null,
+          "start_ns": 389626418631,
+          "end_ns": 389626464832,
+          "size": 64
+        },
+        "exit": {
+          "index": 16,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": 0,
+          "start_ns": 389628196414,
+          "end_ns": 389628353768,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 17,
+        "ip_bytes": 8948,
+        "packets": 18,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1025.51,
+      "connect_ms": 22.59,
+      "first_verified_ms": 24.0464510000038,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.43
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 1.32
+        }
+      ],
+      "session_duration_ms": 1025.52,
+      "_began": 1796547253.2700353,
+      "start_ns": 391425251293,
+      "end_ns": 392450780507,
+      "_ended": 1796547254.2955632,
+      "repetition": 3,
+      "client": 0,
+      "exit": 0,
+      "writes": {
+        "client": {
+          "index": 17,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": null,
+          "start_ns": 391448063404,
+          "end_ns": 391448140996,
+          "size": 64
+        },
+        "exit": {
+          "index": 17,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": 0,
+          "start_ns": 391448855483,
+          "end_ns": 391448923265,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 18,
+        "ip_bytes": 9000,
+        "packets": 19,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1026.69,
+      "connect_ms": 23.65,
+      "first_verified_ms": 25.058616999956485,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.39
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 1.43
+        }
+      ],
+      "session_duration_ms": 1026.72,
+      "_began": 1796547255.1231244,
+      "start_ns": 393278339243,
+      "end_ns": 394305064440,
+      "_ended": 1796547256.1498475,
+      "repetition": 3,
+      "client": 1,
+      "exit": 0,
+      "writes": {
+        "client": {
+          "index": 18,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": null,
+          "start_ns": 393302159450,
+          "end_ns": 393302223751,
+          "size": 64
+        },
+        "exit": {
+          "index": 18,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": 0,
+          "start_ns": 393302963509,
+          "end_ns": 393303030361,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 19,
+        "ip_bytes": 9000,
+        "packets": 19,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "long",
+      "outcome": "success",
+      "latency_ms": 1022.4,
+      "connect_ms": 19.57,
+      "first_verified_ms": 20.76868500000728,
+      "useful_down": 48,
+      "useful_up": 123,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.19
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 1.46
+        }
+      ],
+      "session_duration_ms": 1022.41,
+      "_began": 1796547256.7857292,
+      "start_ns": 394940945212,
+      "end_ns": 395963359293,
+      "_ended": 1796547257.8081422,
+      "repetition": 3,
+      "client": 1,
+      "exit": 1,
+      "writes": {
+        "client": {
+          "index": 19,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": null,
+          "start_ns": 394960638561,
+          "end_ns": 394960685772,
+          "size": 64
+        },
+        "exit": {
+          "index": 19,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": 0,
+          "start_ns": 394961319847,
+          "end_ns": 394961380919,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 20,
+        "ip_bytes": 9000,
+        "packets": 19,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 23.09,
+      "connect_ms": 19.99,
+      "first_verified_ms": 21.206257999949685,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.2
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.92
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.92
+        }
+      ],
+      "session_duration_ms": 23.1,
+      "_began": 1796547258.449378,
+      "start_ns": 396604594156,
+      "end_ns": 396627698580,
+      "_ended": 1796547258.4724817,
+      "repetition": 2,
+      "client": 0,
+      "exit": 0,
+      "writes": {
+        "client": {
+          "index": 20,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": null,
+          "start_ns": 396624734998,
+          "end_ns": 396624791119,
+          "size": 64
+        },
+        "exit": {
+          "index": 20,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": 0,
+          "start_ns": 396625389774,
+          "end_ns": 396625462746,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 21,
+        "ip_bytes": 9221,
+        "packets": 19,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 23.1,
+      "connect_ms": 19.99,
+      "first_verified_ms": 21.253355999988344,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.25
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.89
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.92
+        }
+      ],
+      "session_duration_ms": 23.11,
+      "_began": 1796547259.0740821,
+      "start_ns": 397229297793,
+      "end_ns": 397252417864,
+      "_ended": 1796547259.0972006,
+      "repetition": 2,
+      "client": 0,
+      "exit": 1,
+      "writes": {
+        "client": {
+          "index": 21,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": null,
+          "start_ns": 397249424271,
+          "end_ns": 397249469703,
+          "size": 64
+        },
+        "exit": {
+          "index": 21,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": 0,
+          "start_ns": 397250154689,
+          "end_ns": 397250215591,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 22,
+        "ip_bytes": 9221,
+        "packets": 19,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 22.4,
+      "connect_ms": 19.44,
+      "first_verified_ms": 20.687102000010782,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.23
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.83
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.84
+        }
+      ],
+      "session_duration_ms": 22.41,
+      "_began": 1796547259.7137182,
+      "start_ns": 397868934478,
+      "end_ns": 397891350389,
+      "_ended": 1796547259.7361333,
+      "repetition": 2,
+      "client": 1,
+      "exit": 1,
+      "writes": {
+        "client": {
+          "index": 22,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": null,
+          "start_ns": 397888498307,
+          "end_ns": 397888543539,
+          "size": 64
+        },
+        "exit": {
+          "index": 22,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": 0,
+          "start_ns": 397889236620,
+          "end_ns": 397889307742,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 23,
+        "ip_bytes": 9221,
+        "packets": 19,
+        "verdict": "inconclusive",
+        "teardown_seen": true
+      }
+    },
+    {
+      "kind": "vpn",
+      "variant": "baseline",
+      "load": "sequential",
+      "outcome": "success",
+      "latency_ms": 31.6,
+      "connect_ms": 28.22,
+      "first_verified_ms": 29.606682999997247,
+      "useful_down": 72,
+      "useful_up": 187,
+      "attempts": [
+        {
+          "outcome": "success",
+          "latency_ms": 1.36
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 1.02
+        },
+        {
+          "outcome": "success",
+          "latency_ms": 0.92
+        }
+      ],
+      "session_duration_ms": 31.62,
+      "_began": 1796547260.438415,
+      "start_ns": 398593630070,
+      "end_ns": 398625255132,
+      "_ended": 1796547260.470038,
+      "repetition": 2,
+      "client": 1,
+      "exit": 0,
+      "writes": {
+        "client": {
+          "index": 23,
+          "role": "client",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 1,
+          "tickets": null,
+          "start_ns": 398622023124,
+          "end_ns": 398622081545,
+          "size": 64
+        },
+        "exit": {
+          "index": 23,
+          "role": "exit",
+          "before": {
+            "unsent": 0,
+            "unacked": 0
+          },
+          "after": {
+            "unsent": 0,
+            "unacked": 1
+          },
+          "enabled": 0,
+          "tickets": 0,
+          "start_ns": 398622816583,
+          "end_ns": 398622884395,
+          "size": 113
+        }
+      },
+      "wire": {
+        "flow_id": 24,
+        "ip_bytes": 9221,
+        "packets": 19,
+        "verdict": "possible_tunnel",
+        "teardown_seen": true
+      }
+    }
+  ],
+  "status": "ok",
+  "limitations": [
+    "local TCP only; one host, not TSPU or real-world performance",
+    "Xray VLESS/TLS differs from mTLS prototype; routes and ports differ",
+    "Xray observation attribution is sequential and time-based",
+    "no external or host reachability probes; internal networks are not a complete isolation proof",
+    "seed controls task ordering only"
+  ],
+  "network_configuration": {
+    "all_compose_networks_internal": true,
+    "published_ports": 0,
+    "dashboard_started": false
+  },
+  "xray_version": "Xray 26.11.9 (Xray, Penetrates Everything.) Custom (go1.27.4 linux/amd64)",
+  "app_sha256": "fb7eab07b06988cb4ca67185b9b8d5e690c72f8cb84c33476edc8a544a755c7a",
+  "isolation_checks": {
+    "control_allowed": true,
+    "app_cannot_directly_reach_dpi": true,
+    "app_cannot_directly_reach_xray_server": true,
+    "app_cannot_directly_reach_control": true,
+    "canary_positive_echo": true,
+    "canary_positive_logged": true,
+    "canary_xray_request_sent": true,
+    "canary_no_xray_connection": true,
+    "canary_no_negative_nonce": true,
+    "canary_no_xray_echo": true
+  },
+  "canary_negative_result": "eof_or_other",
+  "no_tickets": true,
+  "plan": [
+    {
+      "load": "sequential",
+      "repetition": 1,
+      "client": 0,
+      "exit": 1
+    },
+    {
+      "load": "sequential",
+      "repetition": 1,
+      "client": 0,
+      "exit": 0
+    },
+    {
+      "load": "sequential",
+      "repetition": 1,
+      "client": 1,
+      "exit": 1
+    },
+    {
+      "load": "sequential",
+      "repetition": 1,
+      "client": 1,
+      "exit": 0
+    },
+    {
+      "load": "long",
+      "repetition": 1,
+      "client": 1,
+      "exit": 1
+    },
+    {
+      "load": "long",
+      "repetition": 1,
+      "client": 0,
+      "exit": 0
+    },
+    {
+      "load": "long",
+      "repetition": 1,
+      "client": 1,
+      "exit": 0
+    },
+    {
+      "load": "long",
+      "repetition": 1,
+      "client": 0,
+      "exit": 1
+    },
+    {
+      "load": "sequential",
+      "repetition": 3,
+      "client": 1,
+      "exit": 1
+    },
+    {
+      "load": "sequential",
+      "repetition": 3,
+      "client": 1,
+      "exit": 0
+    },
+    {
+      "load": "sequential",
+      "repetition": 3,
+      "client": 0,
+      "exit": 0
+    },
+    {
+      "load": "sequential",
+      "repetition": 3,
+      "client": 0,
+      "exit": 1
+    },
+    {
+      "load": "long",
+      "repetition": 2,
+      "client": 1,
+      "exit": 0
+    },
+    {
+      "load": "long",
+      "repetition": 2,
+      "client": 0,
+      "exit": 0
+    },
+    {
+      "load": "long",
+      "repetition": 2,
+      "client": 1,
+      "exit": 1
+    },
+    {
+      "load": "long",
+      "repetition": 2,
+      "client": 0,
+      "exit": 1
+    },
+    {
+      "load": "long",
+      "repetition": 3,
+      "client": 0,
+      "exit": 1
+    },
+    {
+      "load": "long",
+      "repetition": 3,
+      "client": 0,
+      "exit": 0
+    },
+    {
+      "load": "long",
+      "repetition": 3,
+      "client": 1,
+      "exit": 0
+    },
+    {
+      "load": "long",
+      "repetition": 3,
+      "client": 1,
+      "exit": 1
+    },
+    {
+      "load": "sequential",
+      "repetition": 2,
+      "client": 0,
+      "exit": 0
+    },
+    {
+      "load": "sequential",
+      "repetition": 2,
+      "client": 0,
+      "exit": 1
+    },
+    {
+      "load": "sequential",
+      "repetition": 2,
+      "client": 1,
+      "exit": 1
+    },
+    {
+      "load": "sequential",
+      "repetition": 2,
+      "client": 1,
+      "exit": 0
+    }
+  ],
+  "diagnostic_sha256": "099463e95a9160d62ef88c00543a5fe726f11ed11e6cf8a413ad66c8cdce01c7",
+  "num_tickets": 0,
+  "capture": {
+    "file": "tickets-off.packets.json.gz",
+    "sha256": "9b9996dcb7f3a18f8a2121544a9ad5d35a2e0fb4489ac9ae6c09fdb4cdf07f4d",
+    "scope": "relay to exit, both directions"
+  },
+  "probes_complete": true,
+  "cleanup_ok": true
+}

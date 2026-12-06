@@ -17,11 +17,13 @@ Xray использует VLESS/TLS с временными CA, сертифик
 
 Нужны локальный Linux Docker/Compose с TUN, `NET_ADMIN`, `nf_tables` и заранее доступные локальные образы; загрузка и сборка не выполняются. Укажите свободный частный `/16` и новый файл в существующем каталоге:
 
+[Подготовьте локальные образы и переменные с их ID](../../README.md#образ-для-новых-сравнительных-прогонов).
+
 ```sh
 python3 -m unittest discover -s lab/xray_tun_poc -p 'test_*.py'
 python3 lab/xray_tun_poc/run.py \
-  --lab-image sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774 \
-  --xray-image sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75 \
+  --lab-image "$LAB_IMAGE_ID" \
+  --xray-image "$XRAY_IMAGE_ID" \
   --prefix 10.249 --output /private/tmp/xray-tun-new.json
 ```
 

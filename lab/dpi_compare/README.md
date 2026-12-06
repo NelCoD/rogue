@@ -20,14 +20,14 @@
 
 Нужны локальные доверенные образы, Docker Desktop/Engine с Linux TUN, `NET_ADMIN`, nftables/conntrack, Compose, Python и OpenSSL. Выберите свободный частный `/16` и новый каталог в существующем родительском каталоге. Префикс сверяется с Docker-сетями, но не со всеми маршрутами хоста; общего межпроцессного планировщика с другими раннерами нет. Опыты используют только локальные внутренние сети и не запускают внешние испытания.
 
-Для `LAB_IMAGE_ID` используйте [образ текущего рабочего дерева](../../README.md#образ-для-новых-сравнительных-прогонов).
+[Подготовьте локальные образы и переменные с их ID](../../README.md#образ-для-новых-сравнительных-прогонов).
 
 ```sh
 python3 -m unittest discover -s lab/dpi_compare -p 'test_*.py'
 python3 lab/dpi_compare/run.py \
   --lab-image "$LAB_IMAGE_ID" \
-  --xray-image sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75 \
-  --awg-image sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613 \
+  --xray-image "$XRAY_IMAGE_ID" \
+  --awg-image "$AWG_IMAGE_ID" \
   --prefix 10.249 --seed 20261115 --repeats 1 --output-dir /private/tmp/dpi-triad-new
 ```
 

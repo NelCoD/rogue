@@ -106,7 +106,9 @@ def pump(a,b,counts=None,delay=0,pace=False,observation=None,low_latency=False,u
     if low_latency:
         for sock in (a,b): sock.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
     a.setblocking(False); b.setblocking(False); active={a:b,b:a}; start=time.monotonic(); last=start; failed=False
-    while active and time.monotonic()-last<5:
+    # Only the optional XHTTP relay and observer must survive gaps between trials.
+    idle_limit = 60 if low_latency and os.environ.get('LAB_XHTTP_REUSE') == '1' else 5
+    while active and time.monotonic()-last<idle_limit:
         ready,_,_=select.select(list(active),[],[],0.25)
         ready=list(set(ready+[x for x in active if isinstance(x,ssl.SSLSocket) and x.pending()]))
         for src in ready:
@@ -414,9 +416,10 @@ def forward_handler(target):
 def exit_handler(ctx):
     def handler(c):
         with ctx.wrap_socket(c,server_side=True) as secured:
+            # A short first response must not wait for an ACK of TLS 1.3 tickets.
+            secured.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
             with connect(addr('145.3'),11000) as dst:
                 if secured.selected_alpn_protocol()=='h2':
-                    secured.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
                     h2conn=h2_tunnel.setup(secured,False); h2_tunnel.wait_headers(secured,h2conn,False); h2_bridge(secured,dst,h2conn,'exit')
                 else: pump(secured,dst)
     return handler

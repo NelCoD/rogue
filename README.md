@@ -1,9 +1,17 @@
 # Rogue VPN и локальная лаборатория
 
-Сервер Rogue можно установить на Linux VPS через Docker Compose. Он принимает одно зарегистрированное устройство по mTLS 1.3, передаёт IPv4 через TUN и использует NAT ядра Linux для выхода в сеть. Для сквозных проверок есть лабораторный peer. Собран экспериментальный CLI для Windows 11 x64. Транспорт проверен на Linux TUN, приёмка Wintun и kill switch на Windows ещё предстоит. [Windows-клиент](client/windows/README.md) · [Установка и управление ключами](server/README.md) · [Дорожная карта](LAB_ROADMAP.md)
+Сервер Rogue можно установить на Linux VPS через Docker Compose. Он принимает одно зарегистрированное устройство по mTLS 1.3, передаёт IPv4 через TUN и использует NAT ядра Linux для выхода в сеть. Для Windows 11 x64 доступны графическое приложение и CLI. [Windows-клиент](client/windows/README.md) · [Установка и управление ключами](server/README.md) · [Дорожная карта](LAB_ROADMAP.md)
+
+**Приёмка Windows, сборка `1346bc7c349f`**
+
+- **`split` принят.** На чистой Windows 11 проверены импорт профиля с DPAPI, передача TCP и UDP через Wintun к ресурсу в выбранной подсети и возврат исходных маршрутов и DNS после отключения. [Отчёт приёмки](client/windows/TEST-REPORT.md)
+- **В `full` пройдена проверка S3.** После 36,571 с сна тот же процесс восстановил TCP, UDP и DNS через шлюз. Внешние захваты на обеих картах подтвердили отсутствие прямых утечек IPv4, IPv6 и DNS. Ранее прошли проверки остановки шлюза, аварии клиента, смены сети, отключения и удаления. В отдельных прогонах Windows переставала отвечать или перезагружалась после отключения. Причины этих сбоев остаются открытыми. [Результат и захваты](client/windows/TEST-REPORT.md#проверка-full-после-s3) · [Инструкция для повтора](client/windows/README.md#проверка-после-сна)
 
 | Что нужно сделать | Точка входа |
 | --- | --- |
+| Проверить версии VPN и подготовить образы для сравнения | [Сборка Xray и AmneziaWG](#образ-для-новых-сравнительных-прогонов) · [Проверка 06.12.2026 и приоритеты для российских сетей](research/vpn-packages-20261206/README.md) |
+| Сравнить Rogue с VLESS/TLS, REALITY и XHTTP | [Команды запуска](lab/xray_compare/README.md) · [Первый прогон и детектор](research/vless-matrix-20261206/README.md) · [Причина задержки Rogue и сравнение с переиспользованием XHTTP](research/rogue-xhttp-20261206/README.md) |
+| Собрать и проверить кандидат на Windows VM и рабочем VPS | Из PowerShell: `python client/windows/acceptance/vm/cycle.py --vps`. [Режимы проверки, сборка и отчёты](client/windows/acceptance/vm/README.md#цикл-разработки-на-rogue-qa) |
 | Оценить признаки VPN и ложные срабатывания | `./lab.sh detect evaluate` для отложенных захватов, `./lab.sh detect inspect ФАЙЛ` для своего отчёта. [Российские измерения и исходная проверка](research/dpi-cycle-20261205/README.md) · [Причины решений по Rogue и Xray, свежий A/B](research/dpi-cycle-2-20261205/README.md) · [Первые пакеты и сравнение версий обмена](research/dpi-cycle-3-20261205/README.md) |
 | Собрать сервер и проверить его в изолированной сети | `./lab.sh vps-test` (Python 3.11+, OpenSSL 3, Docker и Compose v2). [Отчёт приёмки](research/vps-server-20261205/README.md) |
 | Запустить панель, SOCKS5 и тесты HTTP/2, отказов и изоляции | `./lab.sh up`, затем `./lab.sh smoke`, `./lab.sh test` или `./lab.sh verify` |
@@ -41,6 +49,18 @@ DOCKER_BUILDKIT=0 docker build --no-cache --pull=false --network none \
 docker build --pull=false --network none -t rogue-lab-local:worktree .
 LAB_IMAGE_ID=$(docker image inspect --format '{{.Id}}' rogue-lab-local:worktree)
 ```
+
+Для Xray и AmneziaWG подготовьте образы отдельно. Команды ниже выполняются из корня проекта с доступом к сети. Для Xray закреплён индекс версий под разные архитектуры. [Dockerfile AmneziaWG](lab/awg_lab/Dockerfile) проверяет SHA-256 исходников и модули Go, затем компилирует демон и CLI без сети. Старые отчёты сохраняют исходные ID.
+
+```sh
+XRAY_REF=ghcr.io/xtls/xray-core@sha256:9812e382e229e9ed63fd179bf1a4e3fe244c12ff3ae4fd8128745d79c87575ab
+docker pull "$XRAY_REF"
+docker build -f lab/awg_lab/Dockerfile -t rogue-awg-lab:3.1.20261116 research/awg-inputs-20261114
+XRAY_IMAGE_ID=$(docker image inspect --format '{{.Id}}' "$XRAY_REF")
+AWG_IMAGE_ID=$(docker image inspect --format '{{.Id}}' rogue-awg-lab:3.1.20261116)
+```
+
+На Windows с Docker Desktop см. [команды PowerShell и результаты проверок](research/vpn-packages-20261206/README.md#повторение-в-powershell). Для новых запусков используйте полные локальные ID. Команды сравнения сами ничего не загружают.
 
 ## Внутренний обзор безопасности
 

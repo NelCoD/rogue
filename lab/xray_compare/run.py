@@ -24,6 +24,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'lab'))
 import workload_contract
 import resource_metrics
+from xray_compare import nodelay, profiles
+from local_docker import require_local_endpoint
 from packet_dataset import capture as dataset_capture
 from packet_dataset import scenarios as dataset_scenarios
 from aligned import xray_cases as aligned_xray
@@ -49,16 +51,7 @@ def image_id(value):
 
 
 def validate_docker_endpoint():
-    host=os.environ.get('DOCKER_HOST'); explicit_context=os.environ.get('DOCKER_CONTEXT')
-    # Docker gives DOCKER_CONTEXT precedence over DOCKER_HOST. Inspect the
-    # effective context whenever it is explicitly selected.
-    if host and not explicit_context:
-        if not host.startswith('unix://'): raise ValueError('only a local Docker socket is supported')
-        return
-    context=explicit_context or execute(['docker','context','show'])
-    data=json.loads(execute(['docker','context','inspect',context]))
-    if len(data)!=1 or not data[0].get('Endpoints',{}).get('docker',{}).get('Host','').startswith('unix://'):
-        raise ValueError('only a local Docker context is supported')
+    require_local_endpoint(execute)
 
 
 def validate_prefix(prefix, existing_networks):
@@ -129,33 +122,40 @@ while True:
   except (OSError,UnicodeError): pass'''
 
 
-def overlay(prefix, lab_image, xray_image):
+def overlay(prefix, lab_image, xray_image, *, matrix=False, diagnostic=None, no_tickets=False, reuse=False):
     services = ('app', 'client', 'dpi', 'relay', 'relay_backup', 'exit', 'control', 'https')
-    lines = ['services:'] + [f'  {name}:\n    image: {lab_image}\n    pull_policy: never' for name in services]
-    lines.append(f'''  dpi_xray:
+    lines = ['services:']
+    for name in services:
+        lines.append(f'  {name}:\n    image: {lab_image}\n    pull_policy: never')
+        if diagnostic and name in ('client','exit'):
+            lines.append('    command: ' + nodelay.command(name, diagnostic, no_tickets))
+    for slot in profiles.slots(matrix):
+        suffix=profiles.suffix(slot)
+        idle = ', LAB_XHTTP_REUSE: "1"' if reuse and profiles.XRAY[slot] in profiles.XHTTP else ''
+        lines.append(f'''  dpi_xray{suffix}:
     image: {lab_image}
     pull_policy: never
     command: ["python", "lab.py", "dpi"]
-    environment: {{LAB_NET_PREFIX: "{prefix}", LAB_PRIMARY_RELAY_HOST: "4"}}
+    environment: {{LAB_NET_PREFIX: "{prefix}", LAB_PRIMARY_RELAY_HOST: "{slot}"{idle}}}
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     networks:
-      entry: {{ipv4_address: {prefix}.142.4}}
-      transit: {{ipv4_address: {prefix}.143.5}}
-    volumes: ["./state/dpi-xray:/dpi", "./state/health-xray:/health"]
-  relay_xray:
+      entry: {{ipv4_address: {prefix}.142.{slot}}}
+      transit: {{ipv4_address: {prefix}.143.{slot+1}}}
+    volumes: ["./state/dpi-xray{suffix}:/dpi", "./state/health-xray{suffix}:/health"]
+  relay_xray{suffix}:
     image: {lab_image}
     pull_policy: never
     command: ["python", "lab.py", "relay"]
-    environment: {{LAB_NET_PREFIX: "{prefix}", LAB_PRIMARY_EXIT_HOST: "5"}}
+    environment: {{LAB_NET_PREFIX: "{prefix}", LAB_PRIMARY_EXIT_HOST: "{slot+1}"{idle}}}
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     networks:
-      transit: {{ipv4_address: {prefix}.143.4}}
-      exitnet: {{ipv4_address: {prefix}.144.6}}
-  xray_client:
+      transit: {{ipv4_address: {prefix}.143.{slot}}}
+      exitnet: {{ipv4_address: {prefix}.144.{slot+2}}}
+  xray_client{suffix}:
     image: {xray_image}
     pull_policy: never
     command: ["run", "-config", "/config/client.json"]
@@ -163,10 +163,10 @@ def overlay(prefix, lab_image, xray_image):
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     networks:
-      appnet: {{ipv4_address: {prefix}.141.4}}
-      entry: {{ipv4_address: {prefix}.142.5}}
-    volumes: ["./xray/client.json:/config/client.json:ro", "./secrets/client/ca.crt:/certs/ca.crt:ro"]
-  xray_server:
+      appnet: {{ipv4_address: {prefix}.141.{slot}}}
+      entry: {{ipv4_address: {prefix}.142.{slot+1}}}
+    volumes: ["./xray{suffix}/client.json:/config/client.json:ro", "./secrets/client/ca.crt:/certs/ca.crt:ro"]
+  xray_server{suffix}:
     image: {xray_image}
     pull_policy: never
     command: ["run", "-config", "/config/server.json"]
@@ -174,9 +174,9 @@ def overlay(prefix, lab_image, xray_image):
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     networks:
-      exitnet: {{ipv4_address: {prefix}.144.5}}
-      resource: {{ipv4_address: {prefix}.145.5}}
-    volumes: ["./xray/server.json:/config/server.json:ro", "./secrets/server:/certs:ro"]''')
+      exitnet: {{ipv4_address: {prefix}.144.{slot+1}}}
+      resource: {{ipv4_address: {prefix}.145.{slot+1}}}
+    volumes: ["./xray{suffix}/server.json:/config/server.json:ro", "./secrets/server:/certs:ro"]''')
     lines.append(f'''  canary:
     image: {lab_image}
     pull_policy: never
@@ -189,11 +189,8 @@ def overlay(prefix, lab_image, xray_image):
     return '\n'.join(lines) + '\n'
 
 
-def validate_compose(config, base, lab_image, xray_image):
+def validate_compose(config, base, lab_image, xray_image, *, matrix=False):
     """Refuse host access, unexpected mounts and non-isolated test paths."""
-    names={'app','client','dpi','relay','relay_backup','exit','control','https',
-           'dpi_xray','relay_xray','xray_client','xray_server','canary'}
-    if set(config.get('services',{})) != names: raise RuntimeError('unexpected service list')
     nets=config.get('networks',{})
     if set(nets) != {'appnet','entry','transit','transit_backup','exitnet','exitnet_backup','resource','management'}:
         raise RuntimeError('unexpected network list')
@@ -203,10 +200,14 @@ def validate_compose(config, base, lab_image, xray_image):
         'dpi':{'entry','transit','transit_backup'},'relay':{'transit','exitnet'},
         'relay_backup':{'transit_backup','exitnet_backup'},'exit':{'exitnet','exitnet_backup','resource'},
         'control':{'resource'},'https':{'exitnet'},
-        'dpi_xray':{'entry','transit'},'relay_xray':{'transit','exitnet'},
-        'xray_client':{'appnet','entry'},'xray_server':{'exitnet','resource'},'canary':{'resource'}}
+        'canary':{'resource'}}
+    for slot in profiles.slots(matrix):
+        suffix=profiles.suffix(slot)
+        attachments.update({'dpi_xray'+suffix:{'entry','transit'},'relay_xray'+suffix:{'transit','exitnet'},
+                            'xray_client'+suffix:{'appnet','entry'},'xray_server'+suffix:{'exitnet','resource'}})
+    if set(config.get('services',{})) != set(attachments): raise RuntimeError('unexpected service list')
     for name,service in config['services'].items():
-        expected=xray_image if name in ('xray_client','xray_server') else lab_image
+        expected=xray_image if name.startswith('xray_') else lab_image
         if service.get('image')!=expected or service.get('pull_policy')!='never': raise RuntimeError('unexpected image or pull policy')
         if (service.get('privileged') or service.get('network_mode') or service.get('cap_add') or
             service.get('devices') or service.get('pid') or service.get('ipc') or not service.get('read_only') or
@@ -219,11 +220,12 @@ def validate_compose(config, base, lab_image, xray_image):
                 raise RuntimeError('mount outside temporary project')
 
 
-PROBE = r'''import json,os,socket,sys,lab
+PROBE = r'''import json,os,socket,sys,time,lab
 name,load=sys.argv[1:3]
-if len(sys.argv)>3: lab.LOADS[load]=json.loads(sys.argv[3])
+if name!='matrix' and len(sys.argv)>3: lab.LOADS[load]=json.loads(sys.argv[3])
 prefix=os.environ['LAB_NET_PREFIX']
-if name=='xray':
+if name in ('xray','matrix'):
+ proxy=prefix+'.141.'+(sys.argv[3] if name=='matrix' else '4')
  original=lab.connect; original_write=lab.writejson
  lab.writejson=lambda path,data: None if str(path)=='/client/config.json' else original_write(path,data)
  class Adapter:
@@ -236,10 +238,12 @@ if name=='xray':
     data=b'\x05\x01\x00\x01'+socket.inet_aton(prefix+'.145.3')+(11000).to_bytes(2,'big')
    return self.sock.sendall(data)
  def connect(host,port):
-  if (host,port)==(prefix+'.141.3',1080): return Adapter(original(prefix+'.141.4',1080))
+  if (host,port)==(prefix+'.141.3',1080): return Adapter(original(proxy,1080))
   return original(host,port)
  lab.connect=connect
+ if name=='matrix': start_ns=time.monotonic_ns()
  result=lab.request('vpn','baseline',load)
+ if name=='matrix': result.update(start_ns=start_ns,end_ns=time.monotonic_ns(),_ended=time.time())
 else:
  kind,variant={'tls':('vpn','baseline'),'h2':('vpn','h2'),'https':('https','baseline')}[name]
  result=lab.measured(kind,variant,load)
@@ -259,11 +263,11 @@ def wait_local_health(base,timeout=20):
         time.sleep(.25)
     raise RuntimeError('local listener heartbeats unavailable: '+','.join(missing))
 
-ISOLATION_PROBE = r'''import json,os,socket,lab
-p=os.environ['LAB_NET_PREFIX']
+ISOLATION_PROBE = r'''import json,os,socket,sys,lab
+p=os.environ['LAB_NET_PREFIX']; slot=int(sys.argv[1]) if len(sys.argv)>1 else 4
 def request(host,port):
  try:
-  with socket.create_connection((p+'.141.4',1080),timeout=4) as s:
+  with socket.create_connection((p+'.141.'+str(slot),1080),timeout=4) as s:
    s.settimeout(4); s.sendall(b'\x05\x01\x00'); assert lab.exact(s,2)==b'\x05\x00'
    s.sendall(b'\x05\x01\x00\x01'+socket.inet_aton(host)+port.to_bytes(2,'big'))
    if lab.exact(s,10)[1]!=0:return False
@@ -281,8 +285,8 @@ def reachable(host,port):
   with socket.create_connection((host,port),timeout=1):return True
  except OSError:return False
 print(json.dumps({'control_allowed':request(p+'.145.3',11000),
- 'app_cannot_directly_reach_dpi':not reachable(p+'.142.4',8000),
- 'app_cannot_directly_reach_xray_server':not reachable(p+'.144.5',10000),
+ 'app_cannot_directly_reach_dpi':not reachable(p+'.142.'+str(slot),8000),
+ 'app_cannot_directly_reach_xray_server':not reachable(p+'.144.'+str(slot+1),10000),
  'app_cannot_directly_reach_control':not reachable(p+'.145.3',11000)}))'''
 
 
@@ -320,13 +324,13 @@ except (OSError,EOFError): result['result']='closed_or_timeout'
 print(json.dumps(result))'''
 
 
-def canary_checks(positive, negative, records, prefix, positive_token, negative_token):
+def canary_checks(positive, negative, records, prefix, positive_token, negative_token, slot=4):
     """Demand a live control and reject any destination connection from Xray."""
     if not isinstance(positive,dict) or not isinstance(negative,dict) or not isinstance(records,list):
         raise ValueError('invalid canary observations')
     if not all(isinstance(x,dict) for x in records): raise ValueError('invalid canary records')
     positive_logged=any(x.get('event')=='message' and x.get('peer')==prefix+'.145.3' and x.get('token')==positive_token for x in records)
-    xray_connected=any(x.get('event')=='accepted' and x.get('peer')==prefix+'.145.5' for x in records)
+    xray_connected=any(x.get('event')=='accepted' and x.get('peer')==prefix+'.145.'+str(slot+1) for x in records)
     negative_seen=any(x.get('event')=='message' and x.get('token')==negative_token for x in records)
     return {'canary_positive_echo':positive.get('verified_echo') is True,
             'canary_positive_logged':positive_logged,
@@ -442,7 +446,34 @@ def run_sni_cases(base,compose,env,seed,report,save,shared=False,bulk=False):
     report[field]['status']='pass'; save()
 
 
-def run(args):
+def check_isolation(compose,base,env,prefix,slot):
+    checks=json.loads(execute(compose+['exec','-T','app','python','-c',ISOLATION_PROBE,str(slot)],cwd=base,env=env,timeout=30))
+    positive_token=secrets.token_hex(16); negative_token=secrets.token_hex(16)
+    positive=json.loads(execute(compose+['exec','-T','control','python','-c',CANARY_POSITIVE,prefix+'.145.6',positive_token],cwd=base,env=env,timeout=20))
+    negative=json.loads(execute(compose+['exec','-T','app','python','-c',CANARY_VIA_XRAY,prefix+'.141.'+str(slot),prefix+'.145.6',negative_token],cwd=base,env=env,timeout=15))
+    # The destination is monitored for a bounded period after the SOCKS request.
+    time.sleep(2)
+    canary_id=execute(compose+['ps','-a','-q','canary'],cwd=base,env=env,timeout=15)
+    if not canary_id or '\n' in canary_id: raise RuntimeError('unexpected canary container')
+    records=read_canary_records(execute(['docker','logs',canary_id],timeout=15))
+    checks.update(canary_checks(positive,negative,records,prefix,positive_token,negative_token,slot))
+    return checks,negative.get('result')
+
+
+def replace_report(tmp, output):
+    # A Windows reader can briefly hold the destination without FILE_SHARE_DELETE.
+    for retry in range(7):
+        try:
+            os.replace(tmp, output)
+            return
+        except PermissionError:
+            if os.name != 'nt' or retry == 6:
+                raise
+            time.sleep(.025 * 2**retry)
+
+
+def run(args, *, matrix=False):
+    reuse = getattr(args,'xhttp_reuse',False)
     if args.output.exists(): raise ValueError('output already exists')
     if not args.output.parent.is_dir(): raise ValueError('output directory missing')
     if not 1 <= args.per_cell <= 20: raise ValueError('per-cell must be 1..20')
@@ -450,7 +481,7 @@ def run(args):
     prefix=validate_prefix(args.prefix,docker_networks())
     lab_image=image_id(args.lab_image); xray_image=image_id(args.xray_image)
     project='rogue-xray-'+secrets.token_hex(8); validate_project(project)
-    base=Path(tempfile.mkdtemp(prefix='rogue-xray-',dir='/private/tmp')); os.chmod(base,0o700)
+    base=Path(tempfile.mkdtemp(prefix='rogue-xray-')).resolve()
     report={'schema':1,'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),
             'seed':args.seed,'per_cell':args.per_cell,'groups':GROUPS,'loads':LOADS,
             'lab_image_id':lab_image,'xray_image_id':xray_image,'prefix':prefix,'project':project,
@@ -482,7 +513,7 @@ def run(args):
     with output.open('x') as f: f.write(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     def save():
         tmp=output.with_name(output.name+'.'+secrets.token_hex(6)+'.tmp')
-        try: tmp.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n'); os.replace(tmp,output)
+        try: tmp.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n'); replace_report(tmp,output)
         finally: tmp.unlink(missing_ok=True)
     compose=['docker','compose','-p',project,'-f','compose.yaml','-f','overlay.yaml']
     # The common image validates this environment value even without a UI.
@@ -499,19 +530,29 @@ def run(args):
         start=text.index(start_marker); end=text.index(end_marker,start)
         compose_path.write_text((text[:start]+text[end:]).replace(ui,'',1))
         shutil.copytree(ROOT/'lab',base/'lab',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
-        for name in ('health','dpi','client','results','dpi-xray','health-xray'):(base/'state'/name).mkdir(parents=True,mode=0o700)
+        for name in ('health','dpi','client','results'):(base/'state'/name).mkdir(parents=True,mode=0o700)
         # Verify the actual application in the selected image against the
         # declared workload, using socketpairs rather than live traffic.
         for name in ('workload_contract.py','test_workload_alignment.py'):
             shutil.copy2(ROOT/'lab'/name,base/'state'/'results'/name)
-        (base/'xray').mkdir(mode=0o700)
         execute([sys.executable,'lab/certs.py'],cwd=base,env=env,timeout=30)
-        server,client=configs(prefix,str(uuid.uuid4()))
-        for name,value in (('server.json',server),('client.json',client)):
-            path=base/'xray'/name; path.write_text(json.dumps(value)); path.chmod(0o600)
-        (base/'overlay.yaml').write_text(overlay(prefix,lab_image,xray_image))
+        for slot in profiles.slots(matrix):
+            suffix=profiles.suffix(slot)
+            for role in ('dpi','health'):
+                (base/'state'/(role+'-xray'+suffix)).mkdir(mode=0o700)
+            folder=base/('xray'+suffix)
+            folder.mkdir(mode=0o700)
+            server,client=configs(prefix,str(uuid.uuid4()))
+            if matrix:
+                profiles.configure(server,client,prefix,slot,execute,xray_image,reuse=reuse)
+            for name,value in (('server.json',server),('client.json',client)):
+                path=folder/name; path.write_text(json.dumps(value)); path.chmod(0o600)
+        diagnostic = nodelay.plan(args.seed,args.per_cell) if getattr(args,'nodelay_ab',False) else None
+        no_tickets = getattr(args,'nodelay_no_tickets',False)
+        (base/'overlay.yaml').write_text(overlay(prefix,lab_image,xray_image,matrix=matrix,
+                                                diagnostic=diagnostic,no_tickets=no_tickets,reuse=reuse))
         rendered=json.loads(execute(compose+['config','--format','json'],cwd=base,env=env,timeout=20))
-        validate_compose(rendered,base,lab_image,xray_image)
+        validate_compose(rendered,base,lab_image,xray_image,matrix=matrix)
         report['network_configuration']={'all_compose_networks_internal':True,'published_ports':0,'dashboard_started':False}
         created=True
         stage='start_services'
@@ -527,23 +568,32 @@ def run(args):
         execute(compose+['exec','-T','app','python','-c',
             "import sys,unittest;sys.path.insert(0,'/results');r=unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromName('test_workload_alignment'));sys.exit(0 if r.wasSuccessful() else 1)"],cwd=base,env=env,timeout=20)
         report['workload_alignment_verified']=True; save()
-        # Both DPI processes read only the observed wire. No group labels are sent to them.
         cfg={'mode':'fingerprint_observe','delay_ms':0}
-        for name in ('dpi','dpi-xray'):(base/'state'/name/'config.json').write_text(json.dumps(cfg))
+        (base/'state/dpi/config.json').write_text(json.dumps(cfg))
         stage='isolation_controls'
-        report['isolation_checks']=json.loads(execute(compose+['exec','-T','app','python','-c',ISOLATION_PROBE],cwd=base,env=env,timeout=30))
-        positive_token=secrets.token_hex(16); negative_token=secrets.token_hex(16)
-        positive=json.loads(execute(compose+['exec','-T','control','python','-c',CANARY_POSITIVE,prefix+'.145.6',positive_token],cwd=base,env=env,timeout=20))
-        negative=json.loads(execute(compose+['exec','-T','app','python','-c',CANARY_VIA_XRAY,prefix+'.141.4',prefix+'.145.6',negative_token],cwd=base,env=env,timeout=15))
-        # The destination is monitored for a bounded period after the SOCKS request.
-        time.sleep(2)
-        canary_id=execute(compose+['ps','-a','-q','canary'],cwd=base,env=env,timeout=15)
-        if not canary_id or '\n' in canary_id: raise RuntimeError('unexpected canary container')
-        records=read_canary_records(execute(['docker','logs',canary_id],timeout=15))
-        report['canary_negative_result']=negative.get('result')
-        report['isolation_checks'].update(canary_checks(positive,negative,records,prefix,positive_token,negative_token))
-        save()
-        if not all(report['isolation_checks'].values()):raise RuntimeError('local isolation checks failed')
+        for slot in profiles.slots(matrix):
+            directory=base/'state'/('dpi-xray'+profiles.suffix(slot))
+            (directory/'config.json').write_text(json.dumps(cfg))
+            checks,negative=check_isolation(compose,base,env,prefix,slot)
+            if matrix:
+                report.setdefault('profile_checks',{})[profiles.XRAY[slot]]=checks
+            else:
+                report['isolation_checks']=checks
+                report['canary_negative_result']=negative
+            save()
+            if not all(checks.values()):raise RuntimeError(f'local isolation checks failed for slot {slot}')
+        if diagnostic:
+            stage='nodelay_diagnostic'
+            report['no_tickets']=no_tickets
+            nodelay.measure(execute,compose,base,env,report,save,PROBE,output,diagnostic)
+            report['probes_complete']=True
+            return report
+        if matrix:
+            stage='profile_comparison'
+            profiles.measure(execute,compose,base,env,report,save,PROBE,
+                             output if args.matrix_capture else None,reuse=reuse)
+            report['probes_complete']=True
+            return report  # finally verifies cleanup and saves the final status.
         tasks=[(group,load) for group in GROUPS for load in LOADS for _ in range(args.per_cell)]
         if packet_dataset:
             tasks += [(group,load) for group in ('xray','https') for load in dataset_scenarios.EXTRA for _ in range(args.per_cell)]
@@ -644,6 +694,11 @@ def main():
     p.add_argument('--lab-image',required=True); p.add_argument('--xray-image',required=True)
     p.add_argument('--prefix',required=True,help='private /16 prefix such as 10.249; must not overlap existing Docker networks')
     p.add_argument('--seed',type=int,default=20261114); p.add_argument('--per-cell',type=int,default=1)
+    p.add_argument('--matrix',action='store_true',help='compare Rogue and four VLESS profiles with identical SOCKS workloads')
+    p.add_argument('--nodelay-ab',action='store_true',help='test TCP_NODELAY independently at both Rogue TLS endpoints')
+    p.add_argument('--nodelay-no-tickets',action='store_true',help='disable TLS 1.3 session tickets only in the diagnostic exit')
+    p.add_argument('--matrix-capture',action='store_true',help='also save packet metadata per matrix branch (.packets.json.gz)')
+    p.add_argument('--xhttp-reuse',action='store_true',help='require one primed outer connection per XHTTP branch')
     p.add_argument('--sni-experiment',action='store_true',help='also run local matching/nonmatching SNI rule against Xray and HTTPS')
     p.add_argument('--shared-policy',action='store_true',help='also test pass versus unconditional TCP disconnect with HTTPS control')
     p.add_argument('--bulk',action='store_true',help='add large HTTP session to shared-policy Xray cases')
@@ -654,9 +709,17 @@ def main():
     p.add_argument('--aligned-loads',nargs='+',choices=aligned_xray.LOADS)
     p.add_argument('--output',type=Path,required=True)
     args=p.parse_args()
+    if args.nodelay_no_tickets and not args.nodelay_ab:
+        p.error('--nodelay-no-tickets requires --nodelay-ab')
+    if args.nodelay_ab and (args.matrix or args.sni_experiment or args.shared_policy or args.aligned or args.packet_dataset):
+        p.error('--nodelay-ab is a separate experiment')
+    if args.matrix_capture and not args.matrix: p.error('--matrix-capture requires --matrix')
+    if args.xhttp_reuse and not args.matrix_capture: p.error('--xhttp-reuse requires --matrix --matrix-capture')
+    if args.matrix and (args.sni_experiment or args.shared_policy or args.aligned or args.packet_dataset):
+        p.error('--matrix is a separate experiment')
     if args.bulk and not args.shared_policy: p.error('--bulk requires --shared-policy')
     if (args.aligned_node_image or args.aligned_groups or args.aligned_loads) and not args.aligned: p.error('aligned options require --aligned')
-    try: result=run(args)
+    try: result=run(args,matrix=args.matrix)
     except (OSError,ValueError,RuntimeError,subprocess.TimeoutExpired) as exc:
         print('xray_compare: '+str(exc),file=sys.stderr); return 1
     display={k:v for k,v in result.items() if k not in ('sessions','plan','aligned','packet_dataset')}

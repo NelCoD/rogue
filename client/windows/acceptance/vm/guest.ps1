@@ -74,6 +74,27 @@ function Run-Lab($cmd) {
             }
         }
         '^baseline$' { return @(& "$root\snapshot.ps1") }
+        '^live-import$' {
+            $profile = Join-Path (MediaRoot 'ROGUELIVE') 'profile.json'
+            $p = Get-Content -Raw -LiteralPath $profile | ConvertFrom-Json
+            $result = Native $cli @('import', $profile)
+            if ($result.code) { throw 'Live profile import failed' }
+            $p | Select-Object endpoint,port,dns | ConvertTo-Json |
+                Set-Content -LiteralPath "$root\live-target.json" -Encoding ASCII
+            return $true
+        }
+        '^live-check$' {
+            $pkg = MediaRoot 'ROGUEPKG'
+            $target = "$root\live-target.json"
+            $observation = & (Join-Path $pkg 'live-baseline.ps1') -Profile $target -Archive (Join-Path $pkg 'release.zip') |
+                Out-String | ConvertFrom-Json
+            $p = Get-Content -Raw -LiteralPath $target | ConvertFrom-Json
+            $dns = @(Resolve-DnsName example.com -Type A -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction SilentlyContinue |
+                Where-Object IPAddress)
+            $tcp = @(Resolve-DnsName example.com -Server $p.dns -TcpOnly -Type A -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction SilentlyContinue |
+                Where-Object IPAddress)
+            return @{session=$observation; dns_system_a=$dns.Count; dns_tcp_a=$tcp.Count}
+        }
         '^install$' {
             if (Test-Path $cli) { throw 'Existing installation' }
             $zip = Join-Path (MediaRoot 'ROGUEPKG') 'release.zip'

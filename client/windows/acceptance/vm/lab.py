@@ -144,7 +144,7 @@ def main():
     subs = parser.add_subparsers(dest="cmd",required=True)
     for cmd in ("prepare","image","snapshot","restore","wake","status","screen","inventory"):
         subs.add_parser(cmd)
-    subs.add_parser("boot").add_argument("mode",choices=["firmware","install","finish","setup-disk","base","trial","trial-tools","trial-display","trial-smm"])
+    subs.add_parser("boot").add_argument("mode",choices=["firmware","install","finish","setup-disk","base","trial","trial-tools","trial-display","trial-smm","trial-s3"])
     subs.add_parser("key").add_argument("keys",nargs="+")
     subs.add_parser("tray").add_argument("action",choices=["eject","load"])
     subs.add_parser("gateway").add_argument("action",choices=["start","stop","rotate","revoke"])

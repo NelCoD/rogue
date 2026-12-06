@@ -3,6 +3,23 @@ from unittest.mock import patch, Mock
 import lab
 
 class ObservableTests(unittest.TestCase):
+    def test_exit_disables_nagle_before_forwarding_first_response(self):
+        for alpn in (None, 'h2'):
+            with self.subTest(alpn=alpn), patch.object(lab,'connect') as connect, \
+                    patch.object(lab,'pump') as pump, patch.object(lab,'h2_bridge') as bridge, \
+                    patch.object(lab.h2_tunnel,'setup'), patch.object(lab.h2_tunnel,'wait_headers'):
+                ctx=Mock()
+                tls=Mock()
+                tls.selected_alpn_protocol.return_value=alpn
+                ctx.wrap_socket.return_value=contextlib.nullcontext(tls)
+                def destination(*args):
+                    tls.setsockopt.assert_called_once_with(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
+                    return contextlib.nullcontext(Mock())
+                connect.side_effect=destination
+                lab.exit_handler(ctx)(Mock())
+                connect.assert_called_once()
+                self.assertEqual((pump.called,bridge.called),(alpn is None,alpn == 'h2'))
+
     def hello(self, alpn=None):
         outgoing=ssl.MemoryBIO(); ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT); ctx.check_hostname=False; ctx.verify_mode=ssl.CERT_NONE
         if alpn: ctx.set_alpn_protocols(alpn)

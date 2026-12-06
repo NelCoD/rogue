@@ -4,14 +4,14 @@
 
 ## Повторение
 
-Нужны локальный Docker Desktop/Engine с Linux TUN, `NET_ADMIN`, nftables/conntrack и Compose, Python 3, OpenSSL и три уже существующих доверенных локальных image ID. Раннер проверяет полный `sha256:` ID, локальный Docker endpoint и свободность частного префикса; образы не собираются и не загружаются. Примеры ID относятся только к использованной машине. Выберите новый каталог результата в существующем родительском каталоге и свободный префикс:
+Нужны локальный Docker Desktop/Engine с Linux TUN, `NET_ADMIN`, nftables/conntrack и Compose, Python 3, OpenSSL и три уже существующих доверенных локальных image ID. Раннер проверяет полный `sha256:` ID, локальный Docker endpoint и свободность частного префикса; образы не собираются и не загружаются. [Подготовьте локальные образы и переменные с их ID](../../README.md#образ-для-новых-сравнительных-прогонов). Выберите новый каталог результата в существующем родительском каталоге и свободный префикс:
 
 ```sh
 python3 -m unittest discover -s lab/triad_compare -p 'test_*.py'
 python3 lab/triad_compare/run.py \
-  --lab-image sha256:4be259bb00c452bf903587255c924f91aaa8df4011c96ee2131f96c25c13b774 \
-  --xray-image sha256:247ca182b0ccd17c0fc053615729ac6e4cdae908a71caac7e6ad01efadcb5b75 \
-  --awg-image sha256:40e2283f7e668cf09c65c9085c48415919690ee2bbdc2a92394db8943ee5a613 \
+  --lab-image "$LAB_IMAGE_ID" \
+  --xray-image "$XRAY_IMAGE_ID" \
+  --awg-image "$AWG_IMAGE_ID" \
   --prefix 10.249 --seed 20261114 --repeats 3 --awg-profile junk3 \
   --output-dir /private/tmp/rogue-triad-new
 

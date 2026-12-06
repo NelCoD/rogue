@@ -1,0 +1,374 @@
+[
+  {
+    "run": "s3-sb-ga-four",
+    "qemu_args": [
+      "qemu-system-x86_64",
+      "-name",
+      "Rogue-W11-Acceptance",
+      "-machine",
+      "q35,smm=off",
+      "-accel",
+      "kvm",
+      "-cpu",
+      "host,svm=off",
+      "-bios",
+      "/media/lab/f43ga-OVMF.stateless.secboot.fd",
+      "-smp",
+      "4,sockets=1,cores=4,threads=1",
+      "-m",
+      "8192",
+      "-smbios",
+      "type=1,manufacturer=QEMU,product=Rogue Acceptance VM",
+      "-global",
+      "ICH9-LPC.disable_s3=0",
+      "-rtc",
+      "base=localtime",
+      "-chardev",
+      "socket,id=tpm,path=/run/rogue-vm/tpm",
+      "-tpmdev",
+      "emulator,id=tpm0,chardev=tpm",
+      "-device",
+      "tpm-crb,tpmdev=tpm0",
+      "-vnc",
+      "unix:/run/rogue-vm/vnc",
+      "-qmp",
+      "unix:/run/rogue-vm/qmp,server=on,wait=off",
+      "-qmp",
+      "unix:/run/rogue-vm/observer,server=on,wait=off",
+      "-serial",
+      "unix:/run/rogue-vm/serial,server=on,wait=off",
+      "-device",
+      "qemu-xhci",
+      "-device",
+      "usb-tablet",
+      "-drive",
+      "id=os,if=none,format=qcow2,file=/disk/win11-verified/s3diag-s3-sb-ga-four/trial.qcow2",
+      "-device",
+      "ide-hd,drive=os,bus=ide.0,bootindex=2",
+      "-vga",
+      "virtio",
+      "-debugcon",
+      "file:/disk/win11-verified/s3diag-s3-sb-ga-four/firmware.log",
+      "-global",
+      "isa-debugcon.iobase=0x402",
+      "-netdev",
+      "tap,id=port-a,ifname=tap-a,script=no,downscript=no",
+      "-device",
+      "virtio-net-pci,id=nic-a,netdev=port-a,mac=52:54:00:52:01:0a,bootindex=3",
+      "-netdev",
+      "tap,id=port-b,ifname=tap-b,script=no,downscript=no",
+      "-device",
+      "virtio-net-pci,id=nic-b,netdev=port-b,mac=52:54:00:52:01:0b,bootindex=4",
+      "-drive",
+      "id=setup,if=none,media=cdrom,readonly=on",
+      "-device",
+      "ide-cd,id=cd-setup,drive=setup,bus=ide.1",
+      "-drive",
+      "id=answer,if=none,media=cdrom,readonly=on",
+      "-device",
+      "ide-cd,id=cd-answer,drive=answer,bus=ide.2",
+      "-drive",
+      "id=package,if=none,media=cdrom,readonly=on,file=/media/lab/package.iso,format=raw",
+      "-device",
+      "ide-cd,id=cd-package,drive=package,bus=ide.3",
+      "-drive",
+      "id=identity,if=none,media=cdrom,readonly=on",
+      "-device",
+      "ide-cd,id=cd-identity,drive=identity,bus=ide.4"
+    ],
+    "firmware_sha256": "a256cba88c041fb5994bc640a0b10041a2fcdc0197d308ec4d91b59b0c03b708",
+    "qmp_events": [
+      {
+        "mode": "s3-sb-ga-four",
+        "timestamp": {
+          "seconds": 1796503388,
+          "microseconds": 365618
+        },
+        "event": "SUSPEND"
+      },
+      {
+        "mode": "s3-sb-ga-four",
+        "timestamp": {
+          "seconds": 1796503423,
+          "microseconds": 616660
+        },
+        "event": "WAKEUP"
+      }
+    ],
+    "guest": [
+      {
+        "epoch": 1796503383.8230977,
+        "action": "before",
+        "result": {
+          "secure_boot": true,
+          "arch": "AMD64",
+          "installed": false,
+          "adapters": [
+            {
+              "Name": "Ethernet",
+              "MacAddress": "52-54-00-52-01-0A",
+              "Status": "Up",
+              "InterfaceIndex": 7
+            },
+            {
+              "Name": "Ethernet 2",
+              "MacAddress": "52-54-00-52-01-0B",
+              "Status": "Up",
+              "InterfaceIndex": 6
+            }
+          ],
+          "build": "26300.9457",
+          "setup_finished": true,
+          "product": "EnterpriseEval",
+          "sleep": {
+            "code": 0,
+            "output": "The following sleep states are available on this system:\n    Standby (S3)\n    Hibernate\n    Hybrid Sleep\n    Fast Startup\n\nThe following sleep states are not available on this system:\n    Standby (S1)\n\tThe system firmware does not support this standby state.\n\n    Standby (S2)\n\tThe system firmware does not support this standby state.\n\n    Standby (S0 Low Power Idle)\n\tThe system firmware does not support this standby state.\n"
+          }
+        }
+      },
+      {
+        "epoch": 1796503388.608554,
+        "action": "suspended",
+        "result": true
+      },
+      {
+        "epoch": 1796503423.621093,
+        "action": "wake",
+        "result": {}
+      },
+      {
+        "epoch": 1796503493.99681,
+        "action": "sleep-error",
+        "result": "sleep TimeoutError: timed out"
+      },
+      {
+        "epoch": 1796503509.081551,
+        "action": "post-wake-error",
+        "result": "info TimeoutError: timed out"
+      }
+    ],
+    "after_wakeup_cpu_samples": [
+      [
+        1796503476.1788993,
+        [
+          "RIP=fffff804adaa950f",
+          "RIP=fffff804adaa950f",
+          "RIP=fffff804adaa950f",
+          "RIP=fffff804adaa950f"
+        ],
+        1627962880,
+        681236992
+      ],
+      [
+        1796503478.2676623,
+        [
+          "RIP=fffff804adaa950f",
+          "RIP=fffff804adaa950f",
+          "RIP=fffff804ad768cae",
+          "RIP=fffff804adaa950f"
+        ],
+        1627962880,
+        681236992
+      ],
+      [
+        1796503480.3561904,
+        [
+          "RIP=fffff804adaa950f",
+          "RIP=fffff804adaa950f",
+          "RIP=fffff804adaa950f",
+          "RIP=fffff804adaa950f"
+        ],
+        1627962880,
+        681236992
+      ]
+    ]
+  },
+  {
+    "run": "s3-sb-headless",
+    "qemu_args": [
+      "qemu-system-x86_64",
+      "-name",
+      "Rogue-W11-Acceptance",
+      "-machine",
+      "q35,smm=off",
+      "-accel",
+      "kvm",
+      "-cpu",
+      "host,svm=off",
+      "-bios",
+      "/media/lab/f43ga-OVMF.stateless.secboot.fd",
+      "-smp",
+      "4,sockets=1,cores=4,threads=1",
+      "-m",
+      "8192",
+      "-smbios",
+      "type=1,manufacturer=QEMU,product=Rogue Acceptance VM",
+      "-global",
+      "ICH9-LPC.disable_s3=0",
+      "-rtc",
+      "base=localtime",
+      "-chardev",
+      "socket,id=tpm,path=/run/rogue-vm/tpm",
+      "-tpmdev",
+      "emulator,id=tpm0,chardev=tpm",
+      "-device",
+      "tpm-crb,tpmdev=tpm0",
+      "-vnc",
+      "unix:/run/rogue-vm/vnc",
+      "-qmp",
+      "unix:/run/rogue-vm/qmp,server=on,wait=off",
+      "-qmp",
+      "unix:/run/rogue-vm/observer,server=on,wait=off",
+      "-serial",
+      "unix:/run/rogue-vm/serial,server=on,wait=off",
+      "-device",
+      "qemu-xhci",
+      "-device",
+      "usb-tablet",
+      "-drive",
+      "id=os,if=none,format=qcow2,file=/disk/win11-verified/s3diag-s3-sb-headless/trial.qcow2",
+      "-device",
+      "ide-hd,drive=os,bus=ide.0,bootindex=2",
+      "-vga",
+      "none",
+      "-debugcon",
+      "file:/disk/win11-verified/s3diag-s3-sb-headless/firmware.log",
+      "-global",
+      "isa-debugcon.iobase=0x402",
+      "-netdev",
+      "tap,id=port-a,ifname=tap-a,script=no,downscript=no",
+      "-device",
+      "virtio-net-pci,id=nic-a,netdev=port-a,mac=52:54:00:52:01:0a,bootindex=3",
+      "-netdev",
+      "tap,id=port-b,ifname=tap-b,script=no,downscript=no",
+      "-device",
+      "virtio-net-pci,id=nic-b,netdev=port-b,mac=52:54:00:52:01:0b,bootindex=4",
+      "-drive",
+      "id=setup,if=none,media=cdrom,readonly=on",
+      "-device",
+      "ide-cd,id=cd-setup,drive=setup,bus=ide.1",
+      "-drive",
+      "id=answer,if=none,media=cdrom,readonly=on",
+      "-device",
+      "ide-cd,id=cd-answer,drive=answer,bus=ide.2",
+      "-drive",
+      "id=package,if=none,media=cdrom,readonly=on,file=/media/lab/package.iso,format=raw",
+      "-device",
+      "ide-cd,id=cd-package,drive=package,bus=ide.3",
+      "-drive",
+      "id=identity,if=none,media=cdrom,readonly=on",
+      "-device",
+      "ide-cd,id=cd-identity,drive=identity,bus=ide.4"
+    ],
+    "firmware_sha256": "a256cba88c041fb5994bc640a0b10041a2fcdc0197d308ec4d91b59b0c03b708",
+    "qmp_events": [
+      {
+        "mode": "s3-sb-headless",
+        "timestamp": {
+          "seconds": 1796503675,
+          "microseconds": 318726
+        },
+        "event": "SUSPEND"
+      },
+      {
+        "mode": "s3-sb-headless",
+        "timestamp": {
+          "seconds": 1796503710,
+          "microseconds": 494945
+        },
+        "event": "WAKEUP"
+      }
+    ],
+    "guest": [
+      {
+        "epoch": 1796503669.185138,
+        "action": "before",
+        "result": {
+          "secure_boot": true,
+          "arch": "AMD64",
+          "installed": false,
+          "adapters": [
+            {
+              "Name": "Ethernet",
+              "MacAddress": "52-54-00-52-01-0B",
+              "Status": "Up",
+              "InterfaceIndex": 7
+            },
+            {
+              "Name": "Ethernet 3",
+              "MacAddress": "52-54-00-52-01-0A",
+              "Status": "Up",
+              "InterfaceIndex": 11
+            }
+          ],
+          "build": "26300.9457",
+          "setup_finished": true,
+          "product": "EnterpriseEval",
+          "sleep": {
+            "code": 0,
+            "output": "The following sleep states are available on this system:\n    Standby (S3)\n    Hibernate\n    Hybrid Sleep\n    Fast Startup\n\nThe following sleep states are not available on this system:\n    Standby (S1)\n\tThe system firmware does not support this standby state.\n\n    Standby (S2)\n\tThe system firmware does not support this standby state.\n\n    Standby (S0 Low Power Idle)\n\tThe system firmware does not support this standby state.\n"
+          }
+        }
+      },
+      {
+        "epoch": 1796503675.4877212,
+        "action": "suspended",
+        "result": true
+      },
+      {
+        "epoch": 1796503710.4960911,
+        "action": "wake",
+        "result": {}
+      },
+      {
+        "epoch": 1796503711.1881003,
+        "action": "sleep-reply",
+        "result": true
+      },
+      {
+        "epoch": 1796503712.2503183,
+        "action": "after",
+        "result": {
+          "secure_boot": true,
+          "arch": "AMD64",
+          "installed": false,
+          "adapters": [
+            {
+              "Name": "Ethernet",
+              "MacAddress": "52-54-00-52-01-0B",
+              "Status": "Up",
+              "InterfaceIndex": 7
+            },
+            {
+              "Name": "Ethernet 3",
+              "MacAddress": "52-54-00-52-01-0A",
+              "Status": "Up",
+              "InterfaceIndex": 11
+            }
+          ],
+          "build": "26300.9457",
+          "setup_finished": true,
+          "product": "EnterpriseEval",
+          "sleep": {
+            "code": 0,
+            "output": "The following sleep states are available on this system:\n    Standby (S3)\n    Hibernate\n    Hybrid Sleep\n    Fast Startup\n\nThe following sleep states are not available on this system:\n    Standby (S1)\n\tThe system firmware does not support this standby state.\n\n    Standby (S2)\n\tThe system firmware does not support this standby state.\n\n    Standby (S0 Low Power Idle)\n\tThe system firmware does not support this standby state.\n"
+          }
+        }
+      },
+      {
+        "epoch": 1796503712.7956672,
+        "action": "power-events",
+        "result": [
+          {
+            "Id": 107,
+            "utc": "2026-12-05T20:47:50.3383461Z"
+          },
+          {
+            "Id": 42,
+            "utc": "2026-12-05T20:47:50.0636570Z"
+          }
+        ]
+      }
+    ]
+  }
+]
