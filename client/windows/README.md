@@ -31,7 +31,9 @@
 
 ## Установка и первое подключение
 
-Распакуйте `dist/rogue-vpn-windows-x64.zip` в отдельную папку. Выполните в ней из 64-разрядного PowerShell с правами администратора:
+Скачайте ZIP для Windows x64 в разделе **Assets** нужного релиза. [Версия 0.2.0-beta.1](https://github.com/NelCoD/rogue/releases/tag/windows-v0.2.0-beta.1) обрабатывает российские соединения внутри клиента. [Версия 0.1.0](https://github.com/NelCoD/rogue/releases/tag/windows-v0.1.0) использует системные маршруты. В обеих версиях есть режим «Россия напрямую». При самостоятельной сборке ZIP появится в `dist/rogue-vpn-windows-x64.zip`.
+
+Распакуйте ZIP в отдельную папку. Выполните в ней из 64-разрядного PowerShell с правами администратора
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1 Install
