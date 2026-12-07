@@ -1,4 +1,4 @@
-"""Replay passive lab captures with project-held-out VPN and ordinary web references."""
+"""Replay passive lab captures or the independent site-observer experiments."""
 import argparse
 from collections import Counter
 import gzip
@@ -13,7 +13,8 @@ from aligned import analyze
 from packet_dataset import analyze as packet_dataset
 from traffic_detection.classify import Reference, inspect_capture, profile, MAX_DISTANCE, MARGIN_RATIO, WINDOW
 from traffic_detection.runtime import encode_references, published_references, verify_calibration
-from traffic_detection import prefixes
+from traffic_detection import endpoints, prefixes, site
+from tun_compare.report_store import read_report
 
 DEFAULT_DATA = LAB.parent / 'research' / 'aligned-dataset-20261115'
 TUNNELS = {'rogue', 'awg', 'xray'}
@@ -25,7 +26,7 @@ def read(path):
     if path.suffix == '.gz':
         with gzip.open(path, 'rt', encoding='utf-8') as stream:
             return json.load(stream)
-    return json.loads(path.read_text())
+    return json.loads(path.read_bytes())
 
 
 def dataset(root):
@@ -132,9 +133,72 @@ def find_captures(node, path='$'):
             yield from find_captures(value, f'{path}[{index}]')
 
 
+def endpoint_report(paths, address=None, *, rules='v2'):
+    """Score each sensor once. A reused IP is not a stable identity across lab projects."""
+    items = []
+    sensors = set()
+    for path in paths:
+        data = read(path) if path.suffix == '.gz' else read_report(path)
+        schema = data.get('schema') if isinstance(data,dict) else None
+        if schema=='rogue-site-v1':
+            block = data['run']
+            if address is not None or block['project'] in sensors:
+                raise ValueError('duplicate site project or unexpected address')
+            sensors.add(block['project'])
+            cap = endpoints.unpack(block['observation'])
+            if (not block['cleanup'] or not cap['run_id'].startswith(block['project']+'-aligned-')
+                    or endpoints.assess(cap,'10.246.1.254')!=block['passive']):
+                raise ValueError('incomplete site observation or passive replay mismatch')
+            items.append(dict(source=str(path),project=block['project'],scope='outer',
+                              **endpoints.assess(cap,'10.246.1.254',rules=rules)))
+        elif schema in ('rogue-tun-comparison-v2','rogue-real-app-v1'):
+            real = schema=='rogue-real-app-v1'
+            if address is not None or (not real and (data.get('status') != 'pass' or not data.get('observe'))):
+                raise ValueError('expected a passed TUN observation with its own lab address')
+            for block in ([data['project']] if real else data['projects']):
+                if real and (not block['cleanup'] or not block['blocked_after_stop'] or set(block['https'])!={'direct'}):
+                    raise ValueError('incomplete paired application observation')
+                project = block['project']
+                if project in sensors:
+                    raise ValueError('duplicate TUN project')
+                sensors.add(project)
+                stored = 'v2' if real else data.get('endpoint_rules','v1')
+                findings = endpoints.tun_block(block, rules=stored)
+                if (real or 'endpoint_detection' in block or 'lab/traffic_detection/endpoints.py' in data['sources']):
+                    if block.get('endpoint_detection') != findings:
+                        raise ValueError('endpoint detection replay mismatch')
+                if rules!=stored:
+                    findings = endpoints.tun_block(block, rules=rules)
+                for name, finding in findings.items():
+                    items.append(dict(source=str(path), project=project, scope=name, **finding))
+        else:
+            captures = [(name, cap) for name, cap in find_captures(data) if 'phase_check' not in cap]
+            if not captures or (address is not None and len(captures) != 1):
+                raise ValueError('need full captures, exactly one for an explicit lab address')
+            for name, cap in captures:
+                if cap['run_id'] in sensors:
+                    raise ValueError('duplicate sensor run')
+                sensors.add(cap['run_id'])
+                items.append(dict(source=str(path), scope=name, **endpoints.assess(cap, address, rules=rules)))
+    if not items:
+        raise ValueError('no full observations')
+    return dict(schema='rogue-endpoint-report-v2', rules=rules, observations=len(items),
+                counts=dict(Counter(row['verdict'] for row in items)), results=items,
+                endpoint_rules_sha256=hashlib.sha256(Path(endpoints.__file__).read_bytes()).hexdigest())
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
+    origin = commands.add_parser('site',help='replay private site RTT, browser and two-point controls')
+    origin.add_argument('folder',type=Path)
+    origin.add_argument('--context',type=Path,help='optional separate offline exit and browser context')
+    origin.add_argument('--output',type=Path)
+    endpoint = commands.add_parser('endpoints', help='assess lab destinations across flows in each full capture')
+    endpoint.add_argument('reports', type=Path, nargs='+', help='raw JSON[.gz] or TUN report, including inside reports.zip')
+    endpoint.add_argument('--lab-ip', type=endpoints.lab_address, help='bind one anonymous capture to its lab destination')
+    endpoint.add_argument('--rules', choices=('v1','v2'), default='v2', help='v1 replays the original paired rule')
+    endpoint.add_argument('--output', type=Path, help='write JSON to a new file')
     series = commands.add_parser('prefixes', help='compare cold TCP patterns across client A/B and SOCKS projects')
     series.add_argument('root', type=Path)
     series.add_argument('--output', type=Path)
@@ -148,7 +212,18 @@ def main(argv=None):
             cmd.add_argument('--udp-controls', type=Path, help='independent packet-dataset controls manifest')
             cmd.add_argument('--export-references', type=Path, help='write fitted calibration to a new file')
     args = parser.parse_args(argv)
-    if args.command == 'prefixes':
+    if args.command == 'site':
+        _, reference_digest = published_references()
+        report = site.replay(args.folder)
+        report['site_analyzer_sha256'] = hashlib.sha256(Path(site.__file__).read_bytes()).hexdigest()
+        if args.context:
+            report['external_context'] = site.context(read(args.context))
+    elif args.command == 'endpoints':
+        if args.lab_ip and len(args.reports) != 1:
+            parser.error('--lab-ip is for one raw capture only')
+        _, reference_digest = published_references()
+        report = endpoint_report(args.reports, args.lab_ip, rules=args.rules)
+    elif args.command == 'prefixes':
         _, reference_digest = published_references()
         report = {'schema': 'rogue-prefix-replay-v1', **prefixes.cycle(args.root)}
     elif args.command == 'evaluate':

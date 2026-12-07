@@ -75,8 +75,11 @@ def segment(report,start_ns,protocol,phase,end_ns=None):
     for packet in report['packets']:
         now=origin+packet['capture_elapsed_ns']
         if start_ns<=now<end_ns:
-            out.observe({'client_port':packet['flow_id'],'direction':packet['direction'],
-                         'ip_bytes':packet['ip_bytes'],'tcp_flags':packet.get('tcp_flags')},now)
+            record={'client_port':packet['flow_id'],'direction':packet['direction'],
+                    'ip_bytes':packet['ip_bytes'],'tcp_flags':packet.get('tcp_flags')}
+            if 'tcp_payload_bytes' in packet:
+                record['tcp_payload_bytes']=packet['tcp_payload_bytes']
+            out.observe(record,now)
     section=out.report(report['run_id'],report['interface'],end_ns-start_ns,report['kernel'],report['stop_reason'],
                        report.get('observed_interface_offloads'),report.get('socket_receive_buffer_bytes'))
     # Quality and loss counters describe the entire original capture window.

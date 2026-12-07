@@ -232,10 +232,11 @@ def check_relay(report, block):
                 or block.get('read_cap_verified')!=report['flow_read']):
             raise ValueError('unverified HTTP/2 read cap')
     if mode:
-        expected = int(bool(report['observe']))+1+int(bool(report.get('duplex')))+int(bool(report.get('activity')))
+        extra = bool(report.get('duplex') or report.get('activity') or report.get('scenario')=='sync')
+        expected = int(bool(report['observe']))+1+int(extra)
         if (mode not in ('ip','streams','flows') or not block['http2_verified']
                 or stats['tcp_streams'] != (0 if mode=='ip' else expected)
-                or stats.get('parallel_streams',0) != int(mode=='flows' and bool(report.get('duplex') or report.get('activity')))):
+                or stats.get('parallel_streams',0) != int(mode=='flows' and extra)):
             raise ValueError('HTTP/2 mode or admitted TCP stream count mismatch')
     if (native['mode'] not in ('stock','bounded','adaptive')
             or stats.get('mode',native['mode'])!=native['mode']
@@ -260,11 +261,16 @@ def project(name, profiles, root, work, deploy, peer, report, save):
     ident = 'rogue-tun-perf-'+secrets.token_hex(6)
     ensure_project_unused(ident)
     doc = topology(name,report['images'],work,root,deploy,peer)
+    if report.get('scenario'):
+        import scenarios
+        scenarios.attach(doc,root,deploy,peer)
     if report.get('activity'):
         import activity
         doc['services']['resource']['command']=[activity.SCRIPT,'serve']
     native = report.get('go_gateway') if adapter(name)=='rogue' else None
     if native:
+        if report.get('lab_udp'):
+            doc['services']['exit']['volumes'].append(str(root/'rogue-go')+':/usr/local/bin/rogue-go:ro')
         doc['services']['exit']['environment']['ROGUE_QUEUE_MODE'] = native['mode']
         if report.get('http2')=='flows':
             doc['services']['entry']['environment']['ROGUE_FLOW_READ']=str(report['flow_read'])
@@ -317,6 +323,13 @@ def project(name, profiles, root, work, deploy, peer, report, save):
             block['outer_mtu'] = https_control.path_mtu(execute,block['network'],report['https_mtu'])
             block['https'] = https_control.capture_pairs(cmd,compose,work,ident,report['images']['gateway'],
                                                          execute,up,ids,vps.wait_for,bool(report.get('matched_https')))
+        if report.get('scenario'):
+            up('direct','direct-client','events')
+            for service in ('direct','events'):
+                vps.wait_for(lambda: 'scenario ready' in cmd(['docker','logs',ids[service]]))
+            block['https'] = {m:scenarios.record(cmd,compose,work,ident,report,execute,m)
+                              for m in scenarios.modes(report['scenario'])}
+            cmd(['docker','stop','-t','1',ids['direct'],ids['direct-client']])
         if 'target' in doc['services']:
             up('target')
             vps.wait_for(lambda: 'target ready' in cmd(['docker','logs',ids['target']]))
@@ -328,15 +341,20 @@ def project(name, profiles, root, work, deploy, peer, report, save):
         def start_client():
             up('entry')
             block['route'] = link('client','route',adapter(name))
-        if report.get('activity'):
+        if report.get('scenario'):
+            block['observation']=scenarios.record(cmd,compose,work,ident,report,execute,'tun',start_client)
+        elif report.get('activity'):
             block['observation']=activity.observe(cmd,compose,work,ident,report['images']['gateway'],
                                                     name,report['http2'],start_client,execute)
         elif report.get('observe'):
             from signatures import observe
             block['observation'] = observe(cmd,compose,work,ident,report['images']['gateway'],
-                                           name,start_client,app)
+                                           name,start_client,app,report.get('udp_probes','fixed'))
         else:
             start_client()
+        if report.get('observe'):
+            from traffic_detection.endpoints import tun_block
+            block['endpoint_detection'] = tun_block(block,rules=report['endpoint_rules'])
         for profile in profiles:
             seed = report['seed']+list(PROFILES).index(profile)*2
             row = {'profile':profile,'seed':seed,'utc':datetime.now(timezone.utc).isoformat()}
@@ -352,6 +370,12 @@ def project(name, profiles, root, work, deploy, peer, report, save):
                                    and 'paired' in cmd(['docker','logs',ids['exit']]))
                 if not block['paired']:
                     raise RuntimeError('second lane not confirmed')
+                if report.get('lab_udp'):
+                    import resume_overlay
+                    marker = (resume_overlay.MARKER if report['lab_udp']['version']==resume_overlay.VERSION
+                              else 'lab udp batch pad15')
+                    block['lab_udp_verified'] = [role for role in ('entry','exit')
+                                                 if marker in cmd(['docker','logs',ids[role]]).splitlines()]
             if 'target' in ids:
                 block['target_contacted'] = 'target contacted' in cmd(['docker','logs',ids['target']])
                 if not block['target_contacted']:
@@ -423,19 +447,29 @@ def validate(report):
     if len(report['projects'])!=len(report['plan']) or len({b['project'] for b in report['projects']})!=len(report['plan']):
         raise ValueError('incomplete or duplicate projects')
     for block, (name, order) in zip(report['projects'],report['plan']):
+        import udp_overlay
+        udp_overlay.verify(report, block)
+        if 'lab/traffic_detection/endpoints.py' in report.get('sources', {}) or 'endpoint_detection' in block:
+            from traffic_detection.endpoints import tun_block
+            if block.get('endpoint_detection') != tun_block(block,rules=report.get('endpoint_rules','v1')):
+                raise ValueError('changed endpoint assessment')
         if report.get('https_mtu'):
             import https_control
             if block['outer_mtu'] != [report['https_mtu']]*4:
                 raise ValueError('wrong MTU in HTTPS controls')
-            https_control.verify(block['https'],block['project'],bool(report.get('matched_https')))
+            matched = report.get('matched_https') or {}
+            https_control.verify(block['https'],block['project'],bool(matched),matched.get('parallel',False))
         if report.get('go_gateway') and adapter(name)=='rogue':
             check_relay(report,block)
-        if report.get('activity'):
+        if report.get('scenario'):
+            import scenarios
+            scenarios.verify(report,block)
+        elif report.get('activity'):
             import activity
             activity.verify(block['observation'],block['project'],name,report['http2'])
         elif report.get('observe'):
             from signatures import verify
-            verify(block['observation'], block['project'], name)
+            verify(block['observation'], block['project'], name, report.get('udp_probes','fixed'))
         if name=='rogue_split' and set(block['queue_full'])!={'entry','exit'}:
             raise ValueError('missing queue check')
         net = block['network']
@@ -495,8 +529,14 @@ def main():
     p.add_argument('--group',choices=GROUPS,default='ab')
     p.add_argument('--network',choices=PROFILES)
     p.add_argument('--observe',action='store_true',help='separate short capture before the timed workload')
+    import scenarios
+    p.add_argument('--scenario',choices=scenarios.PROFILES,help='paired direct HTTP/2 and TUN application captures')
+    experimental = p.add_mutually_exclusive_group()
+    experimental.add_argument('--lab-udp-pad',action='store_true',help='temporary UDP batch framing on both Linux test peers')
+    experimental.add_argument('--lab-udp-resume',action='store_true',help='lab-only TLS resumption for the UDP lane')
+    p.add_argument('--udp-probes',choices=('fixed','varied'),default='fixed',help='short observation workload only')
     p.add_argument('--activity',action='store_true',help='observe two long-lived sockets with three 20 s application phases')
-    p.add_argument('--matched-https',action='store_true',help='also test GET with the client toolchain, with and without mTLS')
+    p.add_argument('--matched-https',action='store_true',help='also test HTTP/2 with the client toolchain, including parallel mTLS')
     p.add_argument('--https-mtu',type=int,choices=(1280,1420,1500),
                    help='add paired HTTPS controls and set outer MTU for clean A/B observations')
     p.add_argument('--gateway',default='rogue-gateway-dev:go-lab')
@@ -533,6 +573,16 @@ def main():
         p.error('use --group ab --only rogue_split or cycle.py full')
     if args.only == 'rogue_split':
         args.http2, args.flow_read = 'flows', 16384
+    altered = args.lab_udp_pad or args.lab_udp_resume
+    if args.scenario:
+        if (args.only!='rogue_split' or args.network!='clean' or args.seconds!=2 or args.https_mtu or
+                args.duplex or args.activity or altered or args.udp_probes!='fixed'):
+            p.error('--scenario requires clean rogue_split, two seconds and no other workload or overlay')
+        args.observe=True
+    if altered and args.only != 'rogue_split':
+        p.error('UDP experiments require the isolated rogue_split benchmark')
+    if args.udp_probes != 'fixed' and (not args.observe or args.activity or args.only != 'rogue_split'):
+        p.error('--udp-probes varied requires a short rogue_split observation')
     if args.activity:
         if (args.group!='ab' or args.http2!='flows' or args.network!='clean'
                 or args.https_mtu or args.duplex or args.seconds!=2):
@@ -563,14 +613,20 @@ def main():
     paths.extend([WIN/'stream_linux_test.go', WIN/'flow.go', WIN/'flow_tcp.go', WIN/'netstack.go', WIN/'flow_test.go'])
     if args.observe:
         paths.extend([HERE/'signatures.py', ROOT/'lab/aligned/observer.py', ROOT/'lab/aligned/capture.py',
+                      ROOT/'lab/traffic_detection/endpoints.py', ROOT/'lab/traffic_detection/prefixes.py',
+                      ROOT/'lab/traffic_detection/runtime.py',
                       ROOT/'lab/traffic_detection/classify.py', ROOT/'lab/traffic_detection/references.json'])
     if args.https_mtu:
-        paths.extend([HERE/'https_control.py',HERE/'web_fixture.py',HERE/'httpsprobe/main.go',
-                      ROOT/'lab/traffic_detection/prefixes.py',ROOT/'lab/traffic_detection/runtime.py'])
+        paths.extend([HERE/'https_control.py',HERE/'web_fixture.py',HERE/'httpsprobe/main.go'])
     if args.matched_https:
         paths.append(HERE/'httpsprobe/matched/main.go')
+    if altered:
+        import udp_overlay
+        paths.extend([HERE/'udp_overlay.py',HERE/'resume_overlay.py' if args.lab_udp_resume else udp_overlay.CODEC])
     if args.activity:
-        paths.extend([HERE/'activity.py',ROOT/'lab/traffic_detection/prefixes.py',ROOT/'lab/traffic_detection/runtime.py'])
+        paths.append(HERE/'activity.py')
+    if args.scenario:
+        paths.extend([HERE/'scenarios.py',HERE/'httpsprobe/scenario/main.go'])
     report = {'schema':'rogue-tun-comparison-v2','status':'incomplete','images':images,
               'seed':args.seed,'seconds':args.seconds,'duplex':args.duplex,'http2':args.http2,
               'shape_before':args.shape_before,'activity':args.activity,'flow_read':args.flow_read,'projects':[],
@@ -582,6 +638,10 @@ def main():
         report['go_gateway'] = dict(native,mode=args.queue_mode or 'adaptive')
         report['sources'].update(native['sources'])
         report['sources']['lab/gateway_image.py'] = sha(ROOT/'lab/gateway_image.py')
+    if args.observe:
+        report['endpoint_rules']='v2'
+    if args.udp_probes != 'fixed':
+        report['udp_probes'] = args.udp_probes
     args.output.open('x').close()
     def save():
         tmp = args.output.with_suffix('.'+secrets.token_hex(5)+'.tmp')
@@ -592,10 +652,15 @@ def main():
             root = Path(tmp)
             arch = cmd(['docker','image','inspect','--format','{{.Architecture}}',images['gateway']])
             env = dict(os.environ,GOOS='linux',GOARCH=arch,CGO_ENABLED='0',GOWORK='off')
-            cmd(['go','test','-c','-mod=readonly','-trimpath','-buildvcs=false','-o',str(root/'bench'),'.'],
+            overlay = [udp_overlay.build(cmd,root,WIN,env,report,args.lab_udp_resume)] if altered else []
+            cmd(['go','test','-c',*overlay,'-mod=readonly','-trimpath','-buildvcs=false','-o',str(root/'bench'),'.'],
                 cwd=WIN,env=env,timeout=120)
             report['go'] = cmd(['go','version'],cwd=WIN,env=env)
             report['binary_sha256'] = sha(root/'bench')
+            if args.scenario:
+                cmd(['go','build','-trimpath','-buildvcs=false','-o',str(root/'scenario'),
+                     str(HERE/'httpsprobe/scenario/main.go')],env=env,cwd=WIN,timeout=180)
+                report.update(scenario=args.scenario,scenario_binary=sha(root/'scenario'))
             if args.https_mtu:
                 cmd(['go','build','-trimpath','-buildvcs=false','-o',str(root/'webprobe'),
                      str(HERE/'httpsprobe/main.go')],env=env,timeout=180)
@@ -604,10 +669,10 @@ def main():
             if args.matched_https:
                 cmd(['go','build','-trimpath','-buildvcs=false','-o',str(root/'matched'),
                      str(HERE/'httpsprobe/matched/main.go')],env=env,cwd=WIN,timeout=180)
-                report['matched_https'] = dict(compiler=cmd(['go','version'],env=env,cwd=WIN),
+                report['matched_https'] = dict(parallel='primed',compiler=cmd(['go','version'],env=env,cwd=WIN),
                                                binary=sha(root/'matched'))
             with credentials(root,ROOT/'server/provision.py',images['pki'],cmd) as (deploy,peer,_):
-                if args.https_mtu:
+                if args.https_mtu or args.scenario:
                     report['certificate_sha256'] = sha(deploy/'runtime/server.crt')
                 for name, order in report['plan']:
                     work = root/(name+'-'+order[0])

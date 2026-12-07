@@ -2,6 +2,28 @@
 
 **Основная конфигурация** — Go, HTTP/2 `flows`, отдельный UDP (`rogue_split`), предел одного чтения 16 КиБ. [Назначения и скорости 7 декабря](../../research/tun-flow-20261207/README.md) · [Опорное измерение 6 декабря](../../research/tun-flow-20261206/README.md) · [Сборка шлюза Linux](../../server/go/README.md)
 
+## Двусторонний пинг и наблюдение со стороны сайта
+
+Для [готовых измерений](../../research/site-observer-20261207/README.md) нужен только Python. Сводка включает все пять маршрутов, TCP, обратный ICMP и обмен по TLS. Внешний наблюдатель использует тот же захват, что и команда `endpoints`. Оценки со стороны сайта в него не передаются.
+
+```sh
+python lab/traffic_detection/run.py site research/site-observer-20261207/pilot
+python lab/traffic_detection/run.py site research/site-observer-20261207/holdout --context research/site-observer-20261207/context.json
+python lab/traffic_detection/run.py endpoints research/site-observer-20261207/holdout/rogue_split.json
+```
+
+Для нового запуска нужны локальный Docker с Linux TUN и netem, OpenSSL в PATH, Go с зависимостями клиента и четыре образа из `IMAGES` в [раннере](site_experiment.py). Подсети `10.246.0.0/16` и `fd42:246:1::/64` должны быть свободны на стенде. Укажите новый каталог. Сборка браузера обращается к репозиторию Alpine. В самих измерениях используются только локальные образы и две сети Docker с `internal: true`.
+
+```sh
+docker build -t rogue-local-browser:rtt-20261207 - < lab/tun_compare/Browser.Dockerfile
+python lab/tun_compare/site_experiment.py state/site-new --browser --seed 73200 --modes rogue_split direct nat awg vless_tls
+python lab/traffic_detection/run.py site state/site-new
+```
+
+В PowerShell для сборки используйте `Get-Content lab/tun_compare/Browser.Dockerfile | docker build -t rogue-local-browser:rtt-20261207 -`. Для серии без Chromium пропустите сборку и уберите `--browser`. Для отладки можно выбрать один маршрут через `--modes`. Команда `site` проверяет полную серию. Вывод `--output` пишется только в новый файл.
+
+На каждом маршруте выполняются шесть нагрузок. Вначале идут чистая линия, задержки 20 и 50 мс в каждую сторону, затем 20 ± 5 мс, 20 мс с 3% случайных потерь и чистая линия с паузой приложения 40 мс. Задержка ставится на оба направления клиентского участка. Соединение транспорта сохраняется между профилями. После остановки пассивного сенсора отдельный Chromium проходит локальные DNS, HTTPS и WebRTC при 20 мс в каждую сторону. Браузер запускается без собственного sandbox в одноразовом контейнере без привилегий с пустым профилем, только локальной тестовой страницей и привязкой к ключу временного сертификата. Не используйте этот контейнер для внешних страниц. IPv6-проба проверяет только лабораторный адрес в клиентской сети.
+
 ## Проверка назначений и TCP
 
 Из корня проекта после [сборки Go](../../server/go/README.md) выполните команды с новыми именами отчётов. Для проверок Windows нужна [подготовленная остановленная VM с KVM](../../client/windows/acceptance/vm/README.md#проверка-приложения-flows). Последняя команда устанавливает готовый ZIP.
@@ -28,7 +50,60 @@ python lab/tun_compare/flows_qa.py --gateway rogue-log-check-gateway --vps-probe
 
 С ключом `--archive` сценарий проверяет GUI и CLI с эхо-сервисом и DNS на `10.246.3.10`, а также прямой маршрут к `77.88.8.8` внутри изолированного маршрутизатора. В отчёт входят контрольные суммы ZIP и шлюза, результаты DPAPI, CA, SAN, WFP, смены сети, переподключения и проверок двух TAP.
 
+## Проверка на приложениях curl и pip
+
+[Результаты](../../research/real-apps-20261207/README.md) · [Сбор и пересчёт пар](real_apps.py) · [Тестовый HTTPS-сервис](app_fixture.py)
+
+Для подбора нагрузки по ранее выгруженному локальному журналу используйте `python lab/tun_compare/client_profile.py state/client.jsonl`. Команда читает один файл, выводит только сводку максимум восьми последних интервалов с начала последнего запуска и не подключается к сети. Пик параллельности берётся по максимуму. Итоги процесса, прямые маршруты и идентификаторы в расчёт не входят. При ротации файла `start_seen=false` означает, что начало процесса в нём отсутствует. Эти агрегаты не позволяют восстановить порядок пакетов.
+
+Из корня проекта первые две команды работают без Docker. Последняя собирает новые данные во внутренних сетях Docker и требует свободного каталога, локальных образов из `IMAGES`, компилятора Go и трёх колёс в `wheelhouse` из `requirements.txt`. Для отдельного опыта добавьте `--cases curl-8`, `curl-64`, `curl-110` или `pip`.
+
+```powershell
+python lab/tun_compare/real_apps.py research/real-apps-20261207
+python lab/traffic_detection/run.py endpoints research/real-apps-20261207/curl-110.json
+python lab/tun_compare/real_apps.py state/real-apps-new --collect
+```
+
+Пересылка действующего подключения в Docker не требуется. Каждая пара создаёт новый проект, новый сертификат и проверяет одинаковые файлы напрямую и через тестовый Rogue. Временные каталоги приложений находятся в памяти, для скачивания пакетов доступно только локальное хранилище. Никакие пользовательские журналы в контейнеры не монтируются.
+
+## Проверка наблюдателя на одинаковых прикладных сценариях
+
+[Результаты и ограничения](../../research/observer-validation-20261207/README.md) · [План и пересчёт](observer_validation.py) · [Расписания](scenarios.py) · [Приложение](httpsprobe/scenario/main.go)
+
+Для проверки архива без Docker выполните первую команду. Вторая собирает новую серию во внутренних сетях Docker с ранее подготовленным локальным образом. Укажите свободный каталог. В начале сохраняются расписания, версии правил и SHA-256 исходников. При повторе с теми же seed будут воспроизведены те же расписания.
+
+```powershell
+python lab/tun_compare/observer_validation.py research/observer-validation-20261207/holdout
+python lab/tun_compare/observer_validation.py state/new-observer --collect rogue-gateway-dev:observer-20261207 --output state/new-observer/summary.json
+```
+
+Для одного опыта доступна команда `python lab/tun_compare/run.py --only rogue_split --network clean --seconds 2 --scenario rpc --seed 73101 --gateway rogue-gateway-dev:observer-20261207 --output state/new-rpc.json`. Сценарии `rpc`, `browse`, `voice`, `game`, `video`, `idle` и `sync` задают порядок сообщений, паузы и длины в обоих направлениях. Для прямой проверки используются обычные потоки HTTP/2 с mTLS и, при нескольких соединениях, отдельный контроль с возобновлением TLS. Затем то же расписание проходит через TUN. Сенсор видит внешний TCP, приложение сверяет каждый ответ. Две секунды после наблюдения проверяют работоспособность стенда и не используются для выводов о скорости.
+
+## Внешние признаки отдельного UDP-канала
+
+[Сравнение до и после 7 декабря](../../research/udp-shape-20261207/README.md) включает два независимых опыта с временными сборками Linux. Пересчёт сохранённых пар и 42 контрольных наблюдений HTTPS работает без Docker.
+
+```powershell
+$dir = "research/udp-shape-20261207"
+python lab/tun_compare/udp_ab.py $dir
+python lab/tun_compare/udp_ab.py "$dir/resume" --cases clean-1 delay
+python lab/tun_compare/udp_ab.py "$dir/resume/repeat" --cases delay-2 delay-3 loss
+go test lab/tun_compare/udp_shape/codec.go lab/tun_compare/udp_shape/codec_test.go
+```
+
+Для новых измерений нужны локальные образы стенда и свободные имена каталогов. Команды запускаются последовательно. Каждый замер создаёт отдельный проект во внутренних сетях Docker. Ключи, файлы `go -overlay` и бинарные файлы эксперимента находятся во временном каталоге. Штатный клиент, сервер и образы остаются без изменений.
+
+```powershell
+$image = "rogue-gateway-dev:observer-20261207"
+python lab/tun_compare/udp_ab.py state/pad-new --run pad --gateway $image --output state/pad-new/summary.json
+python lab/tun_compare/udp_ab.py state/resume-new --run resume --gateway $image --cases clean-1 delay delay-2 delay-3 loss --output state/resume-new/summary.json
+```
+
+[План пар](udp_ab.py) задаёт профиль, длительность, seed и порядок сборок. В `run.py` ключи `--lab-udp-pad` и `--lab-udp-resume` взаимоисключающие и доступны только для `rogue_split`. Контроль `--udp-probes varied` меняет размеры семи датаграмм в короткой записи. Во время двустороннего замера нагрузка у обеих сборок одинакова. Для незавершённой пары повторите **обе** сборки в новом каталоге с `--cases` и именем опыта. Не включайте незавершённые прогоны в сводку.
+
 ## Порядок проверки
+
+Для [пассивной оценки адреса](../PACKET_CAPTURE.md#оценка-адреса-по-нескольким-потокам) используйте отдельный прогон с `--observe`. При `--matched-https` к обычным GET добавляется пара одновременных соединений HTTP/2 с взаимной аутентификацией. Один клиент делает короткие запросы и получает большой ответ, второй опрашивает сервис в ходе загрузки. [Команды и результаты](../../research/observer-20261207/README.md)
 
 Из корня проекта используйте Python 3.11+ и [cycle.py](cycle.py) или `./lab.sh tun-cycle`. Каждый этап запускается отдельно.
 

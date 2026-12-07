@@ -61,5 +61,5 @@ case "${1:-up}" in
    ;;
  verify) python3 lab/verify.py; python3 lab/verify_h2.py ;;
  failover) python3 lab/verify_failover.py "${2:-2}" ;;
- *) echo "Usage: $0 [up|down|smoke [seed] [per-group]|full [seed] [per-group]|compare [report1 report2]|tun-cycle {unit|quick|confirm|full|list|show|pin|cleanup|resolve}|tun-compare --output FILE [--seconds N]|tun-audit FILE|detect {evaluate|inspect|prefixes}|test|vps-test [--subnet CIDR]|verify|failover [per-load]]"; exit 2 ;;
+ *) echo "Usage: $0 [up|down|smoke [seed] [per-group]|full [seed] [per-group]|compare [report1 report2]|tun-cycle {unit|quick|confirm|full|list|show|pin|cleanup|resolve}|tun-compare --output FILE [--seconds N]|tun-audit FILE|detect {evaluate|inspect|prefixes|endpoints|site}|test|vps-test [--subnet CIDR]|verify|failover [per-load]]"; exit 2 ;;
 esac

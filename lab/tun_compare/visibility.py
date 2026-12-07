@@ -45,7 +45,7 @@ def evidence(reports):
                 raw=json.loads(gzip.decompress(base64.b64decode(obs['metadata_gzip_base64'])))
                 for flow,decision in zip(obs['flows'],raw['vpn_detection']['flows'],strict=True):
                     group='https' if label in p['https'] else ('main' if flow['phase']=='tcp' else 'udp')
-                    if label.startswith('matched-'):
+                    if label.startswith('matched-') or label == 'parallel-mutual':
                         group=label
                     if group=='main' and decision['behavior'].get('distances'):
                         components[mtu].append(contributions(raw,decision))
@@ -110,7 +110,7 @@ def main():
         print(folder)
         for mtu,row in sorted(evidence(reports).items()):
             print('MTU',mtu,'reference',row['reference'])
-            for label in ('main','udp','https','matched-plain','matched-mutual'):
+            for label in ('main','udp','https','matched-plain','matched-mutual','parallel-mutual'):
                 if label not in row:
                     continue
                 g=row[label]

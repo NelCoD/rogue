@@ -7,7 +7,7 @@ import os
 import secrets
 import socket
 
-from workload import CLIENT, LEFT, SERVER, RESOURCE, TCP, block, exact, SIZE
+from workload import CLIENT, LEFT, SERVER, RESOURCE, TCP, block, exact, SIZE, VARIED_PROBES
 
 
 def short_download():
@@ -53,6 +53,8 @@ def inspect(data, project, name):
         rows.append({'flow': fid, 'phase': 'tcp' if packets[0]['capture_elapsed_ns'] < before_udp else 'udp',
                      'prefix': list(starts[fid]) if starts[fid] is not None else None,
                      'packets': len(packets), 'verdict': flow['verdict'], 'reason': flow['reason']})
+    if name=='scenario' and rows:
+        return [dict(r,phase='before_app' if r['phase']=='tcp' else 'during_app') for r in rows]
     if not rows or rows[0]['phase'] != 'tcp':
         raise ValueError('no initial traffic')
     if name in ('rogue', 'rogue_split'):
@@ -62,7 +64,10 @@ def inspect(data, project, name):
     return rows
 
 
-def verify(observation, project, name):
+def verify(observation, project, name, probes='fixed'):
+    if (probes not in ('fixed','varied') or
+            observation.get('udp_sizes') != (list(VARIED_PROBES) if probes=='varied' else None)):
+        raise ValueError('unexpected UDP observation workload')
     archive = base64.b64decode(observation['metadata_gzip_base64'], validate=True)
     if (hashlib.sha256(archive).hexdigest() != observation['sha256']
             or observation['verified_bytes'] != 4 * SIZE or observation['udp_replies'] != 7):
@@ -71,7 +76,7 @@ def verify(observation, project, name):
         raise ValueError('flow evidence changed')
 
 
-def observe(cmd, compose, work, project, image, name, start_client, app):
+def observe(cmd, compose, work, project, image, name, start_client, app, probes='fixed'):
     from aligned import capture
     port, protocol = (51820, 'udp') if name == 'awg' else (4433, 'tcp')
     sensor = capture.start(cmd, compose, work, os.environ, project, image, 'router', LEFT, CLIENT, port, protocol)
@@ -80,14 +85,16 @@ def observe(cmd, compose, work, project, image, name, start_client, app):
         count = int(cmd([*compose, 'exec', '-T', '--user', '65534:65534', 'client',
                          'python3', '/work/tun_compare/signatures.py'], timeout=20))
         capture.checkpoint(cmd, sensor, 1)
-        replies = sum(t is not None for t in app('warm'))
+        replies = sum(t is not None for t in app('varied' if probes=='varied' else 'warm'))
     finally:
         data = capture.stop(cmd, sensor)
     archive = gzip.compress(json.dumps(data, separators=(',', ':')).encode(), mtime=0)
     result = {'metadata_gzip_base64': base64.b64encode(archive).decode(),
               'sha256': hashlib.sha256(archive).hexdigest(), 'verified_bytes': count, 'udp_replies': replies,
               'flows': inspect(data, project, name)}
-    verify(result, project, name)
+    if probes == 'varied':
+        result['udp_sizes'] = list(VARIED_PROBES)
+    verify(result, project, name, probes)
     return result
 
 

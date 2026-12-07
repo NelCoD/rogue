@@ -1,0 +1,1584 @@
+{
+  "schema": "rogue-site-summary-v1",
+  "action": "observe_only",
+  "margin_ms": 10.0,
+  "inputs_lf_sha256": {
+    "direct": "91774d2b632e9a6c1ec7bc04ca32e4957b1bb01a88854c652f1ef57bedc06329",
+    "nat": "b8ec38cd03a13ab682a29dfbb5417569d5ef89b06de7ecb4c772f0bed5fa24d1",
+    "rogue_split": "6440e38e1970d860d43f182cc5ba1f85ecc38313ca49510229f2dbfa62983bf8",
+    "vless_tls": "dd8c29279a41247637f90f39495362523e60fd34f49236d5f43f1e5676c0b5d5",
+    "awg": "5d8a07017ebd7d322d9459615e499eab5883a61b404b8eed365aab1fd0387881"
+  },
+  "passive_counts": {
+    "inconclusive": 4,
+    "high_tunnel_evidence": 1
+  },
+  "results": {
+    "direct": {
+      "passive": {
+        "schema": "rogue-lab-endpoint-v2",
+        "lab_ipv4": "10.246.1.254",
+        "action": "observe_only",
+        "verdict": "inconclusive",
+        "evidence": [],
+        "references_sha256": "e0deb581c8024a565ae937d3e761f4d7b32a00c2932bffb96c23caa4d688f24a",
+        "flows": 18,
+        "flow_verdicts": {
+          "inconclusive": 18
+        },
+        "tcp_lengths": "from_headers",
+        "reason": "no_corroborated_signal"
+      },
+      "site": {
+        "clean": {
+          "app": {
+            "n": 30,
+            "median_ms": 0.1725,
+            "p95_ms": 0.266
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 0.082,
+            "p95_ms": 0.094
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.0605,
+            "p95_ms": 0.077
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.087,
+              "p95_ms": 0.189
+            }
+          },
+          "app_minus_icmp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.1125,
+              "p95_ms": 0.193
+            }
+          }
+        },
+        "delay": {
+          "app": {
+            "n": 30,
+            "median_ms": 40.375,
+            "p95_ms": 40.503
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 40.211,
+            "p95_ms": 40.263
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 40.215,
+            "p95_ms": 40.28
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.18,
+              "p95_ms": 0.271
+            }
+          },
+          "app_minus_icmp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.178,
+              "p95_ms": 0.253
+            }
+          }
+        },
+        "far": {
+          "app": {
+            "n": 30,
+            "median_ms": 100.453,
+            "p95_ms": 100.568
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 100.2545,
+            "p95_ms": 100.314
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 100.238,
+            "p95_ms": 100.304
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.182,
+              "p95_ms": 0.277
+            }
+          },
+          "app_minus_icmp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.2055,
+              "p95_ms": 0.34
+            }
+          }
+        },
+        "jitter": {
+          "app": {
+            "n": 30,
+            "median_ms": 41.2495,
+            "p95_ms": 46.667
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 39.5875,
+            "p95_ms": 40.845
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 40.161,
+            "p95_ms": 47.51
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 1.2055,
+              "p95_ms": 5.827
+            }
+          },
+          "app_minus_icmp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.0935,
+              "p95_ms": 7.336
+            }
+          }
+        },
+        "loss": {
+          "app": {
+            "n": 30,
+            "median_ms": 40.3915,
+            "p95_ms": 40.493
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 40.2195,
+            "p95_ms": 40.273
+          },
+          "icmp": {
+            "n": 29,
+            "median_ms": 40.218,
+            "p95_ms": 40.376
+          },
+          "icmp_timeouts": 1,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.1875,
+              "p95_ms": 0.281
+            }
+          },
+          "app_minus_icmp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 29,
+              "median_ms": 0.152,
+              "p95_ms": 0.252
+            }
+          }
+        },
+        "slow_app": {
+          "app": {
+            "n": 30,
+            "median_ms": 40.4315,
+            "p95_ms": 40.513
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 16.715,
+            "p95_ms": 31.05
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.1135,
+            "p95_ms": 0.13
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 23.727,
+              "p95_ms": 38.912
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.326,
+              "p95_ms": 40.402
+            }
+          }
+        }
+      },
+      "two_points": {
+        "clean": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 10
+        },
+        "delay": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "far": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "jitter": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "loss": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "slow_app": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        }
+      },
+      "line_drops": {
+        "clean": 0,
+        "delay": 0,
+        "far": 0,
+        "jitter": 0,
+        "loss": 3,
+        "slow_app": 0
+      },
+      "browser": {
+        "version": "Chromium 158.0.8127.107 Alpine Linux",
+        "dns": "same_peer",
+        "stun": "same_peer",
+        "dns_types": [
+          1,
+          28
+        ],
+        "ice": "complete",
+        "reflexive": "same_peer",
+        "client_address_in_ice": false,
+        "ipv6_lan": "reachable",
+        "zone": "Europe/Moscow",
+        "offset_min": 180,
+        "fetch_median_ms": 41.5
+      }
+    },
+    "nat": {
+      "passive": {
+        "schema": "rogue-lab-endpoint-v2",
+        "lab_ipv4": "10.246.1.254",
+        "action": "observe_only",
+        "verdict": "inconclusive",
+        "evidence": [],
+        "references_sha256": "e0deb581c8024a565ae937d3e761f4d7b32a00c2932bffb96c23caa4d688f24a",
+        "flows": 18,
+        "flow_verdicts": {
+          "inconclusive": 18
+        },
+        "tcp_lengths": "from_headers",
+        "reason": "no_corroborated_signal"
+      },
+      "site": {
+        "clean": {
+          "app": {
+            "n": 30,
+            "median_ms": 0.19,
+            "p95_ms": 0.275
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 0.0965,
+            "p95_ms": 0.135
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.037,
+            "p95_ms": 0.057
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.102,
+              "p95_ms": 0.179
+            }
+          },
+          "app_minus_icmp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.1525,
+              "p95_ms": 0.227
+            }
+          }
+        },
+        "delay": {
+          "app": {
+            "n": 30,
+            "median_ms": 40.399,
+            "p95_ms": 40.483
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 40.243,
+            "p95_ms": 40.276
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.0785,
+            "p95_ms": 0.091
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.1575,
+              "p95_ms": 0.24
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.322,
+              "p95_ms": 40.405
+            }
+          }
+        },
+        "far": {
+          "app": {
+            "n": 30,
+            "median_ms": 100.467,
+            "p95_ms": 100.527
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 100.297,
+            "p95_ms": 100.328
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.0825,
+            "p95_ms": 0.097
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.1755,
+              "p95_ms": 0.23
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 100.385,
+              "p95_ms": 100.446
+            }
+          }
+        },
+        "jitter": {
+          "app": {
+            "n": 30,
+            "median_ms": 39.3895,
+            "p95_ms": 48.882
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 40.157,
+            "p95_ms": 42.684
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.077,
+            "p95_ms": 0.086
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": -0.3185,
+              "p95_ms": 6.306
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 39.317,
+              "p95_ms": 48.816
+            }
+          }
+        },
+        "loss": {
+          "app": {
+            "n": 30,
+            "median_ms": 40.3975,
+            "p95_ms": 40.509
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 40.2355,
+            "p95_ms": 40.311
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.078,
+            "p95_ms": 0.123
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.172,
+              "p95_ms": 0.256
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.3255,
+              "p95_ms": 40.421
+            }
+          }
+        },
+        "slow_app": {
+          "app": {
+            "n": 30,
+            "median_ms": 40.4325,
+            "p95_ms": 40.585
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 17.935,
+            "p95_ms": 29.737
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.0665,
+            "p95_ms": 0.101
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 22.4625,
+              "p95_ms": 30.93
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.3635,
+              "p95_ms": 40.533
+            }
+          }
+        }
+      },
+      "two_points": {
+        "clean": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 10
+        },
+        "delay": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "far": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "jitter": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "loss": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "slow_app": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        }
+      },
+      "line_drops": {
+        "clean": 0,
+        "delay": 0,
+        "far": 0,
+        "jitter": 0,
+        "loss": 1,
+        "slow_app": 0
+      },
+      "browser": {
+        "version": "Chromium 158.0.8127.107 Alpine Linux",
+        "dns": "same_peer",
+        "stun": "same_peer",
+        "dns_types": [
+          1,
+          28
+        ],
+        "ice": "complete",
+        "reflexive": "same_peer",
+        "client_address_in_ice": false,
+        "ipv6_lan": "reachable",
+        "zone": "Europe/Moscow",
+        "offset_min": 180,
+        "fetch_median_ms": 41.6
+      }
+    },
+    "rogue_split": {
+      "passive": {
+        "schema": "rogue-lab-endpoint-v2",
+        "lab_ipv4": "10.246.1.254",
+        "action": "observe_only",
+        "verdict": "inconclusive",
+        "evidence": [],
+        "references_sha256": "e0deb581c8024a565ae937d3e761f4d7b32a00c2932bffb96c23caa4d688f24a",
+        "flows": 2,
+        "flow_verdicts": {
+          "inconclusive": 2
+        },
+        "tcp_lengths": "from_headers",
+        "reason": "no_corroborated_signal"
+      },
+      "site": {
+        "clean": {
+          "app": {
+            "n": 30,
+            "median_ms": 0.537,
+            "p95_ms": 0.629
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 0.296,
+            "p95_ms": 0.371
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.045,
+            "p95_ms": 0.047
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.2475,
+              "p95_ms": 0.442
+            }
+          },
+          "app_minus_icmp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.4945,
+              "p95_ms": 0.582
+            }
+          }
+        },
+        "delay": {
+          "app": {
+            "n": 30,
+            "median_ms": 40.949,
+            "p95_ms": 41.182
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 0.0385,
+            "p95_ms": 14.757
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.0755,
+            "p95_ms": 0.094
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.875,
+              "p95_ms": 41.13
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.869,
+              "p95_ms": 41.105
+            }
+          }
+        },
+        "far": {
+          "app": {
+            "n": 30,
+            "median_ms": 101.087,
+            "p95_ms": 101.275
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 0.039,
+            "p95_ms": 0.042
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.0825,
+            "p95_ms": 0.102
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 101.047,
+              "p95_ms": 101.236
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 101.004,
+              "p95_ms": 101.195
+            }
+          }
+        },
+        "jitter": {
+          "app": {
+            "n": 30,
+            "median_ms": 42.099,
+            "p95_ms": 48.876
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 3.643,
+            "p95_ms": 15.759
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.066,
+            "p95_ms": 0.084
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 37.8085,
+              "p95_ms": 44.56
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 42.0205,
+              "p95_ms": 48.801
+            }
+          }
+        },
+        "loss": {
+          "app": {
+            "n": 30,
+            "median_ms": 40.917,
+            "p95_ms": 41.086
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 0.035,
+            "p95_ms": 22.55
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.069,
+            "p95_ms": 0.084
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.794,
+              "p95_ms": 41.032
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.843,
+              "p95_ms": 41.019
+            }
+          }
+        },
+        "slow_app": {
+          "app": {
+            "n": 30,
+            "median_ms": 40.92,
+            "p95_ms": 41.074
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 9.303,
+            "p95_ms": 14.756
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.0675,
+            "p95_ms": 0.085
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 31.6415,
+              "p95_ms": 36.281
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.8595,
+              "p95_ms": 41.006
+            }
+          }
+        }
+      },
+      "two_points": {
+        "clean": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 20
+        },
+        "delay": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "far": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "jitter": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "loss": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "slow_app": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        }
+      },
+      "line_drops": {
+        "clean": 0,
+        "delay": 0,
+        "far": 0,
+        "jitter": 0,
+        "loss": 1,
+        "slow_app": 0
+      },
+      "browser": {
+        "version": "Chromium 158.0.8127.107 Alpine Linux",
+        "dns": "same_peer",
+        "stun": "same_peer",
+        "dns_types": [
+          1,
+          28
+        ],
+        "ice": "complete",
+        "reflexive": "same_peer",
+        "client_address_in_ice": false,
+        "ipv6_lan": "reachable",
+        "zone": "Europe/Moscow",
+        "offset_min": 180,
+        "fetch_median_ms": 42.4
+      }
+    },
+    "vless_tls": {
+      "passive": {
+        "schema": "rogue-lab-endpoint-v2",
+        "lab_ipv4": "10.246.1.254",
+        "action": "observe_only",
+        "verdict": "inconclusive",
+        "evidence": [],
+        "references_sha256": "e0deb581c8024a565ae937d3e761f4d7b32a00c2932bffb96c23caa4d688f24a",
+        "flows": 18,
+        "flow_verdicts": {
+          "inconclusive": 18
+        },
+        "tcp_lengths": "from_headers",
+        "reason": "no_corroborated_signal"
+      },
+      "site": {
+        "clean": {
+          "app": {
+            "n": 30,
+            "median_ms": 0.4525,
+            "p95_ms": 0.515
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 0.2515,
+            "p95_ms": 0.321
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.037,
+            "p95_ms": 0.053
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.203,
+              "p95_ms": 0.353
+            }
+          },
+          "app_minus_icmp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.416,
+              "p95_ms": 0.478
+            }
+          }
+        },
+        "delay": {
+          "app": {
+            "n": 30,
+            "median_ms": 40.6875,
+            "p95_ms": 40.917
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 0.0345,
+            "p95_ms": 0.039
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.0675,
+            "p95_ms": 0.123
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.655,
+              "p95_ms": 40.888
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.588,
+              "p95_ms": 40.85
+            }
+          }
+        },
+        "far": {
+          "app": {
+            "n": 30,
+            "median_ms": 100.8145,
+            "p95_ms": 100.961
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 0.035,
+            "p95_ms": 0.038
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.0745,
+            "p95_ms": 0.101
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 100.779,
+              "p95_ms": 100.931
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 100.74,
+              "p95_ms": 100.874
+            }
+          }
+        },
+        "jitter": {
+          "app": {
+            "n": 30,
+            "median_ms": 39.4665,
+            "p95_ms": 47.462
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 8.2505,
+            "p95_ms": 22.206
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.0695,
+            "p95_ms": 0.094
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 33.5995,
+              "p95_ms": 43.849
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 39.389,
+              "p95_ms": 47.408
+            }
+          }
+        },
+        "loss": {
+          "app": {
+            "n": 30,
+            "median_ms": 40.799,
+            "p95_ms": 286.693
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 0.0335,
+            "p95_ms": 0.038
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.0705,
+            "p95_ms": 0.087
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.7675,
+              "p95_ms": 286.663
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.732,
+              "p95_ms": 286.614
+            }
+          }
+        },
+        "slow_app": {
+          "app": {
+            "n": 30,
+            "median_ms": 40.783,
+            "p95_ms": 40.963
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 12.4405,
+            "p95_ms": 26.699
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.0675,
+            "p95_ms": 0.086
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 28.3545,
+              "p95_ms": 37.56
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.7125,
+              "p95_ms": 40.891
+            }
+          }
+        }
+      },
+      "two_points": {
+        "clean": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 20
+        },
+        "delay": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "far": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "jitter": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "loss": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "slow_app": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        }
+      },
+      "line_drops": {
+        "clean": 0,
+        "delay": 0,
+        "far": 0,
+        "jitter": 0,
+        "loss": 3,
+        "slow_app": 0
+      },
+      "browser": {
+        "version": "Chromium 158.0.8127.107 Alpine Linux",
+        "dns": "same_peer",
+        "stun": "same_peer",
+        "dns_types": [
+          1,
+          28
+        ],
+        "ice": "complete",
+        "reflexive": "same_peer",
+        "client_address_in_ice": false,
+        "ipv6_lan": "reachable",
+        "zone": "Europe/Moscow",
+        "offset_min": 180,
+        "fetch_median_ms": 42.05
+      }
+    },
+    "awg": {
+      "passive": {
+        "schema": "rogue-lab-endpoint-v2",
+        "lab_ipv4": "10.246.1.254",
+        "action": "observe_only",
+        "verdict": "high_tunnel_evidence",
+        "evidence": [
+          {
+            "rule": "linked_udp_and_exchange",
+            "flows": [
+              1
+            ],
+            "protocols": [
+              "wireguard"
+            ]
+          }
+        ],
+        "references_sha256": "e0deb581c8024a565ae937d3e761f4d7b32a00c2932bffb96c23caa4d688f24a",
+        "flows": 1,
+        "flow_verdicts": {
+          "protocol_match": 1
+        },
+        "reason": "corroborated"
+      },
+      "site": {
+        "clean": {
+          "app": {
+            "n": 30,
+            "median_ms": 0.5365,
+            "p95_ms": 0.618
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 0.4445,
+            "p95_ms": 0.515
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.037,
+            "p95_ms": 0.046
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.066,
+              "p95_ms": 0.133
+            }
+          },
+          "app_minus_icmp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.4995,
+              "p95_ms": 0.58
+            }
+          }
+        },
+        "delay": {
+          "app": {
+            "n": 30,
+            "median_ms": 40.8385,
+            "p95_ms": 41.008
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 40.7175,
+            "p95_ms": 40.744
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.071,
+            "p95_ms": 0.084
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.155,
+              "p95_ms": 0.331
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.7765,
+              "p95_ms": 40.93
+            }
+          }
+        },
+        "far": {
+          "app": {
+            "n": 30,
+            "median_ms": 101.038,
+            "p95_ms": 101.235
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 100.8705,
+            "p95_ms": 100.913
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.076,
+            "p95_ms": 0.097
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.172,
+              "p95_ms": 0.37
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 100.9655,
+              "p95_ms": 101.162
+            }
+          }
+        },
+        "jitter": {
+          "app": {
+            "n": 30,
+            "median_ms": 40.573,
+            "p95_ms": 45.863
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 40.161,
+            "p95_ms": 44.81
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.0725,
+            "p95_ms": 0.087
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": -0.5825,
+              "p95_ms": 4.847
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.5,
+              "p95_ms": 45.785
+            }
+          }
+        },
+        "loss": {
+          "app": {
+            "n": 30,
+            "median_ms": 40.907,
+            "p95_ms": 41.105
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 40.7355,
+            "p95_ms": 40.971
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.0725,
+            "p95_ms": 0.087
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "below_margin",
+            "above": 0,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 0.146,
+              "p95_ms": 0.341
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.8395,
+              "p95_ms": 41.018
+            }
+          }
+        },
+        "slow_app": {
+          "app": {
+            "n": 30,
+            "median_ms": 41.032,
+            "p95_ms": 41.145
+          },
+          "tcp": {
+            "n": 30,
+            "median_ms": 21.0965,
+            "p95_ms": 30.259
+          },
+          "icmp": {
+            "n": 30,
+            "median_ms": 0.074,
+            "p95_ms": 0.095
+          },
+          "icmp_timeouts": 0,
+          "app_minus_tcp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 19.9785,
+              "p95_ms": 31.083
+            }
+          },
+          "app_minus_icmp": {
+            "status": "review",
+            "above": 3,
+            "usable_sessions": 3,
+            "paired": {
+              "n": 30,
+              "median_ms": 40.954,
+              "p95_ms": 41.072
+            }
+          }
+        }
+      },
+      "two_points": {
+        "clean": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 20
+        },
+        "delay": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "far": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "jitter": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "loss": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        },
+        "slow_app": {
+          "status": "measured",
+          "events": 30,
+          "matched": 30,
+          "shifted": 0
+        }
+      },
+      "line_drops": {
+        "clean": 0,
+        "delay": 0,
+        "far": 0,
+        "jitter": 0,
+        "loss": 1,
+        "slow_app": 0
+      },
+      "browser": {
+        "version": "Chromium 158.0.8127.107 Alpine Linux",
+        "dns": "same_peer",
+        "stun": "same_peer",
+        "dns_types": [
+          1,
+          28
+        ],
+        "ice": "complete",
+        "reflexive": "same_peer",
+        "client_address_in_ice": false,
+        "ipv6_lan": "reachable",
+        "zone": "Europe/Moscow",
+        "offset_min": 180,
+        "fetch_median_ms": 42.4
+      }
+    }
+  },
+  "site_analyzer_sha256": "589cda0ece8d3b05c0d2e2ed20b593ca4487229bffd247d3291e595cb588bee4",
+  "external_context": {
+    "schema": "rogue-site-context-v1",
+    "action": "observe_only",
+    "exit_zone": "Europe/Warsaw",
+    "offset_delta_min": 120,
+    "providers": [
+      "2ip.io (example)"
+    ],
+    "asns": [],
+    "asn_conflict": false,
+    "hosting": true,
+    "reputation": null,
+    "prefix_history": null
+  },
+  "references_sha256": "e0deb581c8024a565ae937d3e761f4d7b32a00c2932bffb96c23caa4d688f24a",
+  "classifier_sha256": "a50caa7ac74a89a27b12f020a01df32943b4828426960362b2f628633b93b560"
+}

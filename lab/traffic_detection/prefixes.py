@@ -4,7 +4,11 @@ import gzip
 import json
 
 
-def starts(capture):
+def has_data(packet, exact):
+    return packet['tcp_payload_bytes'] > 0 if exact else packet['ip_bytes'] > 60
+
+
+def starts(capture, *, exact=False):
     """Signed IP sizes on this IPv4 lab link. >60 is a proxy, not a payload parser."""
     packets = defaultdict(list)
     for packet in capture['packets']:
@@ -32,7 +36,7 @@ def starts(capture):
                 if syn_ack or not flags['ack'] or direction != 'server_to_client':
                     break
                 syn_ack = True
-            if size > 60 and not flags['syn']:
+            if has_data(packet, exact) and not flags['syn']:
                 if not syn_ack:
                     break
                 sizes.append(size if direction == 'client_to_server' else -size)

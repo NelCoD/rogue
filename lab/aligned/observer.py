@@ -21,6 +21,11 @@ def parse_frame(frame, local, remote, port, protocol):
             if ether not in (0x8100,0x88a8): break
             ether=int.from_bytes(frame[offset+2:offset+4],'big'); offset+=4
         ip=frame[offset:]; ihl=(ip[0]&15)*4; flags=ip[ihl+13]
+        header=(ip[ihl+12] >> 4)*4
+        if header < 20 or ihl+header > result['ip_bytes']:
+            return 'invalid_tcp_header'
+        # A SACK or timestamp ACK can exceed 60 bytes without carrying data.
+        result['tcp_payload_bytes']=result['ip_bytes']-ihl-header
         result['tcp_flags']={'syn':bool(flags&2),'ack':bool(flags&16),'fin':bool(flags&1),'rst':bool(flags&4)}
     return result
 
@@ -31,6 +36,8 @@ class Collector(collector_base):
         super().observe(record,now_ns)
         if len(self.packets)>before and isinstance(record,dict):
             self.packets[-1]['tcp_flags']=record.get('tcp_flags')
+            if 'tcp_payload_bytes' in record:
+                self.packets[-1]['tcp_payload_bytes']=record['tcp_payload_bytes']
 
     def report(self,*args,**kwargs):
         result=super().report(*args,**kwargs)

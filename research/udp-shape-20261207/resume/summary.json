@@ -1,0 +1,292 @@
+{
+  "schema": "rogue-udp-shape-ab-v1",
+  "builds": {
+    "before": [
+      "c0e29f12ce6e3e669dc0005aad28a7e17a6da660c8f7c07a54e442dc096c8b53",
+      "6136a5e468e59a63d5b75af40c11a81debfc5d462b20d9fe8130b72b115869ca"
+    ],
+    "after": [
+      "86053f64e13ba7101977ee28bd29b11f3127b936f3ad2bdec2677f518b0009ce",
+      "2d3a3fc0b544656e20c7c34410169edc249e9811b95c5e2a6a916bcf2549ac74"
+    ]
+  },
+  "counts": {
+    "before": {
+      "high": 2,
+      "bulk_and_echo": 2,
+      "behavior_only": 2,
+      "relaxed": 2
+    },
+    "after": {
+      "high": 0,
+      "bulk_and_echo": 2,
+      "behavior_only": 0,
+      "relaxed": 0
+    }
+  },
+  "controls": {
+    "total": 42,
+    "strict": 0,
+    "relaxed": 0,
+    "behavior_only": 0,
+    "bulk_and_echo": 0
+  },
+  "median_clean_paired_change_pct": {
+    "download": -0.6302220263099012,
+    "upload": -2.132634263851496
+  },
+  "pairs": {
+    "clean-1": {
+      "experiment": "udp-tls-resume-v1",
+      "seed": 71201,
+      "profile": "clean",
+      "seconds": 15,
+      "probes": "fixed",
+      "before": {
+        "project": "rogue-tun-perf-6b764885a335",
+        "verdict": "high_tunnel_evidence",
+        "strict_pair": true,
+        "relaxed_pair": true,
+        "behavior_only": true,
+        "bulk_and_echo": true,
+        "flows": {
+          "1": {
+            "opening": [
+              1595,
+              2138,
+              676
+            ],
+            "start": 714047201,
+            "end": 1607038691,
+            "setup_turns": 8,
+            "large_ip_bytes": 327961,
+            "short_pairs": 1,
+            "consecutive_pairs": 1,
+            "similar_pairs": 1,
+            "ip_bytes": 352879
+          },
+          "2": {
+            "opening": [
+              1595,
+              2139,
+              676
+            ],
+            "start": 1607197335,
+            "end": 1660139179,
+            "setup_turns": 17,
+            "large_ip_bytes": 0,
+            "short_pairs": 7,
+            "consecutive_pairs": 7,
+            "similar_pairs": 8,
+            "ip_bytes": 7924
+          }
+        },
+        "udp_outer_bytes": 7924,
+        "performance": {
+          "download": 457.86530453333336,
+          "upload": 493.32005546666664,
+          "p95_ms": 1.331929,
+          "udp_sent": 150,
+          "udp_missed": 0,
+          "cpu_ms_per_mib": 49.84262578222917,
+          "loss_pct": [
+            0.0,
+            0.0
+          ],
+          "zeros": [
+            0,
+            0
+          ]
+        }
+      },
+      "after": {
+        "project": "rogue-tun-perf-842ebf60d56b",
+        "verdict": "inconclusive",
+        "strict_pair": false,
+        "relaxed_pair": false,
+        "behavior_only": false,
+        "bulk_and_echo": true,
+        "flows": {
+          "1": {
+            "opening": [
+              1605,
+              2140,
+              673
+            ],
+            "start": 721355978,
+            "end": 1637197592,
+            "setup_turns": 0,
+            "large_ip_bytes": 323109,
+            "short_pairs": 0,
+            "consecutive_pairs": 0,
+            "similar_pairs": 1,
+            "ip_bytes": 344697
+          },
+          "2": {
+            "opening": [
+              2600,
+              2413,
+              116
+            ],
+            "start": 1637338015,
+            "end": 1684145323,
+            "setup_turns": 19,
+            "large_ip_bytes": 0,
+            "short_pairs": 7,
+            "consecutive_pairs": 7,
+            "similar_pairs": 7,
+            "ip_bytes": 8643
+          }
+        },
+        "udp_outer_bytes": 8643,
+        "performance": {
+          "download": 454.9797365333334,
+          "upload": 482.7993429333333,
+          "p95_ms": 1.349282,
+          "udp_sent": 150,
+          "udp_missed": 0,
+          "cpu_ms_per_mib": 50.62523784881601,
+          "loss_pct": [
+            0.0,
+            0.0
+          ],
+          "zeros": [
+            0,
+            0
+          ]
+        }
+      },
+      "change_pct": {
+        "download": -0.6302220263099012,
+        "upload": -2.132634263851496,
+        "cpu_ms_per_mib": 1.5701662067448163
+      }
+    },
+    "delay": {
+      "experiment": "udp-tls-resume-v1",
+      "seed": 71203,
+      "profile": "delay",
+      "seconds": 20,
+      "probes": "fixed",
+      "before": {
+        "project": "rogue-tun-perf-28734174c89a",
+        "verdict": "high_tunnel_evidence",
+        "strict_pair": true,
+        "relaxed_pair": true,
+        "behavior_only": true,
+        "bulk_and_echo": true,
+        "flows": {
+          "1": {
+            "opening": [
+              1595,
+              2140,
+              676
+            ],
+            "start": 705824435,
+            "end": 1707989791,
+            "setup_turns": 5,
+            "large_ip_bytes": 1001795,
+            "short_pairs": 1,
+            "consecutive_pairs": 1,
+            "similar_pairs": 2,
+            "ip_bytes": 1023326
+          },
+          "2": {
+            "opening": [
+              1595,
+              2139,
+              676
+            ],
+            "start": 1626533476,
+            "end": 2080128356,
+            "setup_turns": 17,
+            "large_ip_bytes": 0,
+            "short_pairs": 7,
+            "consecutive_pairs": 7,
+            "similar_pairs": 8,
+            "ip_bytes": 7976
+          }
+        },
+        "udp_outer_bytes": 7976,
+        "performance": {
+          "download": 470.5070776,
+          "upload": 470.679552,
+          "p95_ms": 41.594904,
+          "udp_sent": 200,
+          "udp_missed": 0,
+          "cpu_ms_per_mib": 50.5502163433963,
+          "loss_pct": [
+            0.0,
+            0.0
+          ],
+          "zeros": [
+            0,
+            0
+          ]
+        }
+      },
+      "after": {
+        "project": "rogue-tun-perf-761c24785e4a",
+        "verdict": "inconclusive",
+        "strict_pair": false,
+        "relaxed_pair": false,
+        "behavior_only": false,
+        "bulk_and_echo": true,
+        "flows": {
+          "1": {
+            "opening": [
+              1605,
+              2137,
+              675
+            ],
+            "start": 729295346,
+            "end": 1705529228,
+            "setup_turns": 0,
+            "large_ip_bytes": 772426,
+            "short_pairs": 2,
+            "consecutive_pairs": 1,
+            "similar_pairs": 1,
+            "ip_bytes": 802901
+          },
+          "2": {
+            "opening": [
+              2601,
+              2414,
+              116
+            ],
+            "start": 1665461832,
+            "end": 2116145102,
+            "setup_turns": 17,
+            "large_ip_bytes": 0,
+            "short_pairs": 7,
+            "consecutive_pairs": 7,
+            "similar_pairs": 7,
+            "ip_bytes": 8771
+          }
+        },
+        "udp_outer_bytes": 8771,
+        "performance": {
+          "download": 489.1723088,
+          "upload": 303.7986816,
+          "p95_ms": 41.611083,
+          "udp_sent": 200,
+          "udp_missed": 0,
+          "cpu_ms_per_mib": 40.00794634410122,
+          "loss_pct": [
+            0.0,
+            0.0
+          ],
+          "zeros": [
+            0,
+            0
+          ]
+        }
+      },
+      "change_pct": {
+        "download": 3.967045787113155,
+        "upload": -35.455304928989136,
+        "cpu_ms_per_mib": -20.855044274547964
+      }
+    }
+  }
+}

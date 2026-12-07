@@ -109,13 +109,16 @@ def serve():
             threading.Thread(target=connection,args=(sock,addr),daemon=True).start()
 
 
-def ping(address, source, count):
+VARIED_PROBES = (32, 64, 48, 96, 80, 144, 128)
+
+
+def ping(address, source, count, sizes=None):
     results = []
     with socket.socket(type=socket.SOCK_DGRAM) as sock:
         sock.connect((address, UDP))
         sock.settimeout(0.6)
-        for _ in range(count):
-            msg = secrets.token_bytes(32)
+        for index in range(count):
+            msg = secrets.token_bytes(sizes[index] if sizes else 32)
             start = time.monotonic_ns()
             sock.send(msg)
             try:
@@ -251,5 +254,7 @@ if __name__ == '__main__':
         print(json.dumps(ping(LEFT, RIGHT, 7)))
     elif mode == 'warm':
         print(json.dumps(ping(RESOURCE, SERVER, 7)))
+    elif mode == 'varied':
+        print(json.dumps(ping(RESOURCE, SERVER, len(VARIED_PROBES), VARIED_PROBES)))
     elif mode in ('measure','duplex'):
         print(json.dumps(measure(int(sys.argv[2]),mode=='duplex')))

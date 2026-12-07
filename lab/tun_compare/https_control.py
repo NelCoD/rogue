@@ -85,40 +85,61 @@ def capture_pairs(cmd, compose, work, project, image, execute, up, ids, wait_for
         service = 'web-'+server
         up(service)
         wait_for(lambda: 'https ready' in cmd(['docker','logs',ids[service]]))
-        for client in (('matched',) if server in MATCHED else STACKS):
+        clients = ('matched',) if server in MATCHED else STACKS
+        if server == 'mutual':
+            clients += ('parallel',)
+        for client in clients:
             sensor = capture.start(cmd, compose, work, os.environ, project, image, 'router', LEFT, CLIENT, 4433, 'tcp')
             try:
                 args = ['/webprobe'] if client=='go' else ['python3',SCRIPT]
                 responses = []
-                for i in range(2):
-                    if i:
-                        capture.checkpoint(cmd,sensor,1)
-                    if client=='matched':
-                        responses.append(execute('control-client','/matched',LEFT,server,user=True))
-                    else:
-                        responses.append(execute('client',*args,LEFT,user=True))
+                if client == 'parallel':
+                    responses.append(execute('control-client','/matched',LEFT,server,'parallel',user=True))
+                    capture.checkpoint(cmd,sensor,1)
+                else:
+                    for i in range(2):
+                        if i:
+                            capture.checkpoint(cmd,sensor,1)
+                        if client=='matched':
+                            responses.append(execute('control-client','/matched',LEFT,server,user=True))
+                        else:
+                            responses.append(execute('client',*args,LEFT,user=True))
             finally:
                 data = capture.stop(cmd, sensor)
             archive = gzip.compress(json.dumps(data,separators=(',',':')).encode(),mtime=0)
             result[client+'-'+server] = {'responses': responses, 'sha256': hashlib.sha256(archive).hexdigest(),
-                'metadata_gzip_base64': base64.b64encode(archive).decode(), 'flows': web_rows(data,project)}
+                'metadata_gzip_base64': base64.b64encode(archive).decode(),
+                'flows': web_rows(data,project,client == 'parallel')}
         cmd(['docker','stop','-t','1',ids[service]])
     if matched:
         cmd(['docker','stop','-t','1',ids['control-client']])
-    verify(result,project,matched)
+    verify(result,project,matched,parallel='primed' if matched else False)
     return result
 
 
-def web_rows(data,project):
-    # The boundary in an HTTPS control separates two new HTTP connections.
+def web_rows(data,project,parallel=False):
     rows = inspect(data,project,'https')
+    if parallel:
+        if [r['phase'] for r in rows] != ['tcp','tcp']:
+            raise ValueError('expected two parallel HTTPS connections')
+        # Require the small requests to occur inside the large response, excluding FINs and ACKs.
+        times = [[p['capture_elapsed_ns'] for p in data['packets'] if p['flow_id']==r['flow']
+                  and p['direction']=='server_to_client' and p['ip_bytes']>60 and not p['tcp_flags']['syn']]
+                 for r in rows]
+        if not (len(times[1]) >= 12 and times[0] and times[0][0] < times[1][0] < times[1][-1] < times[0][-1]):
+            raise ValueError('missing overlapping HTTPS replies')
+        return [dict(row,phase=phase) for row,phase in zip(rows,('bulk','polling'))]
+    # A checkpoint between the two sequential HTTP connections.
     if [r['phase'] for r in rows] != ['tcp','udp']:
         raise ValueError('expected two fresh HTTPS connections')
     return [dict(row,phase=phase) for row,phase in zip(rows,('first','second'))]
 
 
-def verify(controls,project,matched=False):
-    if set(controls)!=EXPECTED | ({'matched-'+m for m in MATCHED} if matched else set()):
+def verify(controls,project,matched=False,parallel=False):
+    labels = EXPECTED | ({'matched-'+m for m in MATCHED} if matched else set())
+    if parallel:
+        labels.add('parallel-mutual')
+    if set(controls)!=labels:
         raise ValueError('missing HTTPS stack')
     sensors = set()
     for label,control in controls.items():
@@ -127,9 +148,12 @@ def verify(controls,project,matched=False):
         expected = 'HTTP/2.0 262144' if label=='go-go' else 'HTTP/1.1 262144'
         if label.startswith('matched-'):
             expected = 'HTTP/2.0 262144 '+label.split('-',1)[1]
-        if (control['responses'] != [expected]*2 or data['run_id'] in sensors
+        concurrent = label == 'parallel-mutual'
+        pulses = '4+12x96' if parallel == 'primed' else '12x96'
+        responses = ['HTTP/2.0 262144 mutual parallel ' + pulses] if concurrent else [expected]*2
+        if (control['responses'] != responses or data['run_id'] in sensors
                 or hashlib.sha256(archive).hexdigest()!=control['sha256']
-                or web_rows(data,project)!=control['flows']):
+                or web_rows(data,project,concurrent)!=control['flows']):
             raise ValueError('invalid HTTPS control evidence')
         sensors.add(data['run_id'])
 
