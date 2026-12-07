@@ -5,20 +5,22 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/base64"
-	"encoding/binary"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"testing"
 	"time"
 )
 
 func TestFlowParallelConnection(t *testing.T) {
+	dst := netip.MustParseAddrPort("8.8.4.4:53")
 	type arrival struct{ remote, proof, expected string }
 	arrivals := make(chan arrival, 3)
 	s := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.ProtoMajor != 2 || r.URL.Path != "/streams" || r.Header.Get("X-Destination") != resourceTCP {
+		if r.ProtoMajor != 2 || r.URL.Path != "/streams" || r.Header.Get("X-Destination") != dst.String() {
 			w.WriteHeader(400)
 			return
 		}
@@ -29,6 +31,7 @@ func TestFlowParallelConnection(t *testing.T) {
 			return
 		}
 		arrivals <- arrival{r.RemoteAddr, r.Header.Get("Authorization"), "Bearer " + base64.RawURLEncoding.EncodeToString(key)}
+		w.Header().Set("X-Rogue-Flow", flowVersion)
 		io.Copy(w, r.Body)
 	}))
 	s.EnableHTTP2 = true
@@ -37,14 +40,16 @@ func TestFlowParallelConnection(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 	h := newWebTunnel(strings.TrimPrefix(s.URL, "https://"), s.Client().Transport.(*http.Transport).TLSClientConfig)
-	h.readLimit = 16384
 	defer h.transport.CloseIdleConnections()
 	for i := range 3 {
 		lane := h
 		if i > 0 {
 			lane = h.parallel
 		}
-		res, err := lane.open(ctx, "/streams", strings.NewReader("loopback"))
+		a, peer := net.Pipe()
+		defer a.Close()
+		defer peer.Close()
+		res, err := lane.open(ctx, "/streams", tunnelBody{strings.NewReader("loopback"), a}, dst)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -61,7 +66,7 @@ func TestFlowParallelConnection(t *testing.T) {
 		}
 	}
 	first, second, third := <-arrivals, <-arrivals, <-arrivals
-	if h.parallel.readLimit != h.readLimit || first.proof != "" || first.remote == second.remote || second.remote != third.remote ||
+	if first.proof != "" || first.remote == second.remote || second.remote != third.remote ||
 		second.proof != first.expected || second.proof == second.expected || third.proof != second.proof {
 		t.Fatal("unexpected channel reuse or binding")
 	}
@@ -90,21 +95,48 @@ func TestFlowReaderDoesNotTruncate(t *testing.T) {
 	}
 }
 
-func TestStreamRejectsOtherTargets(t *testing.T) {
-	p := make([]byte, 40)
-	p[0], p[3], p[9], p[32] = 0x45, 40, 6, 0x50
-	binary.BigEndian.PutUint32(p[12:], localIP)
-	binary.BigEndian.PutUint32(p[16:], resourceIP)
-	binary.BigEndian.PutUint16(p[22:], 11000)
-	for _, offset := range []int{0, 3, 6, 9, 12, 16, 23, 32} {
-		bad := bytes.Clone(p)
-		bad[offset]--
-		if rewriteTCP(bad, 35000) {
-			t.Fatalf("invalid field at %d", offset)
+type testSink struct {
+	bytes.Buffer
+	fin bool
+}
+
+func (s *testSink) CloseWrite() error { s.fin = true; return nil }
+
+func TestFlowFIN(t *testing.T) {
+	for _, bad := range [][]byte{nil, {0}, {0, 1}, {0, 1, 42}, {0, 0, 1}, {0x40, 1}, {0, 0, 0, 0}} {
+		if receiveFlow(new(testSink), bytes.NewReader(bad)) == nil {
+			t.Fatalf("accepted %x", bad)
 		}
 	}
-	if !rewriteTCP(p, 35000) || binary.BigEndian.Uint32(p[12:]) != virtualIP ||
-		binary.BigEndian.Uint32(p[16:]) != localIP || binary.BigEndian.Uint16(p[22:]) != 35000 {
-		t.Fatal("mapping")
+	s := new(testSink)
+	if err := receiveFlow(s, bytes.NewReader([]byte{0, 1, 42, 0, 2, 1, 2, 0, 0})); err != nil || !s.fin || !bytes.Equal(s.Bytes(), []byte{42, 1, 2}) {
+		t.Fatal(err, s)
+	}
+}
+
+func TestFlowCapacityAndRecovery(t *testing.T) {
+	h := &webTunnel{parallel: new(webTunnel)}
+	metrics := new(clientMetrics)
+	d, err := newFlowDevice(t.Context(), nil, h, metrics)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.close()
+	for i := range maxFlows {
+		lane := d.acquire()
+		if lane == nil || (lane == h) != (i == 0) {
+			t.Fatal("lane", i)
+		}
+		defer d.release(lane)
+	}
+	if d.acquire() != nil {
+		t.Fatal("capacity exceeded")
+	}
+	if got, peak := metrics.snapshot(); got.OpenErrors != 1 || got.TCPStreams != maxFlows || peak != maxFlows {
+		t.Fatal(got, peak)
+	}
+	d.release(h)
+	if d.acquire() != h {
+		t.Fatal("primary slot lost")
 	}
 }

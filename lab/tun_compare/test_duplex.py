@@ -148,6 +148,15 @@ class DuplexTests(unittest.TestCase):
                 self.assertEqual(row[label]['count'],expected)
                 self.assertEqual(row[label]['complete'],expected)
 
+    def test_split_only_https_controls(self):
+        report = read('https-1500-20261206')
+        report['only'] = 'rogue_split'
+        report['plan'] = [job for job in report['plan'] if job[0]=='rogue_split']
+        report['projects'] = [p for p in report['projects'] if p['transport']=='rogue_split']
+        row = evidence([report])[1500]
+        self.assertEqual((row['main']['count'], row['udp']['count']), (1, 1))
+        self.assertTrue(row['reference'])
+
     def test_observation_workload(self):
         reports=[read('pilot-h2')]
         row=evidence(reports)[1500]

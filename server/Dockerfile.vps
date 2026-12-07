@@ -1,0 +1,17 @@
+FROM golang:1.27.4-alpine3.24@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS builder
+ENV CGO_ENABLED=0 GOWORK=off GOTOOLCHAIN=local
+WORKDIR /src/server/go
+COPY server/go/go.mod server/go/go.sum ./
+COPY journal/go.mod /src/journal/
+RUN go mod download && go mod verify
+COPY journal/*.go /src/journal/
+COPY server/go/*.go ./
+RUN go build -mod=readonly -trimpath -buildvcs=false -o /rogue-go .
+
+FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+RUN apk add --no-cache iproute2 nftables conntrack-tools \
+    && mkdir -p /var/log/rogue && chmod 0700 /var/log/rogue
+COPY --from=builder --chmod=0555 /rogue-go /usr/local/bin/rogue-go
+COPY --chmod=0555 server/export-logs.sh /usr/local/bin/export-logs
+EXPOSE 4433/tcp
+ENTRYPOINT ["/usr/local/bin/rogue-go"]

@@ -2,7 +2,6 @@
 """Exercise the release Go transport through the supplied gateway and Linux TUN."""
 import argparse
 from contextlib import ExitStack
-import hashlib
 import ipaddress
 import json
 import os
@@ -29,6 +28,9 @@ def verify(image, subnet, pki_image=None, separate_udp=False):
         lab.local_docker()
     project = 'rogue-win-transport-' + secrets.token_hex(5)
     lab.ensure_project_unused(project)
+    native = gateway_image.identify(lab.command, image)
+    if not native:
+        raise ValueError('a verified Go gateway is required')
     arch = lab.command(['docker', 'image', 'inspect', '--format', '{{.Architecture}}', image])
     with ExitStack() as stack:
         root = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='rogue-client-test-')))
@@ -41,7 +43,7 @@ def verify(image, subnet, pki_image=None, separate_udp=False):
                 lab.command([sys.executable, str(ROOT/'server/provision.py'), action, deployed, *args])
         lab.readable_in_fixture(peer)
         topology, addr = lab.topology(image, image, deployed, peer, subnet)
-        topology['services']['gateway']['environment']['ROGUE_ALLOW_SEPARATE_UDP'] = str(int(separate_udp))
+        topology['services']['gateway']['environment']['ROGUE_BENCH'] = '1'
         probe = topology['services']['probe']
         if os.name == 'nt':
             win_test = root/'admission-test.exe'
@@ -92,7 +94,7 @@ with fixture.test_tun(os.environ['ECHO'], os.environ['TRAP']) as fd:
 
         def test(case):
             result = lab.command(probe_args(case), timeout=45)
-            if separate_udp and case in ('traffic','ip-san') and 'UDP channel admitted' not in result:
+            if case in ('traffic','ip-san') and 'dual relay ready' not in result:
                 raise ValueError('separate UDP path unused')
             print(case, result, flush=True)
             if os.name != 'nt':
@@ -133,11 +135,9 @@ with fixture.test_tun(os.environ['ECHO'], os.environ['TRAP']) as fd:
 
         try:
             lab.command([*compose,'up','-d','--wait','--wait-timeout','60','--pull','never'],timeout=90)
-            native = gateway_image.identify(lab.command, image)
             actual = gateway_image.verify(
-                lambda *args: lab.command([*compose,'exec','-T','gateway',*args]), native,
-                hashlib.sha256((ROOT/'server/gateway.py').read_bytes()).hexdigest())
-            print('test gateway', 'Go' if native else 'Python', 'sha256:', actual, flush=True)
+                lambda *args: lab.command([*compose,'exec','-T','gateway',*args]), native, None)
+            print('test gateway Go sha256:', actual, flush=True)
             test('traffic')
             for case in ('wrong-name','untrusted','unenrolled'):
                 test(case)
@@ -173,6 +173,6 @@ if __name__ == '__main__':
     parser.add_argument('--image', required=True)
     parser.add_argument('--pki-image', help='local Linux image with Python and OpenSSL CLI for Windows hosts')
     parser.add_argument('--subnet', default='10.230.248.0/24', type=ipaddress.IPv4Network)
-    parser.add_argument('--separate-udp', action='store_true')
+    parser.add_argument('--separate-udp', action='store_true', help='test import of a legacy separate_udp profile')
     args = parser.parse_args()
     verify(args.image, args.subnet, args.pki_image, args.separate_udp)

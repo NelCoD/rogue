@@ -55,6 +55,16 @@ func installed() (*installation, error) {
 	return &installation{exe, data, dll}, nil
 }
 
+type guardError struct {
+	name string
+	code windows.Errno
+}
+
+func (e *guardError) Error() string {
+	return fmt.Sprintf("%s: WFP error 0x%08x", e.name, uint32(e.code))
+}
+func (e *guardError) Unwrap() error { return e.code }
+
 //go:uintptrescapes
 func (s *installation) guardCall(name string, args ...uintptr) error {
 	proc, err := s.guard.FindProc(name)
@@ -63,7 +73,7 @@ func (s *installation) guardCall(name string, args ...uintptr) error {
 	}
 	code, _, _ := proc.Call(args...)
 	if code != 0 {
-		return fmt.Errorf("%s: WFP error 0x%08x", name, uint32(code))
+		return &guardError{name, windows.Errno(uint32(code))}
 	}
 	return nil
 }

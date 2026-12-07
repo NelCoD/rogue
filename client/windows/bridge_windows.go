@@ -13,12 +13,7 @@ import (
 	"time"
 
 	"golang.org/x/sys/windows"
-	"gvisor.dev/gvisor/pkg/buffer"
-	"gvisor.dev/gvisor/pkg/tcpip"
 	"gvisor.dev/gvisor/pkg/tcpip/adapters/gonet"
-	"gvisor.dev/gvisor/pkg/tcpip/header"
-	"gvisor.dev/gvisor/pkg/tcpip/link/channel"
-	"gvisor.dev/gvisor/pkg/tcpip/network/ipv4"
 	"gvisor.dev/gvisor/pkg/tcpip/stack"
 	"gvisor.dev/gvisor/pkg/tcpip/transport/tcp"
 	"gvisor.dev/gvisor/pkg/tcpip/transport/udp"
@@ -29,14 +24,14 @@ import (
 // Foreign packets stay on the existing VPN fast path, with no extra queue.
 // Only direct TCP/UDP flows enter the local IPv4 stack.
 type directBridge struct {
-	ctx      context.Context
-	cancel   context.CancelFunc
-	dev      packetDevice
-	plan     *directPlan
-	index    uint32
-	dialer   net.Dialer
-	stack    *stack.Stack
-	link     *channel.Endpoint
+	ctx     context.Context
+	cancel  context.CancelFunc
+	dev     packetDevice
+	plan    *directPlan
+	metrics *clientMetrics
+	index   uint32
+	dialer  net.Dialer
+	*localStack
 	write    sync.Mutex
 	stopIdle func()
 	mu       sync.Mutex
@@ -45,12 +40,12 @@ type directBridge struct {
 	pings    chan struct{}
 }
 
-func newDirectBridge(parent context.Context, dev packetDevice, plan *directPlan, index uint32) (*directBridge, error) {
+func newDirectBridge(parent context.Context, dev packetDevice, plan *directPlan, index uint32, metrics *clientMetrics) (*directBridge, error) {
 	if index == 0 {
 		return nil, errors.New("missing direct interface")
 	}
 	ctx, cancel := context.WithCancel(parent)
-	b := &directBridge{ctx: ctx, cancel: cancel, dev: dev, plan: plan, index: index,
+	b := &directBridge{ctx: ctx, cancel: cancel, dev: dev, plan: plan, index: index, metrics: metrics,
 		slots: make(chan struct{}, 1024), pings: make(chan struct{}, 16)}
 	b.dialer = net.Dialer{Timeout: 10 * time.Second, Control: func(_, _ string, raw syscall.RawConn) error {
 		// Winsock IP_UNICAST_IF takes the interface index in network byte order.
@@ -63,29 +58,12 @@ func newDirectBridge(parent context.Context, dev packetDevice, plan *directPlan,
 		}
 		return bindErr
 	}}
-	s := stack.New(stack.Options{
-		NetworkProtocols:   []stack.NetworkProtocolFactory{ipv4.NewProtocol},
-		TransportProtocols: []stack.TransportProtocolFactory{tcp.NewProtocol, udp.NewProtocol},
-	})
-	b.stack = s
-	b.link = channel.New(512, mtu, "")
-	tcpForward := tcp.NewForwarder(s, 0, 256, b.tcp)
-	udpForward := udp.NewForwarder(s, b.udp)
-	s.SetTransportProtocolHandler(tcp.ProtocolNumber, tcpForward.HandlePacket)
-	s.SetTransportProtocolHandler(udp.ProtocolNumber, udpForward.HandlePacket)
-	if err := s.CreateNIC(1, b.link); err != nil {
-		b.close()
-		return nil, errors.New(err.String())
+	var err error
+	b.localStack, err = newLocalStack(b.tcp, b.udp)
+	if err != nil {
+		cancel()
+		return nil, err
 	}
-	if err := s.SetPromiscuousMode(1, true); err != nil {
-		b.close()
-		return nil, errors.New(err.String())
-	}
-	if err := s.SetSpoofing(1, true); err != nil {
-		b.close()
-		return nil, errors.New(err.String())
-	}
-	s.SetRouteTable([]tcpip.Route{{Destination: header.IPv4EmptySubnet, NIC: 1}})
 	b.flows.Go(b.responses)
 	return b, nil
 }
@@ -130,13 +108,12 @@ func (b *directBridge) ReadPacket(ctx context.Context, dst []byte, wait bool) (i
 		if !validPacket(p, true) || !b.plan.contains(binary.BigEndian.Uint32(p[16:20])) {
 			return n, nil
 		}
+		b.metrics.directPath().sent.Add(uint64(n))
 		if p[9] == 1 {
 			// Never let the virtual stack synthesize a successful echo.
 			b.echo(p)
 		} else {
-			pkt := stack.NewPacketBuffer(stack.PacketBufferOptions{Payload: buffer.MakeWithData(p)})
-			b.link.InjectInbound(ipv4.ProtocolNumber, pkt)
-			pkt.DecRef()
+			b.inject(p)
 		}
 		// Do not starve a pending VPN batch under continuous direct traffic.
 		if !wait {
@@ -152,6 +129,20 @@ func (b *directBridge) WritePacket(p []byte) error {
 	return b.dev.WritePacket(p)
 }
 
+func (b *directBridge) directError() {
+	if b.ctx.Err() == nil {
+		b.metrics.directPath().failures.Add(1)
+	}
+}
+
+func (b *directBridge) writeDirect(p []byte) {
+	if err := b.WritePacket(p); err != nil {
+		b.directError()
+		return
+	}
+	b.metrics.directPath().received.Add(uint64(len(p)))
+}
+
 func (b *directBridge) responses() {
 	for b.ctx.Err() == nil {
 		pkt := b.link.ReadContext(b.ctx)
@@ -162,7 +153,7 @@ func (b *directBridge) responses() {
 		pkt.DecRef()
 		p := view.AsSlice()
 		if validPacket(p, false) && b.plan.contains(binary.BigEndian.Uint32(p[12:16])) {
-			b.WritePacket(p)
+			b.writeDirect(p)
 		}
 		view.Release()
 	}
@@ -181,6 +172,7 @@ func (b *directBridge) acquire(pool chan struct{}) bool {
 		b.flows.Add(1)
 		return true
 	default:
+		b.directError()
 		return false
 	}
 }
@@ -207,6 +199,7 @@ func (b *directBridge) tcp(r *tcp.ForwarderRequest) {
 	defer b.release(b.slots)
 	remote, err := b.dialer.DialContext(b.ctx, "tcp4", target)
 	if err != nil {
+		b.directError()
 		r.Complete(true)
 		return
 	}
@@ -215,27 +208,32 @@ func (b *directBridge) tcp(r *tcp.ForwarderRequest) {
 	ep, e := r.CreateEndpoint(&q)
 	r.Complete(e != nil)
 	if e != nil {
+		b.directError()
 		return
 	}
+	b.metrics.directPath().tcp.Add(1)
 	local := gonet.NewTCPConn(&q, ep)
 	defer local.Close()
 	stop := context.AfterFunc(b.ctx, func() { remote.Close(); local.Close() })
 	defer stop()
-	done := make(chan struct{})
+	done := make(chan error, 1)
 	go func() {
-		defer close(done)
-		if _, err := io.Copy(remote, local); err != nil {
+		_, err := io.Copy(remote, local)
+		if err != nil {
 			remote.Close()
-			return
+		} else {
+			remote.(*net.TCPConn).CloseWrite()
 		}
-		remote.(*net.TCPConn).CloseWrite()
+		done <- err
 	}()
 	if _, err = io.Copy(local, remote); err != nil {
 		local.Close()
 	} else {
 		local.CloseWrite()
 	}
-	<-done
+	if uploadErr := <-done; uploadErr != nil || err != nil {
+		b.directError()
+	}
 }
 
 func (b *directBridge) udp(r *udp.ForwarderRequest) bool {
@@ -247,6 +245,7 @@ func (b *directBridge) udp(r *udp.ForwarderRequest) bool {
 	var q waiter.Queue
 	ep, e := r.CreateEndpoint(&q)
 	if e != nil {
+		b.directError()
 		b.release(b.slots)
 		return false
 	}
@@ -256,15 +255,25 @@ func (b *directBridge) udp(r *udp.ForwarderRequest) bool {
 		defer local.Close()
 		remote, err := b.dialer.DialContext(b.ctx, "udp4", target)
 		if err != nil {
+			b.directError()
 			return
 		}
+		b.metrics.directPath().udp.Add(1)
 		defer remote.Close()
 		stop := context.AfterFunc(b.ctx, func() { remote.Close(); local.Close() })
 		defer stop()
 		// Keep packet boundaries, including zero-byte and fragmented UDP.
+		var first sync.Once
 		copyPackets := func(dst, src net.Conn) {
 			defer remote.Close()
 			defer local.Close()
+			var failure error
+			defer first.Do(func() {
+				var timeout net.Error
+				if !errors.As(failure, &timeout) || !timeout.Timeout() {
+					b.directError()
+				}
+			})
 			buf := make([]byte, 65535)
 			for {
 				deadline := time.Now().Add(90 * time.Second)
@@ -272,9 +281,11 @@ func (b *directBridge) udp(r *udp.ForwarderRequest) bool {
 				dst.SetReadDeadline(deadline)
 				n, err := src.Read(buf)
 				if err != nil {
+					failure = err
 					return
 				}
 				if _, err = dst.Write(buf[:n]); err != nil {
+					failure = err
 					return
 				}
 			}

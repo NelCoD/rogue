@@ -7,7 +7,10 @@ require (
 	golang.zx2c4.com/wintun v0.0.0-20230126152724-0fa3db229ce2
 	golang.zx2c4.com/wireguard/windows v1.1.1
 	gvisor.dev/gvisor v0.0.0-20261206181830-9612017e38f7
+	rogue.local/journal v0.0.0
 )
+
+replace rogue.local/journal => ../../journal
 
 require (
 	github.com/google/btree v1.1.2 // indirect

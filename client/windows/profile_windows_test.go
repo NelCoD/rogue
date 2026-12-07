@@ -3,10 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/tls"
 	"crypto/x509"
+	"encoding/json"
 	"errors"
-	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -50,6 +49,28 @@ func TestReopenDPAPIProfileWithoutPEM(t *testing.T) {
 	}
 }
 
+func TestLegacyDPAPIProfile(t *testing.T) {
+	s := installation{data: t.TempDir()}
+	for _, value := range []string{"true", "false"} {
+		raw := []byte(`{"endpoint":"192.0.2.1","test_subnet":"10.77.0.10/32","dns":"10.77.0.53","separate_udp":` + value + `}`)
+		sealed, err := dpapi(raw, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := atomicWrite(s.path("profile.dpapi"), sealed); err != nil {
+			t.Fatal(err)
+		}
+		id, err := s.load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		normalized, err := json.Marshal(id)
+		if err != nil || bytes.Contains(normalized, []byte("separate_udp")) || id.Port != 4433 {
+			t.Fatal("legacy transport preference persisted", err)
+		}
+	}
+}
+
 // The fixture relays one localhost TLS connection to the dedicated Docker gateway.
 // No call to installed(), GuardPolicy or Wintun is made by this probe.
 func TestWindowsGatewayAdmission(t *testing.T) {
@@ -80,17 +101,16 @@ func TestWindowsGatewayAdmission(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	addr := net.JoinHostPort("127.0.0.1", port)
-	conn, err := dialGateway(ctx, addr, config)
+	h := newWebTunnel(addr, config)
+	defer h.transport.CloseIdleConnections()
+	conn, err := h.packets(ctx, "/packets", nil, nil)
 	if conn != nil {
-		defer conn.NetConn().Close()
+		defer conn.Close()
 	}
 	switch os.Getenv("ROGUE_TEST_CASE") {
 	case "traffic", "ip-san":
 		if err != nil {
 			t.Fatal(err)
-		}
-		if conn.ConnectionState().Version != tls.VersionTLS13 {
-			t.Fatal("wrong TLS version")
 		}
 	case "wrong-name":
 		var hostname x509.HostnameError
@@ -103,7 +123,7 @@ func TestWindowsGatewayAdmission(t *testing.T) {
 			t.Fatalf("want unknown authority, got %v", err)
 		}
 	case "unenrolled", "revoked":
-		if !errors.Is(err, errNotAdmitted) || !errors.Is(err, io.EOF) {
+		if !errors.Is(err, errNotAdmitted) {
 			t.Fatalf("want post-handshake refusal, got %v", err)
 		}
 	default:

@@ -3,8 +3,6 @@ package main
 import (
 	"context"
 	"crypto/rand"
-	"crypto/subtle"
-	"crypto/tls"
 	"encoding/binary"
 	"errors"
 	"io"
@@ -14,9 +12,7 @@ import (
 	"time"
 )
 
-// SeparateUDP is optional. TCP-only sessions use the original single channel.
-// The second peer must present the same certificate and a fresh token carried
-// inside both authenticated connections. No extra public ports are required.
+// The UDP channel presents a one-use token from the main HTTP/2 session.
 const joined = "ROGUE-UDP-1\n"
 const splitQueueDepth = 64
 
@@ -27,7 +23,7 @@ type splitSink struct {
 }
 
 func (s splitSink) WritePacket(p []byte) error {
-	if (p[9] == 17) != s.udp {
+	if p[9] == 6 || (p[9] == 17) != s.udp {
 		return errors.New("packet on wrong gateway channel")
 	}
 	s.mu.Lock()
@@ -59,40 +55,12 @@ func runChannels(parent context.Context, shutdown func(), jobs ...func(context.C
 	return err
 }
 
-func joinUDP(ctx context.Context, address string, cfg *tls.Config, primary *tls.Conn, token []byte) (*tls.Conn, error) {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	d := tls.Dialer{NetDialer: &net.Dialer{KeepAliveConfig: net.KeepAliveConfig{
-		Enable: true, Idle: 15 * time.Second, Interval: 5 * time.Second, Count: 3}}, Config: cfg}
-	raw, err := d.DialContext(ctx, "tcp4", address)
-	if err != nil {
-		return nil, err
-	}
-	c := raw.(*tls.Conn)
-	if !c.ConnectionState().PeerCertificates[0].Equal(primary.ConnectionState().PeerCertificates[0]) {
-		c.NetConn().Close()
-		return nil, errors.New("server identity changed during pairing")
-	}
-	stop := context.AfterFunc(ctx, func() { c.NetConn().Close() })
-	var reply [len(joined)]byte
-	if _, err = c.Write(token); err == nil {
-		_, err = io.ReadFull(c, reply[:])
-	}
-	if !stop() {
-		return nil, ctx.Err()
-	}
-	if err != nil || subtle.ConstantTimeCompare(reply[:], []byte(joined)) != 1 {
-		c.NetConn().Close()
-		return nil, errNotAdmitted
-	}
-	return c, nil
-}
-
 type splitQueues struct {
 	main, udp chan []byte
 	offered   chan struct{}
 	token     [32]byte
 	dropped   [2]bool
+	metrics   *clientMetrics
 }
 
 func newSplitQueues() *splitQueues {
@@ -117,7 +85,7 @@ func (q *splitQueues) read(ctx context.Context, dev packetDevice) error {
 			if n == 0 {
 				break
 			}
-			if !validPacket(packet[:n], true) {
+			if !validPacket(packet[:n], true) || packet[9] == 6 {
 				continue
 			}
 			lane := 0
@@ -140,6 +108,9 @@ func (q *splitQueues) read(ctx context.Context, dev packetDevice) error {
 				select {
 				case out <- batches[i]:
 				default:
+					if q.metrics != nil {
+						q.metrics.dropped[i].Add(1)
+					}
 					if !q.dropped[i] {
 						q.dropped[i] = true
 						log.Print("channel_queue_full ", i)
@@ -176,31 +147,4 @@ func (q *splitQueues) write(ctx context.Context, c net.Conn, in <-chan []byte) e
 			}
 		}
 	}
-}
-
-func relaySeparate(ctx context.Context, dev packetDevice, primary *tls.Conn, address string, cfg *tls.Config, onPair func()) error {
-	q := newSplitQueues()
-	defer clear(q.token[:])
-	var mu sync.Mutex
-	return runChannels(ctx, func() { primary.NetConn().Close() },
-		func(ctx context.Context) error { return q.read(ctx, dev) },
-		func(ctx context.Context) error { return q.write(ctx, primary, q.main) },
-		func(context.Context) error { return receivePackets(primary, splitSink{dev, &mu, false}) },
-		func(ctx context.Context) error {
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-q.offered:
-			}
-			aux, err := joinUDP(ctx, address, cfg, primary, q.token[:])
-			if err != nil {
-				return err
-			}
-			if onPair != nil {
-				onPair()
-			}
-			return runChannels(ctx, func() { aux.NetConn().Close() },
-				func(ctx context.Context) error { return q.write(ctx, aux, q.udp) },
-				func(context.Context) error { return receivePackets(aux, splitSink{dev, &mu, true}) })
-		})
 }

@@ -27,6 +27,12 @@ func (b *directBridge) echo(p []byte) {
 	packet := bytes.Clone(p)
 	go func() {
 		defer b.release(b.pings)
+		replied := false
+		defer func() {
+			if !replied {
+				b.directError()
+			}
+		}()
 		ips, err := winipcfg.GetUnicastIPAddressTable(windows.AF_INET)
 		if err != nil {
 			return
@@ -61,6 +67,7 @@ func (b *directBridge) echo(p []byte) {
 		packet[22], packet[23] = 0, 0
 		binary.BigEndian.PutUint16(packet[22:], ^checksum.Checksum(packet[20:], 0))
 		// Exchanging source and destination preserves the IPv4 checksum.
-		b.WritePacket(packet)
+		replied = true
+		b.writeDirect(packet)
 	}()
 }

@@ -38,7 +38,8 @@ func TestRUBridge(t *testing.T) {
 		t.Fatal(err)
 	}
 	dev := bridgeDevice{make(chan []byte, 8), make(chan []byte, 8)}
-	b, err := newDirectBridge(t.Context(), dev, plan, 1)
+	metrics := new(clientMetrics)
+	b, err := newDirectBridge(t.Context(), dev, plan, 1, metrics)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,9 +80,13 @@ func TestRUBridge(t *testing.T) {
 			t.Fatal(ip, err)
 		}
 	}
+	metrics.outage.Store(true)
 	dev.in <- packet("77.88.8.8")
 	if n, err := b.ReadPacket(ctx, buf[:], false); n != 0 || err != nil {
 		t.Fatal(n, err)
+	}
+	if got, _ := metrics.snapshot(); got.Direct.SentBytes != 80 || got.DirectDuringOutage.SentBytes != 20 || got.SentBytes != 0 {
+		t.Fatal(got)
 	}
 	for range 3 {
 		b.idle()
@@ -91,7 +96,7 @@ func TestRUBridge(t *testing.T) {
 }
 
 func TestRURejectMissingInterface(t *testing.T) {
-	if _, err := newDirectBridge(t.Context(), nil, nil, 0); err == nil {
+	if _, err := newDirectBridge(t.Context(), nil, nil, 0, new(clientMetrics)); err == nil {
 		t.Fatal("unbound sockets may reenter Wintun")
 	}
 }

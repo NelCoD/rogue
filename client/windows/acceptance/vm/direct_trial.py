@@ -18,16 +18,16 @@ def wait_for(guest, state, timeout=90):
     raise RuntimeError(f"Expected {state}, got {status}: {guest('error')}")
 
 
-def outage(guest, checks):
+def outage(guest, checks, gateway):
     # Reject just the test gateway socket in the disposable router namespace.
     rule = """table inet qa_outage {
         chain forward {
             type filter hook forward priority -1; policy accept;
-            ip daddr 10.77.0.2 tcp dport 4433 reject with tcp reset
+            ip daddr GATEWAY tcp dport 4433 reject with tcp reset
         }
     }"""
     before = guest("status")["output"]
-    subprocess.run(["nft", "-f", "-"], input=rule, text=True, check=True)
+    subprocess.run(["nft", "-f", "-"], input=rule.replace("GATEWAY", gateway), text=True, check=True)
     try:
         guest("direct-udp")
         wait_for(guest, "ru-direct retrying")
@@ -41,6 +41,7 @@ def outage(guest, checks):
 
 
 def verify(guest, report, stage):
+    gateway = "10.246.3.2" if report["target"] == "flows" else "10.77.0.2"
     checks = report["checks"]
     stage("direct-a")
     machine.capture("begin", "direct")
@@ -77,7 +78,7 @@ def verify(guest, report, stage):
             guest("ru-dns")
             time.sleep(5)
         stage("outage")
-        outage(guest, checks)
+        outage(guest, checks, gateway)
         stage("crash")
         guest("kill-worker")
         time.sleep(2)
@@ -96,7 +97,7 @@ def verify(guest, report, stage):
             for ts, v4, v6, tcp, src, dst in csv.reader(f, delimiter="\t"):
                 if v4 == "77.88.8.8" and float(ts) < crashed and "53" not in (tcp, dst):
                     count += 1
-                elif v4 == "10.77.0.2" and tcp == "4433":
+                elif v4 == gateway and tcp == "4433":
                     continue
                 elif v4 == "255.255.255.255" and (src, dst) == ("68", "67"):
                     continue

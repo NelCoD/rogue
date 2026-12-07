@@ -118,13 +118,14 @@ func (s *installation) cleanupDirect() error {
 }
 
 type directSession struct {
-	owner  *installation
-	plan   *directPlan
-	tun    winipcfg.LUID
-	path   uplink
-	guard  windows.Handle
-	dev    packetDevice
-	bridge *directBridge
+	owner   *installation
+	plan    *directPlan
+	tun     winipcfg.LUID
+	path    uplink
+	guard   windows.Handle
+	dev     packetDevice
+	bridge  *directBridge
+	metrics *clientMetrics
 }
 
 func (d *directSession) close() error {
@@ -168,7 +169,7 @@ func (d *directSession) sync(ctx context.Context) error {
 	}
 	d.path, d.guard = path, h
 	startupMark("direct_wfp")
-	d.bridge, err = newDirectBridge(ctx, d.dev, d.plan, iface.InterfaceIndex)
+	d.bridge, err = newDirectBridge(ctx, d.dev, d.plan, iface.InterfaceIndex, d.metrics)
 	if err != nil {
 		return err
 	}

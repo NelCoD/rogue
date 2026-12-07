@@ -5,6 +5,8 @@ if ($env:COMPUTERNAME -ne 'ROGUE-QA' -or
     throw 'This script runs only in the Rogue acceptance guest.'
 }
 $root = 'C:\ProgramData\RogueLab'
+$labGateway = '10.77.0.2'
+$labResource = '10.77.0.10'
 $cli = Join-Path $env:ProgramFiles 'RogueVPN\rogue.exe'
 $echoApp = Join-Path $env:ProgramFiles 'RogueVPN\echo-check.exe'
 $port = [IO.Ports.SerialPort]::new('COM1', 115200, 'None', 8, 'One')
@@ -51,7 +53,7 @@ function Run-Lab($cmd) {
                 installed=(Test-Path -LiteralPath $cli); sleep=(Native powercfg.exe @('/a'))}
         }
         '^net$' {
-            return @(foreach ($ip in @('10.77.0.2','10.77.0.10','198.18.11.53','fd77:ff::10')) {
+            return @(foreach ($ip in @($labGateway,$labResource,'198.18.11.53','fd77:ff::10')) {
                 $route = Find-NetRoute -RemoteIPAddress $ip -ErrorAction SilentlyContinue | Where-Object DestinationPrefix
                 @{target=$ip; adapter=$route.InterfaceAlias; via=$route.NextHop; prefix=$route.DestinationPrefix}
             })
@@ -74,19 +76,37 @@ function Run-Lab($cmd) {
             }
         }
         '^baseline$' { return @(& "$root\snapshot.ps1") }
+        '^app-qa$' {
+            $pkg = MediaRoot 'ROGUEPKG'
+            $script:labGateway = '10.246.3.2'
+            $script:labResource = '10.246.3.10'
+            $tests = Native (Join-Path $pkg 'flow-test.exe') @('-test.run=^Test(ReopenDPAPIProfileWithoutPEM|LegacyDPAPIProfile|ConnectedRequiresCompletePolicy|ConcurrentWorkerStatus)$','-test.v','-test.timeout=45s')
+            if ($tests.code) { return @{tests=$tests} }
+            $tests.output = (($tests.output -split "`n" | Where-Object { $_ -match '^(--- PASS:|PASS$)' }) -join "`n")
+            $compiler = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'csc.exe'
+            $driver = "$root\app-qa.exe"
+            $build = Native $compiler @('/noconfig','/nologo','/target:exe','/platform:x64',"/out:$driver",'/r:System.dll',
+                '/r:System.Core.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',(Join-Path $pkg 'app-qa.cs'))
+            if ($build.code) { return @{tests=$tests; gui=$build} }
+            $log = "$root\app-qa.log"
+            $runner = Start-Process $driver -PassThru -WindowStyle Hidden -RedirectStandardOutput $log
+            $null = $runner.Handle
+            if ($runner.WaitForExit(155000)) {
+                $gui = @{code=$runner.ExitCode; output=[IO.File]::ReadAllText($log)}
+            } else {
+                $runner.Kill()
+                $gui = @{code=1; output="GUI timeout. $([IO.File]::ReadAllText($log)) $((Native $cli @('status')).output)"}
+            }
+            return @{tests=$tests; gui=$gui; sha256=(Get-FileHash (Join-Path $pkg 'flow-test.exe')).Hash}
+        }
         '^flow-qa$' {
             $pkg = MediaRoot 'ROGUEFLOW'
             $env:ROGUE_FLOW_QA_PROFILE = Join-Path $pkg 'profile.json'
-            $rule = $null
             try {
                 $file = Join-Path $pkg 'flow-test.exe'
-                # Only the guest-side TCP reflection on this disposable adapter.
-                $rule = New-NetFirewallRule -DisplayName 'Rogue Flow QA TCP reflection' -Program $file `
-                    -Direction Inbound -Action Allow -Protocol TCP -LocalAddress 10.253.240.2 -RemoteAddress 10.253.240.1
                 $result = Native $file @('-test.run=^TestFlowWintunQA$', '-test.v', '-test.timeout=60s')
                 return @{test=$result; sha256=(Get-FileHash $file).Hash}
             } finally {
-                if ($rule) { $rule | Remove-NetFirewallRule }
                 $env:ROGUE_FLOW_QA_PROFILE = $null
             }
         }
@@ -125,13 +145,16 @@ function Run-Lab($cmd) {
             $variant = $Matches[1]
             $src = MediaRoot 'ROGUEPEER'
             $temp = New-Item "$root\import" -ItemType Directory -Force
-            foreach ($name in @('ca.crt','foreign-ca.crt','peer.crt','peer.key',"$variant.json")) {
+            $files = @('ca.crt','peer.crt','peer.key',"$variant.json")
+            if ($variant -eq 'foreign-ca') { $files += 'foreign-ca.crt' }
+            foreach ($name in $files) {
                 Copy-Item -LiteralPath (Join-Path $src $name) -Destination $temp -Force
             }
             try { $result = Native $cli @('import',"$temp\$variant.json") }
             finally { Remove-Item -LiteralPath "$temp\peer.key" -Force }
             return @{import=$result; source_key_exists=(Test-Path "$temp\peer.key")}
         }
+        '^reject-profile$' { return Native $cli @('connect','split') }
         '^connect-(split|full|ru-direct)$' {
             $mode = $Matches[1]
             $p = Start-Process -FilePath $cli -ArgumentList @('connect',$mode) -WindowStyle Hidden -PassThru -RedirectStandardError "$root\connect-error.log"
@@ -168,10 +191,62 @@ function Run-Lab($cmd) {
             }
         }
         '^(status|disconnect)$' { return Native $cli @($cmd) }
+        '^client-journal$' {
+            $path = Join-Path $env:ProgramFiles 'RogueVPN\state\logs\client.jsonl'
+            foreach ($item in @($path, (Split-Path -Parent $path))) {
+                $acl = Get-Acl -LiteralPath $item
+                $sids = @($acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) |
+                    Where-Object AccessControlType -eq 'Allow' | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)
+                if (Compare-Object @('S-1-5-18','S-1-5-32-544') $sids) { throw 'Unexpected journal access' }
+            }
+            $lines = [IO.File]::ReadAllLines($path)
+            if ($lines -match '\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b|wrong\.invalid|rogue-server|rogue\.test|Authorization|Bearer |PRIVATE KEY|BEGIN CERTIFICATE|\\Users\\|peer\.key') {
+                throw 'Private data in client journal'
+            }
+            if ($lines -cnotmatch '"ts":"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z"') { throw 'Missing UTC time' }
+            $rows = @($lines | ForEach-Object { ConvertFrom-Json -InputObject $_ })
+            $active = $previous = $null
+            foreach ($row in $rows) {
+                if ($row.v -ne 1 -or $row.component -cne 'client' -or $row.level -cnotin 'INFO','WARN','ERROR' -or
+                    !$row.event -or $row.lost -or $row.event -eq 'connect_attempt') { throw 'Invalid or lost client events' }
+                if ($row.event -eq 'connect_requested') { $active = $previous = $null }
+                if ($row.event -in 'connected','reconnected') {
+                    if ($row.session_id -cnotmatch '^[0-9a-f]{32}$' -or !$row.session_id -or
+                        $row.peer_build_sha256 -cnotmatch '^[0-9a-f]{64}$' -or !$row.peer_build_sha256 -or
+                        $row.build_sha256 -cnotmatch '^[0-9a-f]{64}$' -or !$row.build_sha256) { throw 'Missing diagnostic headers' }
+                    if ($row.event -eq 'reconnected' -and (!$previous -or $row.previous_session_id -ne $previous -or
+                        $row.session_id -eq $previous)) { throw 'Broken reconnect chain' }
+                    $active = $row.session_id
+                }
+                if ($row.event -in 'udp_connected','udp_failed','network_changed','connection_lost','disconnected' -and
+                    $row.session_id -ne $active) { throw 'Inconsistent session ID' }
+                if ($row.event -in 'connect_requested','retrying','reconnecting','connect_failed' -and $row.session_id) {
+                    throw 'Stale session ID'
+                }
+                if ($row.event -eq 'connection_lost') { $previous = $active; $active = $null }
+            }
+            $stops = @($rows | Where-Object event -eq 'disconnected')
+            $restored = @($rows | Where-Object event -eq 'reconnected')
+            return @{
+                rows = $rows.Count
+                bytes = (Get-Item -LiteralPath $path).Length
+                private_acl = $true
+                events = @($rows | Group-Object event | Select-Object Name,Count)
+                sessions = @($rows | Where-Object { $_.event -in 'connected','reconnected' } | Select-Object session_id,build_sha256,peer_build_sha256)
+                udp_sessions = @($rows | Where-Object event -eq 'udp_connected' | Select-Object -ExpandProperty session_id)
+                hashes = @($rows | Where-Object event -eq 'connect_requested' | Select-Object -ExpandProperty build_sha256 -Unique)
+                admitted = @($rows | Where-Object { $_.event -eq 'connected' -and $_.startup.admission_us -gt 0 } | Select-Object -ExpandProperty mode -Unique)
+                rejected = @($rows | Where-Object { $_.event -eq 'connect_failed' -and $_.reason -eq 'certificate_invalid' }).Count
+                offline = @($restored | Where-Object { $_.attempts -gt 0 -and $_.downtime_ms -gt 0 -and $_.direct_during_outage.received_bytes -gt 0 -and $_.direct_during_outage.sent_bytes -gt 0 }).Count
+                direct = @($stops | Where-Object { $_.client_totals.direct.tcp -gt 0 -and $_.client_totals.direct.udp -gt 0 }).Count
+                vpn = @($stops | Where-Object { $_.client_totals.sent_bytes -gt 0 -and $_.client_totals.received_bytes -gt 0 -and $_.client_totals.tcp_streams -gt 0 -and $_.client_stats.rss_kib -gt 0 }).Count
+                final = $rows[-1].event
+            }
+        }
         '^worker-log$' { return @(Get-Content "$root\connect-error.log" -Tail 4) }
         '^ru-state$' {
             $route = Find-NetRoute -RemoteIPAddress '77.88.8.8' | Where-Object DestinationPrefix
-            $uplink = Find-NetRoute -RemoteIPAddress '10.77.0.2' | Where-Object DestinationPrefix
+            $uplink = Find-NetRoute -RemoteIPAddress $labGateway | Where-Object DestinationPrefix
             return @{hop=$uplink.NextHop; prefix=$route.DestinationPrefix; via_tun=($route.InterfaceAlias -eq 'Rogue VPN')
                 journal=(Test-Path "$env:ProgramFiles\RogueVPN\state\ru-routes.json")
                 count=@(Get-NetRoute -AddressFamily IPv4 -PolicyStore ActiveStore).Count}
@@ -179,7 +254,7 @@ function Run-Lab($cmd) {
         '^ru-echo$' {
             # Always require the external address of the selected physical NIC.
             # A userspace forwarder receives the app packet on Wintun first.
-            $ip = Find-NetRoute -RemoteIPAddress '10.77.0.2' | Where-Object IPAddress
+            $ip = Find-NetRoute -RemoteIPAddress $labGateway | Where-Object IPAddress
             return Native $echoApp @('77.88.8.8', $ip.IPAddress)
         }
         '^ru-dns$' {
@@ -190,12 +265,12 @@ function Run-Lab($cmd) {
             }
             return 'probed'
         }
-        '^echo$' { return Native $echoApp @('10.77.0.10','10.77.0.2') }
+        '^echo$' { return Native $echoApp @($labResource,$labGateway) }
         '^direct-udp$' {
             $udp = [Net.Sockets.UdpClient]::new([Net.Sockets.AddressFamily]::InterNetwork)
             try {
                 $udp.Client.ReceiveTimeout=2000
-                $udp.Connect('10.77.0.10',16000)
+                $udp.Connect($labResource,16000)
                 $data=[byte[]](17,4)
                 [void]$udp.Send($data,$data.Length)
                 $remote=[Net.IPEndPoint]::new([Net.IPAddress]::Any,0)
@@ -217,12 +292,12 @@ function Run-Lab($cmd) {
         '^gateway-tcp$' {
             $s = [Net.Sockets.TcpClient]::new()
             try {
-                $t = $s.ConnectAsync('10.77.0.2',4433)
+                $t = $s.ConnectAsync($labGateway,4433)
                 try { [void]$t.Wait(3000) } catch {}
                 return @{connected=$s.Connected}
             } finally { $s.Dispose() }
         }
-        '^owner$' { return @(Get-NetTCPConnection -RemoteAddress '10.77.0.2' -RemotePort 4433 -ErrorAction SilentlyContinue | Select-Object State,OwningProcess) }
+        '^owner$' { return @(Get-NetTCPConnection -RemoteAddress $labGateway -RemotePort 4433 -ErrorAction SilentlyContinue | Select-Object State,OwningProcess) }
         '^kill-worker$' {
             $result = Native $cli @('status')
             if ($result.output -notmatch '^(?:full|ru-direct) connected pid=(\d+)') { throw 'No connected protected worker' }

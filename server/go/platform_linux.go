@@ -41,11 +41,40 @@ func clearFlows() error {
 	return nil
 }
 
-// Preserve the Python gateway's policy. Emit distinct drop rules so overlapping
-// provider exclusions cannot invalidate a set or override a private exception.
-func rules(allowed, blocked, routes string) (string, error) {
-	var protect strings.Builder
-	nets := strings.Fields("0.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 192.0.0.0/24 192.0.2.0/24 192.31.196.0/24 192.52.193.0/24 192.88.99.0/24 192.175.48.0/24 198.18.0.0/15 198.51.100.0/24 203.0.113.0/24 224.0.0.0/4 240.0.0.0/4 10.253.240.0/30")
+// The same immutable policy gates local TCP dials, packets before the TUN
+// write, and nftables forwarding. A lab network narrows access to that prefix.
+type addressPolicy struct {
+	deny []netip.Prefix
+	lab  netip.Prefix
+}
+
+func newPolicy(allowed, blocked, routes string, local []net.Addr) (*addressPolicy, error) {
+	private := []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}
+	p := new(addressPolicy)
+	if allowed != "" {
+		lab, err := netip.ParsePrefix(allowed)
+		if err != nil || !lab.Addr().Is4() || !lab.Addr().IsPrivate() || lab != lab.Masked() {
+			return nil, errors.New("invalid private lab prefix")
+		}
+		// A supernet starting at a private address may include public space.
+		for _, cidr := range private {
+			rfc1918 := netip.MustParsePrefix(cidr)
+			if rfc1918.Contains(lab.Addr()) && lab.Bits() >= rfc1918.Bits() {
+				p.lab = lab
+				break
+			}
+		}
+		if !p.lab.IsValid() {
+			return nil, errors.New("lab prefix extends outside RFC1918")
+		}
+	}
+	nets := strings.Fields("0.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 168.63.129.16/32 192.0.0.0/24 192.0.2.0/24 192.31.196.0/24 192.52.193.0/24 192.88.99.0/24 192.175.48.0/24 198.18.0.0/15 198.51.100.0/24 203.0.113.0/24 224.0.0.0/4 240.0.0.0/4 10.253.240.0/30")
+	if !p.lab.IsValid() {
+		nets = append(nets, private...)
+		if blocked == "" {
+			return nil, errors.New("ROGUE_BLOCKED_NETWORKS must include public VPS addresses")
+		}
+	}
 	if blocked != "" {
 		nets = append(nets, strings.Split(blocked, ",")...)
 	}
@@ -53,32 +82,45 @@ func rules(allowed, blocked, routes string) (string, error) {
 	for i, w := range words {
 		if w == "via" {
 			if i+1 == len(words) {
-				return "", errors.New("invalid default route")
+				return nil, errors.New("invalid default route")
 			}
 			nets = append(nets, words[i+1]+"/32")
 		}
 	}
 	for _, cidr := range nets {
-		p, err := netip.ParsePrefix(strings.TrimSpace(cidr))
-		if err != nil || !p.Addr().Is4() || p != p.Masked() {
-			return "", errors.New("invalid protected IPv4 network")
+		prefix, err := netip.ParsePrefix(strings.TrimSpace(cidr))
+		if err != nil || !prefix.Addr().Is4() || prefix != prefix.Masked() {
+			return nil, errors.New("invalid protected IPv4 network")
 		}
-		fmt.Fprintf(&protect, "ip daddr %s drop\n", p)
+		p.deny = append(p.deny, prefix)
 	}
-	exception := ""
-	if allowed != "" {
-		p, err := netip.ParsePrefix(allowed)
-		ok := false
-		for _, s := range []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"} {
-			priv := netip.MustParsePrefix(s)
-			if err == nil && p == p.Masked() && priv.Contains(p.Addr()) && p.Bits() >= priv.Bits() {
-				ok = true
-			}
+	for _, addr := range local {
+		if ip, ok := addr.(*net.IPNet); ok && ip.IP.To4() != nil {
+			p.deny = append(p.deny, netip.PrefixFrom(netip.AddrFrom4([4]byte(ip.IP.To4())), 32))
 		}
-		if !ok {
-			return "", errors.New("invalid private exception")
+	}
+	return p, nil
+}
+
+func (p *addressPolicy) permits(ip netip.Addr) bool {
+	if p == nil || !ip.Is4() || (p.lab.IsValid() && !p.lab.Contains(ip)) {
+		return false
+	}
+	for _, prefix := range p.deny {
+		if prefix.Contains(ip) {
+			return false
 		}
-		exception = "ip daddr " + p.String() + " accept"
+	}
+	return true
+}
+
+func (p *addressPolicy) rules() string {
+	var protect strings.Builder
+	for _, prefix := range p.deny {
+		fmt.Fprintf(&protect, "ip daddr %s drop\n", prefix)
+	}
+	if p.lab.IsValid() {
+		fmt.Fprintf(&protect, "ip daddr != %s drop\n", p.lab)
 	}
 	return fmt.Sprintf(`add table ip rogue_gateway
 delete table ip rogue_gateway
@@ -93,9 +135,7 @@ table ip rogue_gateway {
   fib daddr type != unicast drop
   %[2]s
   ct state invalid drop
-  ip protocol != { tcp, udp, icmp } drop
-  %[3]s
-  ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } drop
+  ip protocol != { udp, icmp } drop
   accept
  }
  chain forward {
@@ -110,10 +150,10 @@ table ip rogue_gateway {
   iifname "rogue0" oifname "eth0" ip saddr %[1]s masquerade
  }
 }
-`, peerIP, protect.String(), exception), nil
+`, peerIP, protect.String())
 }
 
-func firewall() error {
+func (g *gateway) firewall() error {
 	data, err := os.ReadFile("/proc/sys/net/ipv4/ip_forward")
 	if err != nil || !bytes.Equal(bytes.TrimSpace(data), []byte("1")) {
 		return errors.New("IPv4 forwarding required")
@@ -125,11 +165,19 @@ func firewall() error {
 	if err != nil {
 		return err
 	}
-	policy, err := rules(os.Getenv("ROGUE_ALLOWED_NETWORK"), os.Getenv("ROGUE_BLOCKED_NETWORKS"), routes)
+	local, err := net.InterfaceAddrs()
 	if err != nil {
 		return err
 	}
-	_, err = command(policy, "nft", "-f", "-")
+	allowed := os.Getenv("ROGUE_ALLOWED_NETWORK")
+	if allowed != "" && os.Getenv("ROGUE_BENCH") != "1" {
+		return errors.New("private lab network requires ROGUE_BENCH=1")
+	}
+	g.policy, err = newPolicy(allowed, os.Getenv("ROGUE_BLOCKED_NETWORKS"), routes, local)
+	if err != nil {
+		return err
+	}
+	_, err = command(g.policy.rules(), "nft", "-f", "-")
 	return err
 }
 
@@ -159,27 +207,6 @@ func openTun(bounded bool) (int, error) {
 		return -1, err
 	}
 	return fd, nil
-}
-
-func configure(c *net.TCPConn, bounded bool) error {
-	if err := c.SetKeepAliveConfig(net.KeepAliveConfig{Enable: true, Idle: 60 * time.Second, Interval: 15 * time.Second, Count: 3}); err != nil {
-		return err
-	}
-	if !bounded {
-		return nil
-	}
-	raw, err := c.SyscallConn()
-	if err != nil {
-		return err
-	}
-	var result error
-	err = raw.Control(func(fd uintptr) {
-		result = unix.SetsockoptInt(int(fd), unix.IPPROTO_TCP, unix.TCP_NOTSENT_LOWAT, 8192)
-	})
-	if err != nil {
-		return err
-	}
-	return result
 }
 
 // Close the descriptor only after both readers and the dispatcher have joined.

@@ -1,0 +1,70 @@
+{
+  "run": "win11-s3-full-01",
+  "windows_build": "26300.9457",
+  "client": "1346bc7c349f",
+  "kernel_dump_sha256": "021f02a9f64f1b46a798d0beb55dcfc60f24910a8ee33b283423a93792fe88b9",
+  "minidump_sha256": "9c60d200ede16cf5852a2463828fd54f16d614c2ff280756be13d86f0826a778",
+  "bugcheck": "0x1e",
+  "parameters": [
+    "0xffffffffc0000005",
+    "0xfffff806454760ff",
+    "0x0",
+    "0x7e531300"
+  ],
+  "debugger": "Windows DbgEng 10.0.26100.1 AMD64, local kernel bitmap dump, no symbol server",
+  "virtual_to_physical": {
+    "0xfffff806454760ff": "0x7e40e0ff",
+    "0xfffff80645431000": "0x7e3c9000",
+    "0xfffff806454bdb36": "0x7e455b36",
+    "0xfffff8064548903f": "0x7e42103f",
+    "0xfffff8064543e9d8": "0x7e3d69d8"
+  },
+  "fault": {
+    "module": "VariableRuntimeDxe.efi",
+    "physical_base": "0x7e3c9000",
+    "size": "0x11b000",
+    "entry_point": "0x7e476469",
+    "rva": "0x450ff",
+    "instruction_source": "matching OVMF PE .text, raw offset = RVA",
+    "bytes": "48 63 90 80 03 00 00",
+    "instruction": "movsxd rdx, dword ptr [rax+0x380]",
+    "trap_frame": "0xfffffa8b773f0fe0",
+    "rax": "0x7e530f80",
+    "read_address": "0x7e531300",
+    "independent_check": {
+      "run": "control01",
+      "qemu_command": "xp /7bx 0x7e40e0ff",
+      "result": "000000007e40e0ff: 0x48 0x63 0x90 0x80 0x03 0x00 0x00"
+    }
+  },
+  "stack_observations": [
+    "nt!HalSetEnvironmentVariableEx+0x1fb",
+    "nt!HalSetEnvironmentVariableEx+0x133",
+    "UTF-16 dbx at 0xfffffa8b773f2140"
+  ],
+  "wintun": {
+    "state": "unloaded",
+    "base": "0xfffff806477c0000",
+    "end_exclusive": "0xfffff806477cf000"
+  },
+  "firmware": {
+    "sha256": "a256cba88c041fb5994bc640a0b10041a2fcdc0197d308ec4d91b59b0c03b708",
+    "log_sha256": "db054696dc0331c3c3a75cf1dfc5667fd3d9b202302232e8a610d7e4c89dd391",
+    "log_lines": [
+      "1:SecCoreStartupWithStack(0xFFFCC000, 0x820000)",
+      "2:SEC: Normal boot",
+      "7157:Creating Image Properties Record: 0x000000007E3C9000 - 0x000000000011B000",
+      "7173:Loading driver at 0x0007E3C9000 EntryPoint=0x0007E476469 VariableRuntimeDxe.efi",
+      "7177:Creating Image Properties Record: 0x000000007E3C9000 - 0x000000000011B000",
+      "55070:SecCoreStartupWithStack(0xFFFCC000, 0x820000)",
+      "55071:SEC: S3 resume",
+      "55923:Transfer to 16bit OS waking vector - 1000",
+      "55924:SecCoreStartupWithStack(0xFFFCC000, 0x820000)",
+      "55925:SEC: S3 resume",
+      "56777:Transfer to 16bit OS waking vector - 1000",
+      "56778:ValidateSetVariable - Variable (D719B2CB-3D3A-4596-A3BC-DAD00E67656F:dbx) returning Success.",
+      "56779:SecCoreStartupWithStack(0xFFFCC000, 0x820000)",
+      "56780:SEC: Normal boot"
+    ]
+  }
+}

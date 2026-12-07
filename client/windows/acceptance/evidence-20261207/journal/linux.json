@@ -1,0 +1,107 @@
+{
+  "status": "pass",
+  "project": "rogue-flows-15db1ad15792",
+  "server": "6136a5e468e59a63d5b75af40c11a81debfc5d462b20d9fe8130b72b115869ca",
+  "client": "c0e29f12ce6e3e669dc0005aad28a7e17a6da660c8f7c07a54e442dc096c8b53",
+  "fixture": "49e46f4b874d18f4021647707efb0f77ac4e78cedc740203e0d514303f8cbd4e",
+  "test": "=== RUN   TestStreamLoop\nHTTP/2 relay ready\nflow read cap 16384 bytes\ndual relay ready\n    stream_linux_test.go:159: 128 concurrent flows, three tuples sharing a source port, overflow RST and UDP at capacity\n    stream_linux_test.go:187: DNS over TCP, client FIN and server FIN with continued upload\n    stream_linux_test.go:219: RST in both directions, tuple reuse, denied TCP and UDP, active streams at cancellation\n--- PASS: TestStreamLoop (0.97s)\nPASS",
+  "gateway": "listening http2 flows\nauthenticated\npaired\ndisconnected",
+  "trap": "ready",
+  "first": "ready\nverified after FIN\nclient reset",
+  "second": "ready\nclient reset\nclient reset",
+  "gateway_events": [
+    {
+      "v": 1,
+      "ts": "2026-12-07T10:48:01.565Z",
+      "component": "gateway",
+      "level": "INFO",
+      "event": "server_started",
+      "build_sha256": "6136a5e468e59a63d5b75af40c11a81debfc5d462b20d9fe8130b72b115869ca",
+      "queue_mode": "adaptive",
+      "transport": "http2_flows",
+      "flow_limit": 128,
+      "request_limit": 130
+    },
+    {
+      "v": 1,
+      "ts": "2026-12-07T10:48:03.200Z",
+      "component": "gateway",
+      "level": "INFO",
+      "event": "session_started",
+      "session_id": "de89e45703abffa3478182bd8c268c64",
+      "build_sha256": "6136a5e468e59a63d5b75af40c11a81debfc5d462b20d9fe8130b72b115869ca",
+      "setup_ms": 16
+    },
+    {
+      "v": 1,
+      "ts": "2026-12-07T10:48:03.431Z",
+      "component": "gateway",
+      "level": "INFO",
+      "event": "udp_connected",
+      "session_id": "de89e45703abffa3478182bd8c268c64",
+      "channel": "udp"
+    },
+    {
+      "v": 1,
+      "ts": "2026-12-07T10:48:04.156Z",
+      "component": "gateway",
+      "level": "INFO",
+      "event": "session_ended",
+      "stage": "bridge",
+      "reason": "peer_closed",
+      "session_id": "de89e45703abffa3478182bd8c268c64",
+      "channel": "udp",
+      "duration_ms": 809,
+      "stats": {
+        "interval_ms": 809,
+        "received_bytes": 8772,
+        "sent_bytes": 10083,
+        "tcp_streams": 133,
+        "parallel_streams": 132,
+        "tcp_peak": 128,
+        "main_dropped_batches": 0,
+        "udp_dropped_batches": 0,
+        "expired_batches": 0,
+        "main_max_write_us": 124,
+        "udp_max_write_us": 68,
+        "parallel_max_write_us": 160,
+        "cpu_us": 174371,
+        "main": {
+          "samples": 2,
+          "rtt_p50_us": 256,
+          "rtt_p95_us": 4887,
+          "retrans": 0
+        },
+        "parallel": {
+          "samples": 2,
+          "rtt_p50_us": 86,
+          "rtt_p95_us": 206,
+          "retrans": 0
+        },
+        "udp": {
+          "samples": 2,
+          "rtt_p50_us": 29,
+          "rtt_p95_us": 4797,
+          "retrans": 0
+        },
+        "rss_kib": 17012,
+        "process_peak_rss_kib": 17012
+      },
+      "totals": {
+        "received_bytes": 8772,
+        "sent_bytes": 10083,
+        "tcp_streams": 133,
+        "parallel_streams": 132,
+        "tcp_peak": 128,
+        "main_dropped_batches": 0,
+        "udp_dropped_batches": 0,
+        "expired_batches": 0,
+        "main_max_write_us": 124,
+        "udp_max_write_us": 68,
+        "parallel_max_write_us": 160,
+        "cpu_us": 174371
+      }
+    }
+  ],
+  "cleanup": true
+}

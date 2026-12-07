@@ -16,8 +16,10 @@ def digest(path):
 
 
 def sources():
+    journal = ROOT/'journal'
     paths = [GO/'go.mod', GO/'go.sum', GO/'Dockerfile',
-             *(f for f in GO.glob('*.go') if not f.name.endswith('_test.go'))]
+             journal/'go.mod',
+             *(f for folder in (GO, journal) for f in folder.glob('*.go') if not f.name.endswith('_test.go'))]
     return {f.relative_to(ROOT).as_posix(): digest(f) for f in sorted(paths)}
 
 

@@ -11,11 +11,12 @@ using System.Windows.Forms;
 internal sealed class VpnStatus
 {
     private static readonly Regex Format = new Regex(
-        @"^(?:(stopped|starting)|(split|full|ru-direct) (initializing|starting|connected|retrying) pid=\d+); persistent WFP block filters installed=([0-4])/4$");
+        @"^(?:(stopped|starting)|(split|full|ru-direct) (initializing|starting|connected|retrying|incomplete) pid=\d+); persistent WFP block filters installed=([0-4])/4$");
 
     public readonly string Mode;
     public readonly string Phase;
-    public readonly bool HasFilters;
+    public readonly int BlockCount;
+    public bool HasFilters { get { return BlockCount > 0; } }
     public bool CanDisconnect { get { return Phase != "stopped" || HasFilters; } }
 
     public VpnStatus(string output)
@@ -25,7 +26,11 @@ internal sealed class VpnStatus
             throw new InvalidDataException("Клиент вернул неизвестное состояние.");
         Mode = match.Groups[2].Value;
         Phase = match.Groups[1].Success ? match.Groups[1].Value : match.Groups[3].Value;
-        HasFilters = match.Groups[4].Value != "0";
+        BlockCount = Int32.Parse(match.Groups[4].Value);
+        bool armed = Phase == "connected" || Phase == "retrying" || (Phase == "starting" && Mode != "");
+        if ((Phase == "stopped" && HasFilters && BlockCount != 4) ||
+            (armed && BlockCount != (Mode == "split" ? 0 : 4)))
+            Phase = "incomplete";
     }
 }
 
@@ -180,7 +185,12 @@ internal sealed class RogueWindow : Form
         if (worker != null && worker.IsCompleted)
         {
             try { await worker; }
-            catch (Exception ex) { lastError = ex.Message; }
+            catch (Exception ex)
+            {
+                lastError = ex.Message.StartsWith("incompatible gateway:", StringComparison.Ordinal)
+                    ? "Несовместимый шлюз. Нужен Rogue с HTTP/2 flows v1."
+                    : ex.Message;
+            }
             worker = null;
         }
         status = new VpnStatus(await RunCli("status"));
@@ -277,6 +287,10 @@ internal sealed class RogueWindow : Form
         toggle.Text = status.CanDisconnect ? "Выключить" : "Включить";
         switch (pending ? "starting" : status.Phase)
         {
+            case "incomplete":
+                heading.Text = "Проверьте защиту";
+                detail.Text = "Фильтры WFP: " + status.BlockCount + "/4. Нажмите «Выключить» и подключитесь заново.";
+                break;
             case "stopped":
                 heading.Text = status.HasFilters ? "Трафик заблокирован" : "VPN выключен";
                 detail.Text = status.HasFilters ? "Нажмите «Выключить», чтобы снять фильтры VPN." :
@@ -299,10 +313,10 @@ internal sealed class RogueWindow : Form
                 detail.Text = "Устанавливаем соединение со шлюзом.";
                 break;
         }
-        if (!String.IsNullOrEmpty(lastError))
+        if (!String.IsNullOrEmpty(lastError) && status.Phase != "incomplete")
         {
             if (status.HasFilters && status.Phase == "stopped")
-                detail.Text += " " + lastError;
+                detail.Text = lastError + " Для снятия блокировки нажмите «Выключить».";
             else
                 detail.Text = lastError;
         }

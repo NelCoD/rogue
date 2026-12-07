@@ -35,7 +35,7 @@ class Job:
 
     @property
     def load(self):
-        return self.seconds * (1 if self.single else 5 if self.arm=='peers' else 2)
+        return self.seconds * (5 if self.arm=='peers' else 1)
 
     def command(self, runner, images, output):
         args = [sys.executable, str(runner), '--network', self.profile, '--duplex',
@@ -61,7 +61,7 @@ def plan(stage, seed, profile=None):
         return [Job(arm,profile,60,seed+i,True) for i in range(3)
                 for arm in (('after','before') if i%2 else ('before','after'))]
     if stage=='full':
-        return [Job(arm,p,duration,seed,False) for p,duration in DURATIONS.items()
+        return [Job(arm,p,duration,seed,arm!='peers') for p,duration in DURATIONS.items()
                 for arm in ('rogue','peers')]
     raise ValueError('invalid stage or missing confirmation profile')
 
@@ -114,7 +114,7 @@ def summarize(stage, jobs, reports, env):
                 'download_gap_ms','upload_block_gap_ms','p95_ms','udp_sent','udp_missed','cpu_ms_per_mib')}))
     result = dict(builds=builds, rows=rows)
     if stage=='full':
-        matrix(list(reports.values()), sustained_loss=True)
+        matrix(list(reports.values()), sustained_loss=True, split_only=True)
     if stage=='confirm':
         if builds['before']==builds['after']:
             raise ValueError('before and after are the same binaries')

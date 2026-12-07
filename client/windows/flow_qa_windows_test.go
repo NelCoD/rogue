@@ -39,7 +39,10 @@ func qaSum(p []byte, sum uint32) uint16 {
 	if len(p) > 0 {
 		sum += uint32(p[0]) << 8
 	}
-	return complement(sum)
+	for sum>>16 != 0 {
+		sum = sum&0xffff + sum>>16
+	}
+	return ^uint16(sum)
 }
 
 func (d *qaTrace) ReadPacket(ctx context.Context, p []byte, wait bool) (int, error) {
@@ -70,7 +73,7 @@ func TestFlowWintunQA(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if id.Endpoint.String() != "10.246.3.2" || id.Port != 4433 || id.Subnet.String() != "10.246.3.3/32" {
+	if id.Endpoint.String() != "10.246.3.2" || id.Port != 4433 || id.Subnet.String() != "10.246.3.8/29" {
 		t.Fatal("wrong lab scope")
 	}
 	cfg, err := clientTLS(id.ServerName, id.CA, id.Certificate, id.PrivateKey)
@@ -93,8 +96,12 @@ func TestFlowWintunQA(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
 	done := make(chan error, 1)
+	ready := make(chan struct{})
 	go func() {
-		done <- webRelay(ctx, &qaTrace{ring: ring{session}}, "10.246.3.2:4433", cfg, "flows", true, 16384)
+		done <- webRelay(ctx, &qaTrace{ring: ring{session, new(clientMetrics)}}, "10.246.3.2:4433", cfg, func() error {
+			close(ready)
+			return nil
+		})
 	}()
 	defer func() {
 		cancel()
@@ -105,8 +112,15 @@ func TestFlowWintunQA(t *testing.T) {
 			t.Error("relay shutdown timeout")
 		}
 	}()
-	// Require a verified UDP exchange before attempting the local TCP listener.
-	udp, err := net.DialTimeout("udp4", "10.246.3.3:12000", 2*time.Second)
+	select {
+	case <-ready:
+	case err := <-done:
+		done <- err
+		t.Fatal(err)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	udp, err := net.DialTimeout("udp4", "10.246.3.10:12000", 2*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,8 +148,8 @@ func TestFlowWintunQA(t *testing.T) {
 	}
 	t.Log("UDP verified through Wintun")
 	var flows [2]net.Conn
-	for i := range flows {
-		c, e := net.DialTimeout("tcp4", resourceTCP, 7*time.Second)
+	for i, dst := range []string{"10.246.3.10:11000", "10.246.3.11:11001"} {
+		c, e := net.DialTimeout("tcp4", dst, 7*time.Second)
 		if e != nil {
 			t.Fatalf("flow %d: %v", i, e)
 		}

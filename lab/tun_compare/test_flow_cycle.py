@@ -1,5 +1,6 @@
 """Integrity checks for the two-channel and bounded-read results."""
 from copy import deepcopy
+import json
 from pathlib import Path
 import unittest
 
@@ -8,6 +9,8 @@ from duplex import detail
 from flow_audit import (activity, ACTIVITY, audit, controls, CONTROLS, same_build, unique_projects,
                         warm_blocks, windows_result)
 from run import validate
+from windows_qa import match_sessions
+from flows_qa import checked_gateway_events
 
 DATA = Path(__file__).resolve().parents[2]/'research/tun-flow-20261206'
 
@@ -17,6 +20,58 @@ def read(stem):
 
 
 class FlowCycleTests(unittest.TestCase):
+    def test_journal_rejects_leaks_and_lost_entries(self):
+        row = dict(v=1, ts='2026-12-07T00:00:00.000Z', event='session_started', component='gateway', level='INFO')
+        self.assertEqual(checked_gateway_events(json.dumps(row)), [row])
+        for change in (dict(lost=1), dict(component='client'), dict(level='DEBUG'), dict(ts='2026-12-07'),
+                       dict(reason='192.0.2.5:4433'), dict(reason='Bearer secret'), dict(reason='rogue.test'),
+                       dict(reason='-----BEGIN PRIVATE KEY-----')):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                checked_gateway_events(json.dumps(dict(row, **change)))
+
+    def test_matching_client_and_gateway_journals(self):
+        client, server = 'a'*64, 'b'*64
+        ids = ['1'*32, '2'*32]
+        summary = dict(hashes=[client], udp_sessions=ids, sessions=[
+            dict(session_id=s, build_sha256=client, peer_build_sha256=server) for s in ids])
+        events = [dict(event=name, session_id=s, build_sha256=server, peer_build_sha256=client)
+                  for s in ids for name in ('session_started', 'udp_connected', 'session_ended')]
+        self.assertEqual(match_sessions(summary, events, server), dict(sessions=2,udp=2,builds_match=True))
+        for index, change in ((0, {'peer_build_sha256':'c'*64}), (1, {'session_id':ids[1]}),
+                              (2, {'session_id':ids[1]}), (3, {'session_id':ids[0]})):
+            altered = deepcopy(events)
+            altered[index].update(change)
+            with self.assertRaises(ValueError):
+                match_sessions(summary, altered, server)
+        with self.assertRaises(ValueError):
+            match_sessions(summary, events[:-1], server)
+
+    def test_multiple_destinations_and_shared_build(self):
+        folder = DATA.with_name('tun-flow-20261207')
+        runs = [read_report(folder/(name+'.json')) for name in ('clean','delay','loss')]
+        linux = read_report(folder/'linux.json')
+        win = read_report(folder/'windows.json')
+        unique_projects(runs)
+        for report, duration in zip(runs, (60,300,300), strict=True):
+            same_build(report, runs[0])
+            row, = detail(report, allow_single=True)
+            self.assertEqual((row['transport'], row['seconds']), ('rogue_split', duration))
+            self.assertEqual(report['flow_read'], 16384)
+            self.assertEqual(report['binary_sha256'], linux['client'])
+            self.assertEqual(report['go_gateway']['binary'], linux['server'])
+        self.assertEqual((linux['status'], linux['cleanup'], linux['trap']), ('pass', True, 'ready'))
+        self.assertIn('verified after FIN', linux['first'])
+        self.assertIn('client reset', linux['second'])
+        self.assertIn('--- PASS: TestStreamLoop', linux['test'])
+        windows_result(win, runs[0])
+        with self.assertRaises(ValueError):
+            windows_result(dict(win, targets=[2,0]), runs[0])
+        for source in ('client/windows/netstack.go', 'client/windows/flow_tcp.go'):
+            changed = deepcopy(win)
+            changed['sources'][source] = '0'*64
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                windows_result(changed, runs[0])
+
     def test_single_transport_requires_partial_mode(self):
         report=read('control-small')
         with self.assertRaises(ValueError):

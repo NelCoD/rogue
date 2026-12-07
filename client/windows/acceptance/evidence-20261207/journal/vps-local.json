@@ -1,0 +1,137 @@
+{
+  "status": "pass",
+  "vps_image": "sha256:11541cd081be17814d42ffecf8fadd033a1985479250c03e000157964d154974",
+  "project": "rogue-flows-9bfde20e6730",
+  "server": "6136a5e468e59a63d5b75af40c11a81debfc5d462b20d9fe8130b72b115869ca",
+  "client": "c0e29f12ce6e3e669dc0005aad28a7e17a6da660c8f7c07a54e442dc096c8b53",
+  "fixture": "8c1d077db964c7da2c23c9d6227c6e23d4760950d3086c57ce3bc46072761777",
+  "test": "=== RUN   TestStreamLoop\nHTTP/2 relay ready\nflow read cap 16384 bytes\ndual relay ready\n    stream_linux_test.go:159: 128 concurrent flows, three tuples sharing a source port, overflow RST and UDP at capacity\n    stream_linux_test.go:187: DNS over TCP, client FIN and server FIN with continued upload\n    stream_linux_test.go:219: RST in both directions, tuple reuse, denied TCP and UDP, active streams at cancellation\n--- PASS: TestStreamLoop (0.97s)\nPASS",
+  "gateway": "listening http2 flows\nauthenticated\npaired\ndisconnected",
+  "trap": "ready",
+  "first": "ready\nverified after FIN\nclient reset",
+  "second": "ready\nclient reset\nclient reset",
+  "gateway_events": [
+    {
+      "v": 1,
+      "ts": "2026-12-07T11:06:39.985Z",
+      "component": "gateway",
+      "level": "INFO",
+      "event": "server_started",
+      "build_sha256": "6136a5e468e59a63d5b75af40c11a81debfc5d462b20d9fe8130b72b115869ca",
+      "queue_mode": "adaptive",
+      "transport": "http2_flows",
+      "flow_limit": 128,
+      "request_limit": 130
+    },
+    {
+      "v": 1,
+      "ts": "2026-12-07T11:06:41.480Z",
+      "component": "gateway",
+      "level": "INFO",
+      "event": "session_started",
+      "session_id": "51773a3661b578686d4fa3f9fadfa765",
+      "build_sha256": "6136a5e468e59a63d5b75af40c11a81debfc5d462b20d9fe8130b72b115869ca",
+      "setup_ms": 16
+    },
+    {
+      "v": 1,
+      "ts": "2026-12-07T11:06:41.717Z",
+      "component": "gateway",
+      "level": "INFO",
+      "event": "udp_connected",
+      "session_id": "51773a3661b578686d4fa3f9fadfa765",
+      "channel": "udp"
+    },
+    {
+      "v": 1,
+      "ts": "2026-12-07T11:06:42.434Z",
+      "component": "gateway",
+      "level": "INFO",
+      "event": "session_ended",
+      "stage": "bridge",
+      "reason": "peer_closed",
+      "session_id": "51773a3661b578686d4fa3f9fadfa765",
+      "channel": "udp",
+      "duration_ms": 815,
+      "stats": {
+        "interval_ms": 815,
+        "received_bytes": 8772,
+        "sent_bytes": 10083,
+        "tcp_streams": 133,
+        "parallel_streams": 132,
+        "tcp_peak": 128,
+        "main_dropped_batches": 0,
+        "udp_dropped_batches": 0,
+        "expired_batches": 0,
+        "main_max_write_us": 85,
+        "udp_max_write_us": 95,
+        "parallel_max_write_us": 178,
+        "cpu_us": 176591,
+        "main": {
+          "samples": 2,
+          "rtt_p50_us": 175,
+          "rtt_p95_us": 5382,
+          "retrans": 0
+        },
+        "parallel": {
+          "samples": 2,
+          "rtt_p50_us": 25,
+          "rtt_p95_us": 242,
+          "retrans": 0
+        },
+        "udp": {
+          "samples": 1,
+          "rtt_p50_us": 46,
+          "rtt_p95_us": 46,
+          "retrans": 0
+        },
+        "rss_kib": 17508,
+        "process_peak_rss_kib": 17508
+      },
+      "totals": {
+        "received_bytes": 8772,
+        "sent_bytes": 10083,
+        "tcp_streams": 133,
+        "parallel_streams": 132,
+        "tcp_peak": 128,
+        "main_dropped_batches": 0,
+        "udp_dropped_batches": 0,
+        "expired_batches": 0,
+        "main_max_write_us": 85,
+        "udp_max_write_us": 95,
+        "parallel_max_write_us": 178,
+        "cpu_us": 176591
+      }
+    }
+  ],
+  "storage": {
+    "checks": [
+      {
+        "operation": "restart",
+        "retained_bytes": 1702,
+        "events": 6,
+        "healthy": true
+      },
+      {
+        "operation": "recreate",
+        "retained_bytes": 2117,
+        "events": 8,
+        "healthy": true
+      },
+      {
+        "operation": "down_up",
+        "retained_bytes": 2532,
+        "events": 10,
+        "healthy": true
+      }
+    ],
+    "directory_mode": "0700",
+    "file_mode": "0600",
+    "export": [
+      "gateway.1.jsonl",
+      "gateway.jsonl"
+    ],
+    "read_only_root": true
+  },
+  "cleanup": true
+}

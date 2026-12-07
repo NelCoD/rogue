@@ -3,8 +3,8 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
-	"crypto/subtle"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
@@ -20,15 +20,21 @@ import (
 	"time"
 
 	"golang.org/x/sys/unix"
+	"rogue.local/journal"
 )
 
 type gateway struct {
-	config *tls.Config
-	pin    []byte
-	allow  bool
-	mode   string
-	mu     sync.Mutex
-	active *session
+	diag        *journal.Logger
+	buildSHA256 string
+	shutdown    <-chan struct{}
+	stopping    bool
+	config      *tls.Config
+	pin         []byte
+	policy      *addressPolicy
+	dial        func(context.Context, string, string) (net.Conn, error)
+	mode        string
+	mu          sync.Mutex
+	active      *session
 }
 
 func loadPin(path string) ([]byte, error) {
@@ -77,66 +83,8 @@ func load(dir string) (*gateway, error) {
 	}
 	return &gateway{config: &tls.Config{Certificates: []tls.Certificate{pair}, ClientCAs: pool,
 		ClientAuth: tls.RequireAndVerifyClientCert, MinVersion: tls.VersionTLS13, MaxVersion: tls.VersionTLS13,
-		SessionTicketsDisabled: true}, pin: pin, allow: os.Getenv("ROGUE_ALLOW_SEPARATE_UDP") == "1", mode: mode}, nil
-}
-
-func (g *gateway) handle(raw *net.TCPConn) {
-	handedOff := false
-	defer func() {
-		if !handedOff {
-			raw.Close()
-		}
-	}()
-	if configure(raw, g.mode != "stock") != nil {
-		return
-	}
-	c := tls.Server(raw, g.config)
-	c.SetDeadline(time.Now().Add(5 * time.Second))
-	if c.Handshake() != nil {
-		return
-	}
-	c.SetDeadline(time.Time{})
-	fingerprint := sha256.Sum256(c.ConnectionState().PeerCertificates[0].Raw)
-	if subtle.ConstantTimeCompare(g.pin, fingerprint[:]) != 1 {
-		return
-	}
-
-	// Serialize admission, TUN lifetime and conntrack cleanup. An auxiliary
-	// request may only attach to the particular session seen after mTLS.
-	g.mu.Lock()
-	if existing := g.active; existing != nil {
-		g.mu.Unlock()
-		handedOff = existing.join(c)
-		return
-	}
-	if clearFlows() != nil {
-		g.mu.Unlock()
-		fmt.Println("gateway_setup_failed")
-		return
-	}
-	fd, err := openTun(g.mode == "bounded")
-	if err != nil {
-		g.mu.Unlock()
-		fmt.Println("gateway_setup_failed")
-		return
-	}
-	s := newSession(fd, c, g.allow, g.mode)
-	g.active = s
-	g.mu.Unlock()
-	c.SetWriteDeadline(time.Now().Add(5 * time.Second))
-	if _, err = io.WriteString(c, "ROGUE-TUN-1\n"); err == nil {
-		fmt.Println("authenticated")
-		s.run(c)
-	}
-	s.cancel()
-	g.mu.Lock()
-	unix.Close(fd)
-	if clearFlows() != nil {
-		fmt.Println("gateway_cleanup_failed")
-	}
-	g.active = nil
-	g.mu.Unlock()
-	fmt.Println("disconnected")
+		SessionTicketsDisabled: true}, pin: pin, mode: mode,
+		dial: (&net.Dialer{Timeout: 8 * time.Second}).DialContext}, nil
 }
 
 // Lab-only snapshot after measurement. No per-packet logging or payloads.
@@ -147,12 +95,8 @@ func (g *gateway) snapshot() {
 	if s == nil {
 		return
 	}
-	sc, err := s.main.NetConn().(*net.TCPConn).SyscallConn()
-	if err != nil {
-		return
-	}
-	var info *unix.TCPInfo
-	if sc.Control(func(fd uintptr) { info, _ = unix.GetsockoptTCPInfo(int(fd), unix.IPPROTO_TCP, unix.TCP_INFO) }) != nil || info == nil {
+	info := tcpInfo(s.main)
+	if info == nil {
 		return
 	}
 	b, _ := json.Marshal(map[string]any{"bounded": g.mode == "bounded", "mode": g.mode, "paired": s.ready.Load(),
@@ -166,22 +110,50 @@ func (g *gateway) snapshot() {
 	fmt.Println("relay_stats", string(b))
 }
 
-func serve() error {
+func binaryHash() string {
+	f, err := os.Open("/proc/self/exe")
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return ""
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+func serve(log *journal.Logger) (err error) {
+	stage := "configuration"
+	defer func() {
+		if err != nil {
+			event := "startup_failed"
+			if stage == "serve" {
+				event = "gateway_error"
+			}
+			log.Log(journal.Event{Name: event, Stage: stage, Err: err})
+			fmt.Fprintln(os.Stderr, event, stage, journal.Code(err))
+		}
+	}()
 	g, err := load("/etc/rogue")
 	if err != nil {
 		return err
 	}
-	if err = firewall(); err != nil {
+	stage = "firewall"
+	if err = g.firewall(); err != nil {
 		return fmt.Errorf("firewall: %w", err)
 	}
+	stage = "conntrack"
 	if err = clearFlows(); err != nil {
 		return err
 	}
+	stage = "tun"
 	fd, err := openTun(g.mode == "bounded")
 	if err != nil {
 		return err
 	}
 	unix.Close(fd)
+	stage = "listen"
 	listener, err := net.ListenTCP("tcp4", &net.TCPAddr{Port: 4433})
 	if err != nil {
 		return err
@@ -197,24 +169,32 @@ func serve() error {
 			}
 		}()
 	}
-	if mode := os.Getenv("ROGUE_HTTP2_BENCH"); mode != "" {
-		return g.serveHTTP(listener, mode)
+	stage = "protocol"
+	if mode := os.Getenv("ROGUE_HTTP2_BENCH"); mode != "" && mode != "flows" {
+		return errors.New("only HTTP/2 flows is supported")
 	}
-	fmt.Println("listening")
-	slots := make(chan struct{}, 8)
-	for {
-		slots <- struct{}{}
-		raw, err := listener.AcceptTCP()
-		if err != nil {
-			return err
-		}
-		go func() { defer func() { <-slots }(); g.handle(raw) }()
+	stage = "serve"
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, unix.SIGTERM)
+	defer stop()
+	g.diag, g.shutdown = log, ctx.Done()
+	started := time.Now()
+	g.buildSHA256 = binaryHash()
+	log.Log(journal.Event{Name: "server_started", QueueMode: g.mode, Transport: "http2_flows", BuildSHA256: g.buildSHA256,
+		Data: journal.GatewayData{FlowLimit: maxFlows, RequestLimit: maxRequests}})
+	if err = g.serveHTTP(listener); err != nil {
+		return err
 	}
+	log.FlushRepeats()
+	log.Log(journal.Event{Name: "server_stopped", Reason: "server_stop",
+		Data: journal.GatewayData{DurationMS: time.Since(started).Milliseconds()}})
+	return nil
 }
 
 func main() {
-	if err := serve(); err != nil {
-		fmt.Fprintln(os.Stderr, "gateway startup failed:", err)
+	log := journal.NewGateway("/var/log/rogue")
+	err := serve(log)
+	log.Close()
+	if err != nil {
 		os.Exit(1)
 	}
 }

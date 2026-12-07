@@ -410,7 +410,7 @@ def validate(report):
             or report['matched_https']['binary']==report['webprobe_sha256']):
         raise ValueError('inconsistent matched control build')
     if report.get('https_mtu') and (report['https_mtu'] not in (1280,1420,1500) or not report['observe']
-            or report['group']!='ab' or report['network_profile']!='clean' or report['only']
+            or report['group']!='ab' or report['network_profile']!='clean' or report['only'] not in (None,'rogue_split')
             or len(report['webprobe_sha256'])!=64 or len(report['certificate_sha256'])!=64):
         raise ValueError('unexpected HTTPS control plan')
     legacy = report['schema']=='rogue-tun-comparison-v1'
@@ -488,19 +488,18 @@ def main():
     order.add_argument('--shape-after',dest='shape_before',action='store_false',
                        help='reproduce the old late profile change for diagnosis')
     p.set_defaults(shape_before=None)
-    p.add_argument('--http2',choices=('ip','streams','flows'),help='isolated Go HTTP/2 experiment for Rogue')
-    p.add_argument('--flow-read',type=int,choices=(0,16384,32768,65536),
-                   help='cap a flow request body read in bytes, 0 uses Go default')
+    p.add_argument('--http2',choices=('flows',),help='Go HTTP/2 flows')
+    p.add_argument('--flow-read',type=int,choices=(16384,), help='flow request read cap in bytes')
     p.add_argument('--seed',type=int,default=20261206)
     p.add_argument('--only',choices=(*GROUPS['full'],'xray'))
-    p.add_argument('--group',choices=GROUPS,default='full')
+    p.add_argument('--group',choices=GROUPS,default='ab')
     p.add_argument('--network',choices=PROFILES)
     p.add_argument('--observe',action='store_true',help='separate short capture before the timed workload')
     p.add_argument('--activity',action='store_true',help='observe two long-lived sockets with three 20 s application phases')
     p.add_argument('--matched-https',action='store_true',help='also test GET with the client toolchain, with and without mTLS')
     p.add_argument('--https-mtu',type=int,choices=(1280,1420,1500),
                    help='add paired HTTPS controls and set outer MTU for clean A/B observations')
-    p.add_argument('--gateway',default='rogue-gateway-dev:current')
+    p.add_argument('--gateway',default='rogue-gateway-dev:go-lab')
     p.add_argument('--queue-mode',choices=('stock','bounded','adaptive'),help='Go gateway only, defaults to adaptive')
     p.add_argument('--xray',default='rogue-xray-lab:26.11.9')
     p.add_argument('--awg',default='rogue-awg-lab:3.1.20261116')
@@ -526,14 +525,22 @@ def main():
         p.error('archived run directory, choose a new output directory')
     if args.only=='xray':
         args.group='legacy'
+    # Old reports remain replayable. New Rogue projects always use the
+    # verified Go image, one TCP architecture and a separate UDP connection.
+    if args.group == 'ab' and not args.only:
+        args.only = 'rogue_split'
+    if args.only == 'rogue' or (not args.only and 'rogue' in GROUPS[args.group]):
+        p.error('use --group ab --only rogue_split or cycle.py full')
+    if args.only == 'rogue_split':
+        args.http2, args.flow_read = 'flows', 16384
     if args.activity:
-        if (args.group!='ab' or args.http2 not in ('flows','streams') or args.network!='clean'
+        if (args.group!='ab' or args.http2!='flows' or args.network!='clean'
                 or args.https_mtu or args.duplex or args.seconds!=2):
-            p.error('--activity requires ab, clean, HTTP/2 flows or streams, 2 seconds and no other workload')
+            p.error('--activity requires ab, clean, HTTP/2 flows, 2 seconds and no other workload')
         args.observe=True
     if args.only and args.only not in GROUPS[args.group]:
         p.error('--only transport is outside the selected group')
-    if args.https_mtu and (not args.observe or args.group!='ab' or args.network!='clean' or args.only):
+    if args.https_mtu and (not args.observe or args.group!='ab' or args.network!='clean' or args.only!='rogue_split'):
         p.error('--https-mtu requires --group ab --network clean --observe')
     if args.matched_https and not args.https_mtu:
         p.error('--matched-https requires --https-mtu')
@@ -553,7 +560,7 @@ def main():
     paths.extend([HERE/'target.py', ROOT/'lab/xray_compare/profiles.py'])
     if (WIN/'split.go').exists():
         paths.append(WIN/'split.go')
-    paths.extend([WIN/'stream_linux_test.go', WIN/'flow.go', WIN/'flow_test.go'])
+    paths.extend([WIN/'stream_linux_test.go', WIN/'flow.go', WIN/'flow_tcp.go', WIN/'netstack.go', WIN/'flow_test.go'])
     if args.observe:
         paths.extend([HERE/'signatures.py', ROOT/'lab/aligned/observer.py', ROOT/'lab/aligned/capture.py',
                       ROOT/'lab/traffic_detection/classify.py', ROOT/'lab/traffic_detection/references.json'])

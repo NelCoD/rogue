@@ -12,12 +12,14 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
 	"golang.zx2c4.com/wintun"
 	"golang.zx2c4.com/wireguard/windows/tunnel/winipcfg"
+	"rogue.local/journal"
 )
 
 const usage = "rogue import PROFILE.json | connect split | connect full | connect ru-direct | status | disconnect"
@@ -60,7 +62,28 @@ func (s *installation) readStatus() (string, error) {
 }
 
 func (s *installation) connect(ctx context.Context, mode string) (result error) {
+	diag := startClientLog(s.path("logs"), mode)
+	stage := "profile"
+	var fatal, closeErr error
+	defer func() {
+		if fatal == nil {
+			fatal = result
+		}
+		if fatal != nil {
+			switch stage {
+			case "adapter", "routes":
+				logWindowsError(diag, "adapter_error", mode, clientFailure(mode, stage, fatal).Stage, fatal)
+			case "wfp":
+				logWindowsError(diag, "wfp_error", mode, stage, fatal)
+			}
+		}
+		diag.finish(ctx, stage, fatal)
+		if closeErr != nil {
+			result = errors.Join(result, closeErr)
+		}
+	}()
 	startupMark("init")
+	phase := time.Now()
 	id, err := s.load()
 	if err != nil {
 		return err
@@ -75,44 +98,57 @@ func (s *installation) connect(ctx context.Context, mode string) (result error) 
 	if mode == "ru-direct" {
 		plan, err = loadDirectPlan(countryData, id.settings)
 		if err != nil {
+			diag.fallback(err)
 			fmt.Fprintln(os.Stderr, err, "using full tunnel")
 			mode = "full"
 		}
 	}
 	protected := mode != "split"
 	startupMark("geo")
+	diag.startup.ProfileUS = time.Since(phase).Microseconds()
+	phase = time.Now()
+	stage = "policy"
+	op := 0
 	if protected {
-		count, err := s.policy(1)
-		if err != nil {
-			return err
-		}
-		if count != allBlocks {
+		op = 1
+	}
+	count, err := s.policy(op)
+	logPolicy(diag, mode, stage, expectedBlocks(mode), count, err)
+	if err != nil {
+		return err
+	}
+	if count != expectedBlocks(mode) {
+		if protected {
 			return errors.New("incomplete WFP block policy")
 		}
-	} else {
-		n, err := s.policy(0)
-		if err != nil {
-			return err
-		}
-		if n != 0 {
-			return errors.New("retained full-tunnel policy; disconnect explicitly before split mode")
-		}
+		return errors.New("retained full-tunnel policy; disconnect explicitly before split mode")
 	}
 	startupMark("blocks")
+	diag.startup.PolicyUS = time.Since(phase).Microseconds()
+	stage = "routes"
 	if err := s.cleanupDirect(); err != nil {
 		return err
 	}
+	stage = "status"
 	if err := s.stage(mode, "starting"); err != nil {
 		return err
 	}
 	startupMark("cleanup")
+	stage = "adapter"
+	phase = time.Now()
 	a, err := wintun.CreateAdapter("Rogue VPN", "Rogue", nil)
 	if err != nil {
 		return fmt.Errorf("create Wintun: %w", err)
 	}
-	defer a.Close()
+	defer func() {
+		if err := a.Close(); err != nil {
+			logWindowsError(diag, "adapter_error", mode, "cleanup", err)
+		}
+	}()
 	startupMark("adapter")
+	diag.startup.AdapterUS = time.Since(phase).Microseconds()
 	if protected {
+		phase = time.Now()
 		exe, err := windows.UTF16PtrFromString(s.exe)
 		if err != nil {
 			return err
@@ -123,14 +159,22 @@ func (s *installation) connect(ctx context.Context, mode string) (result error) 
 		if err != nil {
 			return err
 		}
+		stage = "wfp"
 		err = s.guardCall("GuardSession", uintptr(a.LUID()), uintptr(iface.InterfaceIndex), uintptr(binary.BigEndian.Uint32(ip[:])), uintptr(id.Port),
 			uintptr(unsafe.Pointer(exe)), uintptr(unsafe.Pointer(&handle)))
 		if err != nil {
 			return err
 		}
-		defer s.guardCall("GuardClose", uintptr(handle))
+		defer func() {
+			if err := s.guardCall("GuardClose", uintptr(handle)); err != nil {
+				logWindowsError(diag, "wfp_error", mode, "cleanup", err)
+			}
+		}()
+		diag.startup.PolicyUS += time.Since(phase).Microseconds()
 	}
 	startupMark("base_wfp")
+	stage = "adapter"
+	phase = time.Now()
 	session, err := a.StartSession(4 << 20)
 	if err != nil {
 		return fmt.Errorf("start Wintun session: %w", err)
@@ -139,23 +183,38 @@ func (s *installation) connect(ctx context.Context, mode string) (result error) 
 	if err := configure(a, id.settings, protected); err != nil {
 		return fmt.Errorf("configure tunnel adapter: %w", err)
 	}
+	diag.startup.AdapterUS += time.Since(phase).Microseconds()
 	startupMark("tunnel")
+	tun := ring{session, &diag.metrics}
 	var direct *directSession
 	if plan != nil {
-		direct = &directSession{owner: s, plan: plan, tun: winipcfg.LUID(a.LUID()), dev: ring{session}}
-		defer func() { result = errors.Join(result, direct.close()) }()
+		direct = &directSession{owner: s, plan: plan, tun: winipcfg.LUID(a.LUID()), dev: tun, metrics: &diag.metrics}
+		defer func() {
+			closeErr = direct.close()
+			if closeErr != nil {
+				logWindowsError(diag, "wfp_error", mode, "cleanup", closeErr)
+			}
+		}()
 	}
 	address := net.JoinHostPort(id.Endpoint.String(), strconv.Itoa(int(id.Port)))
+	stage = "connect"
+	retrying := false
 	for ctx.Err() == nil {
-		pathCtx, cancel := context.WithCancel(ctx)
-		unwatch := watchPath(pathCtx, cancel, direct)
+		diag.attempt()
+		pathCtx, cancel := context.WithCancelCause(ctx)
+		unwatch := watchPath(pathCtx, cancel, direct, diag.log)
 		var err error
-		var dev packetDevice = ring{session}
+		var dev packetDevice = tun
 		if direct != nil {
 			err = direct.sync(ctx)
 			if err != nil && !errors.Is(err, errNoUplink) {
-				cancel()
+				cancel(nil)
 				unwatch()
+				stage = "routes"
+				var wfp *guardError
+				if errors.As(err, &wfp) {
+					stage = "wfp"
+				}
 				return err
 			}
 			if err == nil {
@@ -164,22 +223,42 @@ func (s *installation) connect(ctx context.Context, mode string) (result error) 
 		}
 		if err == nil {
 			startupMark("dial")
-			err = s.attempt(pathCtx, dev, address, tlsConfig, mode, id.SeparateUDP)
+			started := time.Now()
+			err = s.attempt(pathCtx, dev, address, tlsConfig, mode, diag, func() {
+				retrying = false
+				diag.ready(time.Since(started))
+			})
 		}
-		cancel()
+		cancel(nil)
 		unwatch()
 		if ctx.Err() != nil {
 			break
 		}
 		var certErr *tls.CertificateVerificationError
-		if errors.As(err, &certErr) {
-			return errors.New("gateway certificate verification failed (CA, validity or SAN)")
-		}
-		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-		}
-		if err := s.stage(mode, "retrying"); err != nil {
+		if errors.As(err, &certErr) || errors.Is(err, errIncompatibleGateway) || errors.Is(err, errLocalSetup) {
+			diag.failed(err, false)
+			fatal = err
+			if certErr != nil {
+				return errors.New("gateway certificate verification failed (CA, validity or SAN)")
+			}
+			if errors.Is(err, errIncompatibleGateway) {
+				return errIncompatibleGateway
+			}
 			return err
+		}
+		if change, ok := context.Cause(pathCtx).(*pathChange); ok {
+			err = change
+		}
+		diag.failed(err, true)
+		if !retrying {
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "retrying:", journal.Code(err))
+			}
+			if err := s.stage(mode, "retrying"); err != nil {
+				stage = "status"
+				return err
+			}
+			retrying = true
 		}
 		startupMark("retry")
 		select {
@@ -190,38 +269,60 @@ func (s *installation) connect(ctx context.Context, mode string) (result error) 
 	return nil
 }
 
-func (s *installation) attempt(ctx context.Context, dev packetDevice, address string, config *tls.Config, mode string, separateUDP bool) error {
-	c, err := dialGateway(ctx, address, config)
-	if err != nil {
-		return err
+var errLocalSetup = errors.New("cannot activate tunnel")
+
+func expectedBlocks(mode string) uint32 {
+	if mode == "split" {
+		return 0
 	}
-	defer c.NetConn().Close()
-	startupMark("admitted")
-	if b, ok := dev.(*directBridge); ok {
-		b.stopIdle()
-		defer b.idle()
-	}
-	// Discard queued packets from the previous connection. Bound the work
-	// under a continuous flood; Wintun cannot queue more than one ring.
-	var discard [mtu]byte
-	for read := 0; read < 4<<20; {
-		n, err := dev.ReadPacket(ctx, discard[:], false)
+	return allBlocks
+}
+
+func (s *installation) attempt(ctx context.Context, dev packetDevice, address string, config *tls.Config, mode string, diag *clientLog, connected func()) error {
+	// Direct traffic keeps its reader during authentication, including
+	// retries. Hand off the ring only once the flows stack can take over.
+	var resumeDirect func()
+	defer func() {
+		if resumeDirect != nil {
+			resumeDirect()
+		}
+	}()
+	return observedRelay(ctx, dev, address, config, func() error {
+		startupMark("admitted")
+		if bridge, ok := dev.(*directBridge); ok {
+			bridge.stopIdle()
+			resumeDirect = bridge.idle
+		}
+		// Drop packets left from the previous session, bounded by the ring.
+		var discard [mtu]byte
+		for read := 0; read < 4<<20; {
+			n, err := dev.ReadPacket(ctx, discard[:], false)
+			if err != nil {
+				return relayFailure("tun", "read", err)
+			}
+			if n == 0 {
+				break
+			}
+			read += n + 4
+		}
+		count, err := s.policy(0)
+		logPolicy(diag, mode, "verify", expectedBlocks(mode), count, err)
 		if err != nil {
+			return relayFailure("", "verify", fmt.Errorf("%w: %w", errLocalSetup, err))
+		}
+		if count != expectedBlocks(mode) {
+			return relayFailure("", "verify", fmt.Errorf("%w: unexpected WFP block count %d/%d", errLocalSetup, count, expectedBlocks(mode)))
+		}
+		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if n == 0 {
-			break
+		if err := s.stage(mode, "connected"); err != nil {
+			return relayFailure("", "status", fmt.Errorf("%w: %w", errLocalSetup, err))
 		}
-		read += n + 4
-	}
-	if err := s.stage(mode, "connected"); err != nil {
-		return err
-	}
-	startupMark("connected")
-	if separateUDP {
-		return relaySeparate(ctx, dev, c, address, config, nil)
-	}
-	return relay(ctx, dev, c)
+		connected()
+		startupMark("connected")
+		return nil
+	}, diag.observer())
 }
 
 func (s *installation) disconnect() error {
@@ -235,12 +336,22 @@ func (s *installation) disconnect() error {
 		run, err := s.lock("run")
 		if err == nil {
 			defer run.Close()
+			// The worker has flushed its final row and released run.lock.
+			log := journal.NewClient(s.path("logs"))
+			defer log.Close()
 			if err := s.cleanupDirect(); err != nil {
+				logWindowsError(log, "adapter_error", "", "cleanup", err)
 				return err
 			}
-			if _, err := s.policy(2); err != nil {
+			count, err := s.policy(2)
+			logPolicy(log, "", "cleanup", 0, count, err)
+			if err != nil {
 				return err
 			}
+			if count != 0 {
+				return errors.New("WFP block policy still installed")
+			}
+			log.Log(journal.Event{Name: "cleanup_completed"})
 			fmt.Println("disconnected")
 			return nil
 		}
@@ -254,11 +365,15 @@ func (s *installation) disconnect() error {
 	}
 }
 
-func (s *installation) status() error {
-	n, err := s.policy(0)
-	if err != nil {
-		return err
+func checkedStatus(state string, blocks uint32) string {
+	mode, rest, ok := strings.Cut(state, " ")
+	if ok && strings.HasPrefix(rest, "connected ") && blocks != expectedBlocks(mode) {
+		return mode + " incomplete " + strings.TrimPrefix(rest, "connected ")
 	}
+	return state
+}
+
+func (s *installation) status() error {
 	run, err := s.lock("run")
 	state := "stopped"
 	if err == nil {
@@ -275,7 +390,11 @@ func (s *installation) status() error {
 	} else {
 		return err
 	}
-	fmt.Printf("%s; persistent WFP block filters installed=%d/%d\n", state, n, allBlocks)
+	n, err := s.policy(0)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("%s; persistent WFP block filters installed=%d/%d\n", checkedStatus(state, n), n, allBlocks)
 	return nil
 }
 
@@ -331,8 +450,10 @@ func command(args []string) error {
 	}
 	ctrl.Close()
 	ctrl = nil
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
-	defer cancel()
+	parent, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	ctx, cancel := context.WithCancelCause(parent)
+	defer cancel(nil)
 	go func() {
 		tick := time.NewTicker(150 * time.Millisecond)
 		defer tick.Stop()
@@ -342,7 +463,7 @@ func command(args []string) error {
 				return
 			case <-tick.C:
 				if _, err := os.Stat(s.path("stop")); !os.IsNotExist(err) {
-					cancel()
+					cancel(errStopRequested)
 					return
 				}
 			}

@@ -10,8 +10,12 @@ import (
 	"encoding/pem"
 	"errors"
 	"math/big"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
+
+	"rogue.local/journal"
 )
 
 // Each side has its own disposable, explicitly trusted certificate. The fixture
@@ -44,96 +48,153 @@ func testIdentity(t *testing.T, name string) (tls.Certificate, []byte, []byte) {
 	return pair, crt, priv
 }
 
-func TestLoopbackAdmission(t *testing.T) {
+func testWebGateway(t *testing.T, handler http.Handler, h2 bool) (string, *tls.Config) {
+	t.Helper()
 	server, ca, _ := testIdentity(t, "gateway.test")
 	_, peer, key := testIdentity(t, "peer.test")
-	_, foreign, _ := testIdentity(t, "foreign.test")
 	trusted := x509.NewCertPool()
 	trusted.AppendCertsFromPEM(peer)
-	for _, name := range []string{"wrong-name", "foreign-ca", "cancel-before-greeting", "good"} {
-		t.Run(name, func(t *testing.T) {
-			ln, err := tls.Listen("tcp4", "127.0.0.1:0", &tls.Config{
-				Certificates: []tls.Certificate{server}, MinVersion: tls.VersionTLS13,
-				ClientAuth: tls.RequireAndVerifyClientCert, ClientCAs: trusted,
-			})
-			if err != nil {
-				t.Fatal(err)
+	srv := httptest.NewUnstartedServer(handler)
+	srv.EnableHTTP2 = h2
+	srv.TLS = &tls.Config{
+		Certificates: []tls.Certificate{server}, MinVersion: tls.VersionTLS13,
+		ClientAuth: tls.RequireAndVerifyClientCert, ClientCAs: trusted,
+	}
+	srv.StartTLS()
+	t.Cleanup(srv.Close)
+	cfg, err := clientTLS("gateway.test", ca, peer, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return srv.Listener.Addr().String(), cfg
+}
+
+func TestOptionalSessionMetadata(t *testing.T) {
+	const id = "00112233445566778899aabbccddeeff"
+	const client = id + id
+	const gateway = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+	for _, test := range []struct {
+		name              string
+		ids, builds       []string
+		wantID, wantBuild string
+	}{
+		{"legacy", nil, nil, "", ""},
+		{"valid", []string{id}, []string{gateway}, id, gateway},
+		{"duplicate", []string{id, id}, []string{gateway}, "", gateway},
+		{"private", []string{"private.example"}, []string{"Bearer secret"}, "", ""},
+		{"invalid-build", []string{id}, []string{gateway, gateway}, id, ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			addr, cfg := testWebGateway(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Header.Get(journal.BuildHeader) != client || len(r.Header.Values(journal.SessionHeader)) != 0 {
+					t.Error("primary request must contain only the local build metadata")
+				}
+				for _, v := range test.ids {
+					w.Header().Add(journal.SessionHeader, v)
+				}
+				for _, v := range test.builds {
+					w.Header().Add(journal.BuildHeader, v)
+				}
+				w.Write([]byte(flowGreeting))
+				w.(http.Flusher).Flush()
+				<-r.Context().Done()
+			}), true)
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			activated := errors.New("stop after admission")
+			calls := 0
+			observer := relayObserver{metrics: new(clientMetrics), buildSHA256: client, admitted: func(sid, build string) {
+				calls++
+				if sid != test.wantID || build != test.wantBuild {
+					t.Error("incorrect peer metadata")
+				}
+			}}
+			err := observedRelay(ctx, nil, addr, cfg, func() error {
+				if calls != 1 {
+					t.Error("metadata unavailable during activation")
+				}
+				return activated
+			}, observer)
+			if !errors.Is(err, activated) || calls != 1 {
+				t.Fatal(err, calls)
 			}
-			defer ln.Close()
-			handshake := make(chan error, 1)
-			release := make(chan struct{})
-			defer close(release)
-			go func() {
-				conn, err := ln.Accept()
-				if err != nil {
-					handshake <- err
+		})
+	}
+}
+
+func TestLoopbackAdmission(t *testing.T) {
+	for _, name := range []string{"wrong-name", "foreign-ca", "cancel-before-greeting", "denied", "old-greeting", "no-h2", "good"} {
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.ProtoMajor != 2 || r.Method != "POST" || r.URL.Path != "/packets" || len(r.TLS.VerifiedChains) == 0 {
+					t.Error("unexpected request")
 					return
 				}
-				defer conn.Close()
-				conn.SetDeadline(time.Now().Add(5 * time.Second))
-				err = conn.(*tls.Conn).Handshake()
-				handshake <- err
-				if err == nil && name == "good" {
-					conn.Write([]byte(greeting))
+				switch name {
+				case "cancel-before-greeting":
+					w.(http.Flusher).Flush()
+					cancel()
+				case "denied":
+					http.NotFound(w, r)
+					return
+				case "old-greeting":
+					w.Write([]byte("ROGUE-TUN-1\n"))
+				case "good":
+					w.Write([]byte(flowGreeting))
+				default:
+					t.Error("untrusted connection reached handler")
+					return
 				}
-				<-release
-			}()
-			hostname, roots := "gateway.test", ca
+				w.(http.Flusher).Flush()
+				<-r.Context().Done()
+			})
+			addr, cfg := testWebGateway(t, handler, name != "no-h2")
 			if name == "wrong-name" {
-				hostname = "wrong.test"
+				cfg.ServerName = "wrong.test"
 			}
 			if name == "foreign-ca" {
-				roots = foreign
+				_, foreign, _ := testIdentity(t, "foreign.test")
+				cfg.RootCAs = x509.NewCertPool()
+				cfg.RootCAs.AppendCertsFromPEM(foreign)
 			}
-			cfg, err := clientTLS(hostname, roots, peer, key)
-			if err != nil {
-				t.Fatal(err)
-			}
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-			done := make(chan error, 1)
-			go func() {
-				conn, err := dialGateway(ctx, ln.Addr().String(), cfg)
-				if conn != nil {
-					conn.NetConn().Close()
+			activateErr := errors.New("activation stopped by test")
+			calls := 0
+			err := webRelay(ctx, nil, addr, cfg, func() error {
+				calls++
+				return activateErr
+			})
+			if name == "good" {
+				if !errors.Is(err, activateErr) || calls != 1 {
+					t.Fatal("activation failure not propagated", err, calls)
 				}
-				done <- err
-			}()
-			if name == "cancel-before-greeting" {
-				select {
-				case err := <-handshake:
-					if err != nil {
-						t.Fatal(err)
-					}
-				case err := <-done:
-					t.Fatalf("client ended before handshake: %v", err)
-				case <-ctx.Done():
-					t.Fatal(ctx.Err())
-				}
-				cancel()
+				return
 			}
-			select {
-			case err = <-done:
-			case <-time.After(2 * time.Second):
-				t.Fatal("client still waiting for admission")
+			if calls != 0 {
+				t.Fatal("premature connected status")
 			}
 			var hostErr x509.HostnameError
 			var caErr x509.UnknownAuthorityError
 			switch name {
 			case "wrong-name":
 				if !errors.As(err, &hostErr) {
-					t.Fatalf("want hostname error, got %v", err)
+					t.Fatal(err)
 				}
 			case "foreign-ca":
 				if !errors.As(err, &caErr) {
-					t.Fatalf("want unknown authority, got %v", err)
+					t.Fatal(err)
 				}
 			case "cancel-before-greeting":
 				if !errors.Is(err, context.Canceled) {
-					t.Fatalf("want cancellation, got %v", err)
+					t.Fatal(err)
+				}
+			case "denied":
+				if !errors.Is(err, errNotAdmitted) {
+					t.Fatal(err)
 				}
 			default:
-				if err != nil {
+				if !errors.Is(err, errIncompatibleGateway) {
 					t.Fatal(err)
 				}
 			}

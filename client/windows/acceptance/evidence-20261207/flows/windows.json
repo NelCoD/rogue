@@ -1,0 +1,138 @@
+{
+  "project": "rogue-flow-qa-8091792da4c0",
+  "status": "pass",
+  "server": "b2b7c13fa7d1f65c09d16a39b920536505443d5d57ec7772647278308d6d697f",
+  "vm_image": "sha256:3d9eecf1b2f31ae4f10544897fb57dd28a42e61c105052078c52a287024352b1",
+  "driver_zip": "07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51",
+  "binary": "8a92d2c99d04422e82ee06b5dc33f2ff7042d876cd1fe6d648a7c14a747af0ce",
+  "sources": {
+    "lab/tun_compare/windows_qa.py": "04e2b02492066a0eb218d9c353056ba11353bd23e7d04c6dcd027492ba23f108",
+    "client/windows/acceptance/vm/flow_trial.py": "42963b93f37b48fe1cdf37998e4796c7b38b318a0be696f6dfcff95943f01cce",
+    "client/windows/acceptance/vm/guest.ps1": "badc2995dea0f8ac3bc3b4755a60bdf58be1df61889d7d7a97f57e450bb06ac7",
+    "client/windows/acceptance/vm/candidate_trial.py": "988e9e72d4345a4c2e6a5b0db6118c8a4da0776e0bd427ea1a260651cc25399e",
+    "client/windows/acceptance/vm/router.sh": "276001a5c086fc0215d7884442f4919d627789500eeafc4b9dfeb64e4040abac",
+    "client/windows/acceptance/vm/machine.py": "e2abd8dbbcfe482dbedf5fdcea7d2eec3e9c6deee3404d4175bd20ebe32de57d",
+    "client/windows/adapter_windows.go": "3646f9cedeaf85192934ce4563debf378c2e850b48b9ef6ac9ce7f3fbd3b4127",
+    "client/windows/flow.go": "a08779a42272df48630582e9e4a1dda59022b85e05b2741287bd461fb4f7eac3",
+    "client/windows/netstack.go": "84489c5c12b08fce5964747487a31de04ad257f603bc67707b44c0206f86f520",
+    "client/windows/flow_tcp.go": "1d97271519bdc1ccf99f4b1f26dbf55c8f49311f5dd316446b0cf93f3f38ab27",
+    "client/windows/flow_qa_windows_test.go": "afdd1265cdaf34d6200255d383c9f21b0baa4aa4577ae489130b629e73de73fd",
+    "client/windows/acceptance/vm/app-qa.cs": "c69d98158c975414ddd6f7910305b5a367f1347653fb7b14abce2abab3cee531",
+    "client/windows/acceptance/vm/direct_trial.py": "01f189f4a0cb723ac187d5fedb2f1855c882510c0335bbad2f0f042d6124b6f9",
+    "client/windows/main_windows.go": "6d409e026e4a2afe98a5ee78dc67b1b7d2f58e0ba8d016ab9ce813aeba6da680",
+    "client/windows/profile.go": "411d80dd798888e4b298f3da06823a101a551b7f116651e29c23844b35766501",
+    "client/windows/gui/RogueWindow.cs": "0c852ad85dc9243d184b4c7b8d2a33a12220f12bf1673ba7998c58591fc9c69b"
+  },
+  "zip_sha256": "4da8ffd019e7f3abe2fad6f4548c2c702c507a701da14e9da9f427040b128d7b",
+  "guest": {
+    "target": "flows",
+    "test_binary": "8a92d2c99d04422e82ee06b5dc33f2ff7042d876cd1fe6d648a7c14a747af0ce",
+    "zip_sha256": "4da8ffd019e7f3abe2fad6f4548c2c702c507a701da14e9da9f427040b128d7b",
+    "stage": "finished",
+    "windows_build": "26300.9457",
+    "certificate_rejections": [
+      "wrong-name",
+      "foreign-ca"
+    ],
+    "app": {
+      "sha256": "8A92D2C99D04422E82EE06B5DC33F2FF7042D876CD1FE6D648A7C14A747AF0CE",
+      "gui": {
+        "code": 0,
+        "output": "GUI checked all 15 mode/filter combinations\r\nGUI connecting full\r\nGUI verifying echo full\r\nGUI full connected 4/4, echo verified, stopped 0/4\r\nGUI connecting ru-direct\r\nGUI verifying echo ru-direct\r\nGUI ru-direct connected 4/4, echo verified, stopped 0/4\r\n"
+      },
+      "tests": {
+        "code": 0,
+        "output": "--- PASS: TestReopenDPAPIProfileWithoutPEM (0.02s)\n--- PASS: TestLegacyDPAPIProfile (0.01s)\n--- PASS: TestConnectedRequiresCompletePolicy (0.00s)\n--- PASS: TestConcurrentWorkerStatus (2.09s)\nPASS"
+      }
+    },
+    "before": {
+      "prefix": "0.0.0.0/0",
+      "via_tun": false,
+      "journal": false,
+      "hop": "192.168.201.1",
+      "count": 17
+    },
+    "control": {
+      "code": 0,
+      "output": "tcp4 verified bytes=262144 source=192.168.201.52\nudp4 verified bytes=1 source=192.168.201.52\nudp4 verified bytes=1200 source=192.168.201.52\nudp4 verified bytes=4000 source=192.168.201.52"
+    },
+    "connected_after_s": 1.324,
+    "observation": {
+      "echo": {
+        "code": 0,
+        "output": "tcp4 verified bytes=262144 source=10.246.3.2\nudp4 verified bytes=1 source=10.246.3.2\nudp4 verified bytes=1200 source=10.246.3.2\nudp4 verified bytes=4000 source=10.246.3.2"
+      },
+      "dns-udp": {
+        "name": "f57c1b9834804ea6a28c1a7d9ec1a6f8.check.rogue.test",
+        "addresses": [
+          "10.246.3.10"
+        ]
+      },
+      "dns-tcp": {
+        "name": "91e6ddeda87a4b1c835ed7ab547a9420.check.rogue.test",
+        "addresses": [
+          "10.246.3.10"
+        ]
+      }
+    },
+    "checks": {
+      "echo": true,
+      "dns-udp": true,
+      "dns-tcp": true,
+      "gui": true,
+      "dedicated_udp": true,
+      "routes_a": true,
+      "direct_a": true,
+      "vpn_a": true,
+      "routes_b": true,
+      "direct_b": true,
+      "vpn_b": true,
+      "offline_direct": true,
+      "offline_vpn": true,
+      "resumed": true,
+      "retained": true,
+      "closed": true,
+      "wire_a": true,
+      "wire_b": true,
+      "recovered": true,
+      "no_stale_routes": true,
+      "split": true,
+      "full": true,
+      "full_no_bypass": true
+    },
+    "gateway_connections": 2,
+    "a": {
+      "prefix": "64.0.0.0/2",
+      "via_tun": true,
+      "journal": false,
+      "hop": "192.168.201.1",
+      "count": 85
+    },
+    "echo_a": {
+      "code": 0,
+      "output": "tcp4 verified bytes=262144 source=192.168.201.52\nudp4 verified bytes=1 source=192.168.201.52\nudp4 verified bytes=1200 source=192.168.201.52\nudp4 verified bytes=4000 source=192.168.201.52"
+    },
+    "b": {
+      "prefix": "64.0.0.0/2",
+      "via_tun": true,
+      "journal": false,
+      "hop": "192.168.202.1",
+      "count": 85
+    },
+    "echo_b": {
+      "code": 0,
+      "output": "tcp4 verified bytes=262144 source=192.168.202.53\nudp4 verified bytes=1 source=192.168.202.53\nudp4 verified bytes=1200 source=192.168.202.53\nudp4 verified bytes=4000 source=192.168.202.53"
+    },
+    "disconnected": true,
+    "after": {
+      "prefix": "0.0.0.0/0",
+      "via_tun": false,
+      "journal": false,
+      "hop": "192.168.202.1",
+      "count": 17
+    },
+    "outcome": "passed"
+  },
+  "paired_sessions": 8,
+  "cleanup": true
+}

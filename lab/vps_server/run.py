@@ -6,6 +6,7 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import shutil
 import subprocess
@@ -65,16 +66,32 @@ def identities(root):
     return directory, saved
 
 
-def topology(image, probe_image, directory, saved, network):
+def topology(image, probe_image, directory, saved, network, *, journal_project=None):
     env = dict(os.environ, ROGUE_BLOCKED_NETWORKS=str(PUBLIC_FIXTURE[11]) + '/32',
                ROGUE_CONFIG_DIR=str(directory / 'runtime'))
-    production = json.loads(command(['docker', 'compose', '-f', str(SERVER_DIR / 'compose.yaml'),
+    project_args = []
+    if journal_project is not None:
+        if not re.fullmatch(r'rogue-flows-[0-9a-f]{12}', journal_project):
+            raise ValueError('expected a disposable flows project')
+        project_args = ['-p', journal_project]
+    production = json.loads(command(['docker', 'compose', *project_args, '-f', str(SERVER_DIR / 'compose.yaml'),
                                      'config', '--format', 'json'], env=env))
     gateway = production['services']['gateway']
     # Keep the actual service's capabilities, TUN mapping, healthcheck, sysctls,
     # mounted credentials and other runtime constraints. Publish no host ports.
     gateway.pop('build')
     gateway.pop('ports')
+    # Disposable labs never share the VPS journal volume, even when the
+    # production project already exists on this Docker daemon.
+    if journal_project is None:
+        gateway['volumes'] = [m for m in gateway['volumes'] if m['target'] != '/var/log/rogue']
+        gateway['tmpfs'] = ['/var/log/rogue:mode=0700,size=4m']
+    else:
+        volume = journal_project + '_gateway-logs'
+        if (production['volumes'] != {'gateway-logs': {'name': volume}}
+                or command(['docker', 'volume', 'ls', '-q', '--filter', 'name=^'+volume+'$'])):
+            raise ValueError('expected a new, project-scoped journal volume')
+    gateway['environment']['ROGUE_LOG_LEVEL'] = 'INFO'
     gateway.update(image=image, pull_policy='never', restart='no')
     addresses = {name: str(network[offset]) for name, offset in
                  [('gateway', 2), ('probe', 3), ('resource', 10), ('trap', 11)]}
@@ -102,6 +119,8 @@ def topology(image, probe_image, directory, saved, network):
     doc = {'services': services, 'networks': {'underlay': {
         'internal': True, 'driver_opts': {'com.docker.network.bridge.inhibit_ipv4': 'true'},
         'ipam': {'config': [{'subnet': str(network)}]}}}}
+    if journal_project is not None:
+        doc['volumes'] = production['volumes']
     return doc, addresses
 
 

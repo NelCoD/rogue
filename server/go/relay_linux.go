@@ -10,11 +10,13 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/netip"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"golang.org/x/sys/unix"
+	"rogue.local/journal"
 )
 
 const (
@@ -40,23 +42,37 @@ func validPacket(p []byte, incoming bool) bool {
 }
 
 type batch struct {
-	data   [batchSize * (mtu + 2)]byte
-	n      int
-	queued time.Time
+	data    [batchSize * (mtu + 2)]byte
+	n       int
+	payload int
+	queued  time.Time
 }
 
 var batches = sync.Pool{New: func() any { return new(batch) }}
 
+type udpCandidate struct {
+	net.Conn
+	transport *tls.Conn
+	accepted  atomic.Bool
+}
+
 type session struct {
+	id                  string
+	diag                *journal.Logger
+	metrics             metrics
+	first               sync.Once
+	end                 journal.Event
+	endedAt             time.Time
+	done                chan struct{}
 	ctx                 context.Context
 	cancel              context.CancelFunc
 	fd                  int
 	main                *tls.Conn
-	allow               bool
+	policy              *addressPolicy
 	offered             chan struct{}
 	ticket              [32]byte
 	claimed             atomic.Bool
-	attach              chan net.Conn
+	attach              chan *udpCandidate
 	streams             atomic.Uint64
 	parallelStreams     atomic.Uint64
 	activeStreams       sync.WaitGroup
@@ -69,9 +85,10 @@ type session struct {
 	maxAge, lowat, peak atomic.Int64
 }
 
-func newSession(fd int, c *tls.Conn, allow bool, mode string) *session {
+func newSession(fd int, c *tls.Conn, policy *addressPolicy, mode string) *session {
 	ctx, cancel := context.WithCancel(context.Background())
-	s := &session{ctx: ctx, cancel: cancel, fd: fd, main: c, allow: allow, offered: make(chan struct{}), attach: make(chan net.Conn)}
+	s := &session{ctx: ctx, cancel: cancel, fd: fd, main: c, policy: policy, offered: make(chan struct{}),
+		attach: make(chan *udpCandidate), done: make(chan struct{})}
 	depth := 64
 	if mode == "bounded" {
 		depth = 4
@@ -92,8 +109,8 @@ func newSession(fd int, c *tls.Conn, allow bool, mode string) *session {
 func (s *session) claim(proof [32]byte) bool {
 	return subtle.ConstantTimeCompare(proof[:], s.ticket[:]) == 1 && s.claimed.CompareAndSwap(false, true)
 }
-func (s *session) join(c net.Conn) bool {
-	if !s.allow || s.claimed.Load() {
+func (s *session) join(c *udpCandidate) bool {
+	if s.claimed.Load() {
 		return false
 	}
 	ctx, cancel := context.WithTimeout(s.ctx, 10*time.Second)
@@ -113,6 +130,7 @@ func (s *session) join(c net.Conn) bool {
 	if !s.claim(proof) {
 		return false
 	}
+	c.accepted.Store(true)
 	select {
 	case <-ctx.Done():
 		return false
@@ -124,7 +142,7 @@ func (s *session) join(c net.Conn) bool {
 func (s *session) receive(c net.Conn, lane int) error {
 	r := bufio.NewReaderSize(c, 32<<10)
 	var p [mtu]byte
-	offered, sawUDP := false, false
+	offered := false
 	for s.ctx.Err() == nil {
 		first, err := r.ReadByte()
 		if err != nil {
@@ -140,7 +158,7 @@ func (s *session) receive(c net.Conn, lane int) error {
 			return err
 		}
 		n := int(first)<<8 | int(last)
-		if n == 0 && lane == 0 && s.allow && !offered && !sawUDP {
+		if n == 0 && lane == 0 && !offered {
 			c.SetReadDeadline(time.Now().Add(stall))
 			if _, err = io.ReadFull(r, s.ticket[:]); err != nil {
 				return err
@@ -164,10 +182,12 @@ func (s *session) receive(c net.Conn, lane int) error {
 			continue
 		}
 		udp := p[9] == 17
-		if (lane == 1 && !udp) || (lane == 0 && offered && udp) {
+		if p[9] == 6 || (lane == 1) != udp {
 			return invalid
 		}
-		sawUDP = sawUDP || udp
+		if !s.policy.permits(netip.AddrFrom4([4]byte(p[16:20]))) {
+			continue
+		}
 		for {
 			written, err := unix.Write(s.fd, p[:n])
 			if err == unix.EINTR {
@@ -175,16 +195,20 @@ func (s *session) receive(c net.Conn, lane int) error {
 			}
 			if err == unix.EAGAIN {
 				if err = waitTun(s.ctx, s.fd, unix.POLLOUT); err != nil {
+					s.stop("tun", "write", err)
 					return err
 				}
 				continue
 			}
 			if err != nil {
+				s.stop("tun", "write", err)
 				return err
 			}
 			if written != n {
+				s.stop("tun", "write", io.ErrShortWrite)
 				return io.ErrShortWrite
 			}
+			s.metrics.received.Add(uint64(written))
 			break
 		}
 	}
@@ -200,6 +224,7 @@ func (s *session) enqueue(lane int, b *batch) {
 	default:
 		if s.drops[lane].Add(1) == 1 {
 			fmt.Println("channel_queue_full", lane)
+			s.diag.Log(journal.Event{Name: "queue_overflow", SessionID: s.id, Channel: [2]string{"main", "udp"}[lane]})
 		}
 		batches.Put(b)
 	}
@@ -227,18 +252,23 @@ func (s *session) dispatch() error {
 			if err != nil {
 				return err
 			}
-			if !validPacket(packet[:n], false) {
+			if !validPacket(packet[:n], false) || packet[9] == 6 {
 				continue
 			}
 			lane := 0
-			if packet[9] == 17 && s.ready.Load() {
+			if packet[9] == 17 {
+				if !s.ready.Load() {
+					continue
+				}
 				lane = 1
 			}
 			if buf[lane] == nil {
 				buf[lane] = batches.Get().(*batch)
 				buf[lane].n = 0
+				buf[lane].payload = 0
 			}
 			b := buf[lane]
+			b.payload += n
 			binary.BigEndian.PutUint16(b.data[b.n:], uint16(n))
 			b.n += 2 + copy(b.data[b.n+2:], packet[:n])
 		}
@@ -265,8 +295,12 @@ func (s *session) flush(c net.Conn, lane int) error {
 			}
 			c.SetWriteDeadline(start.Add(stall))
 			_, err := c.Write(b.data[:b.n])
+			if err == nil {
+				s.metrics.sent.Add(uint64(b.payload))
+			}
 			batches.Put(b)
 			elapsed := time.Since(start).Microseconds()
+			s.metrics.written(lane, elapsed)
 			if elapsed > s.maxWrite[lane].Load() {
 				s.maxWrite[lane].Store(elapsed)
 			}
@@ -295,22 +329,25 @@ func (s *session) secondary() error {
 	case <-s.ctx.Done():
 		return s.ctx.Err()
 	case <-time.After(15 * time.Second):
-		return invalid
+		return context.DeadlineExceeded
 	case c := <-s.attach:
 		defer abort(c)
+		s.metrics.track(c.transport, udpLink)
 		c.SetWriteDeadline(time.Now().Add(10 * time.Second))
 		s.ready.Store(true)
 		if _, err := io.WriteString(c, "ROGUE-UDP-1\n"); err != nil {
+			s.stop("udp", "greeting", err)
 			return err
 		}
 		fmt.Println("paired")
+		s.diag.Log(journal.Event{Name: "udp_connected", SessionID: s.id, Channel: "udp"})
 		done := make(chan struct{})
-		go func() { defer close(done); defer s.cancel(); s.flush(c, 1) }()
+		go func() { defer close(done); s.stop("udp", "write", s.flush(c, 1)) }()
 		// Wake the reader even if only the primary failed.
 		stop := context.AfterFunc(s.ctx, func() { abort(c) })
 		defer stop()
 		err := s.receive(c, 1)
-		s.cancel()
+		s.stop("udp", "read", err)
 		abort(c)
 		<-done
 		return err
@@ -319,17 +356,19 @@ func (s *session) secondary() error {
 
 func (s *session) run(link net.Conn) {
 	var wg sync.WaitGroup
-	start := func(f func() error) { wg.Go(func() { defer s.cancel(); f() }) }
-	start(s.dispatch)
-	start(func() error { return s.receive(link, 0) })
-	start(func() error { return s.flush(link, 0) })
+	start := func(channel, stage string, f func() error) {
+		wg.Go(func() { s.stop(channel, stage, f()) })
+	}
+	start("tun", "read", s.dispatch)
+	start("main", "read", func() error { return s.receive(link, 0) })
+	start("main", "write", func() error { return s.flush(link, 0) })
 	if s.adaptive {
-		start(s.feedback)
+		start("main", "feedback", s.feedback)
 	}
-	if s.allow {
-		start(s.secondary)
-	}
+	start("udp", "greeting", s.secondary)
+	wg.Go(s.monitor)
 	<-s.ctx.Done()
+	s.metrics.sample()
 	abort(link)
 	abort(s.main)
 	wg.Wait()

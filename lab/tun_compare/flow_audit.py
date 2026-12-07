@@ -130,9 +130,15 @@ def activity(reports,reference,sliding=False):
 def windows_result(report,reference):
     guest=report['guest']
     test=guest['test']
+    shared = ['client/windows/flow.go']
+    # The first archived client kept its entire TCP path in flow.go.
+    if 'client/windows/flow_tcp.go' in reference['sources']:
+        shared.extend(['client/windows/flow_tcp.go', 'client/windows/netstack.go'])
+        if report.get('targets') != [1, 1]:
+            raise ValueError('each Wintun target must confirm one connection')
     if (report['status']!='pass' or not report['cleanup'] or not report['paired']
             or report['server']!=reference['go_gateway']['binary']
-            or report['sources']['client/windows/flow.go']!=reference['sources']['client/windows/flow.go']
+            or any(not reference['sources'].get(k) or report['sources'].get(k)!=reference['sources'][k] for k in shared)
             or report['binary']!=guest['sha256'].lower() or not guest['secure_boot']
             or test['code']!=0 or '--- PASS: TestFlowWintunQA' not in test['output']
             or 'flow read cap 16384 bytes' not in test['output']

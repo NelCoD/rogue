@@ -6,7 +6,6 @@ import (
 	"log"
 	"net"
 	"os"
-	"strconv"
 	"testing"
 	"time"
 
@@ -33,28 +32,11 @@ func TestLabRelay(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
-	if os.Getenv("ROGUE_HTTP2_BENCH") != "" {
-		log.SetOutput(os.Stdout)
-		limit := 0
-		if raw := os.Getenv("ROGUE_FLOW_READ"); raw != "" {
-			limit, err = strconv.Atoi(raw)
-			if err != nil {
-				t.Fatal(err)
-			}
-		}
-		t.Fatal(webRelay(ctx, linuxTun(3), net.JoinHostPort(id.Endpoint.String(), "4433"), cfg, os.Getenv("ROGUE_HTTP2_BENCH"), os.Getenv("ROGUE_SPLIT_BENCH") == "1", limit))
+	log.SetOutput(os.Stdout)
+	if os.Getenv("ROGUE_HTTP2_BENCH") != "flows" || os.Getenv("ROGUE_FLOW_READ") != "16384" || os.Getenv("ROGUE_SPLIT_BENCH") != "1" {
+		t.Fatal("expected flows, separate UDP and 16 KiB reads")
 	}
-	conn, err := dialGateway(ctx, net.JoinHostPort(id.Endpoint.String(), "4433"), cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	fmt.Println("relay ready")
-	if os.Getenv("ROGUE_SPLIT_BENCH") == "1" {
-		log.SetOutput(os.Stdout)
-		t.Fatal(relaySeparate(ctx, linuxTun(3), conn, net.JoinHostPort(id.Endpoint.String(), "4433"), cfg,
-			func() { fmt.Println("dual relay ready") }))
-	}
-	t.Fatal(relay(ctx, linuxTun(3), conn))
+	t.Fatal(webRelay(ctx, linuxTun(3), net.JoinHostPort(id.Endpoint.String(), "4433"), cfg, nil))
 }
 
 // Also works as a static counter reader inside the minimal Xray image.

@@ -32,14 +32,21 @@ def wait_guest():
     raise TimeoutError("Windows did not answer the serial console")
 
 
-def prepare(use_vps):
+def prepare(use_vps, flows=False):
     seed = Path("/disk/win11-verified")
     disk = machine.DISK
     shutil.copytree(seed / "clean", disk / "current")
     subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2", "-b",
                     str(seed / "base.qcow2"), str(disk / "trial.qcow2")], check=True)
-    iso(machine.MEDIA / "package.iso", "ROGUEPKG", {"release.zip": Path("/candidate.zip"),
-                                                     "live-baseline.ps1": Path("/live-baseline.ps1")})
+    files = {"release.zip": Path("/candidate.zip")}
+    if flows:
+        (machine.MEDIA / "windows11.iso").symlink_to("/input/windows11.iso")
+        files.update({"app-qa.cs": Path("/lab/app-qa.cs"), "flow-test.exe": Path("/probe/flow-test.exe")})
+        credentials = ("ca.crt", "foreign-ca.crt", "peer.crt", "peer.key", "profile.json", "wrong-name.json", "foreign-ca.json")
+        iso(machine.MEDIA / "identity.iso", "ROGUEPEER", {name: Path("/probe", name) for name in credentials})
+    else:
+        files["live-baseline.ps1"] = Path("/live-baseline.ps1")
+    iso(machine.MEDIA / "package.iso", "ROGUEPKG", files)
     if not use_vps:
         return
     refresh_console()
@@ -71,11 +78,23 @@ def run_machine(*args):
     subprocess.run([sys.executable, "/lab/machine.py", *args], check=True, timeout=180)
 
 
-def load_profile(use_vps):
+def load_profile(use_vps, flows=False):
     if not use_vps:
-        machine.qmp("blockdev-change-medium", id="cd-identity", filename="/lab-peer.iso", format="raw")
+        image = str(machine.MEDIA / "identity.iso") if flows else "/lab-peer.iso"
+        machine.qmp("blockdev-change-medium", id="cd-identity", filename=image, format="raw")
         try:
             time.sleep(3)
+            if flows:
+                for name in ("wrong-name", "foreign-ca"):
+                    bad = guest("import-" + name)
+                    if bad["import"]["code"] or bad["source_key_exists"]:
+                        raise RuntimeError("Invalid test profile setup")
+                    rejected = guest("reject-profile", 35)
+                    if (not rejected["code"] or "certificate verification failed" not in rejected["output"]
+                            or not guest("status")["output"].startswith("stopped;")):
+                        raise RuntimeError(f"Expected certificate rejection for {name}: {rejected}")
+                    if guest("disconnect")["code"]:
+                        raise RuntimeError("Could not clear failed admission")
             imported = guest("import-profile")
             if imported["import"]["code"] or imported["source_key_exists"]:
                 raise RuntimeError("Lab profile import failed")
@@ -117,8 +136,9 @@ def run(report, save):
 
     stage("prepare-windows")
     use_vps = report["target"] == "vps"
-    direct = report["target"] in ("ru-direct", "benchmark", "direct-rate")
-    prepare(use_vps)
+    flows = report["target"] == "flows"
+    direct = report["target"] in ("ru-direct", "benchmark", "direct-rate", "flows")
+    prepare(use_vps, flows)
     if direct:
         refresh_console()
         # The container is attached only to the internal test network.
@@ -146,7 +166,21 @@ def run(report, save):
             installed["exe"].lower() != hashes["rogue.exe"]):
         raise RuntimeError("Installation or guest archive verification failed")
     stage("import")
-    load_profile(use_vps)
+    load_profile(use_vps, flows)
+    if flows:
+        report["certificate_rejections"] = ["wrong-name", "foreign-ca"]
+        stage("gui")
+        report["app"] = guest("app-qa", 350)
+        app = report["app"]
+        save()
+        if (app["tests"]["code"] or app["tests"]["output"].count("--- PASS: Test") != 4 or
+                app.get("sha256", "").lower() != report["test_binary"]):
+            raise RuntimeError("DPAPI, status or test binary verification failed")
+        gui_ok = (app["gui"]["code"] == 0 and "GUI checked all 15" in app["gui"]["output"] and
+                  all(f"GUI {mode} connected 4/4, echo verified, stopped 0/4" in app["gui"]["output"]
+                      for mode in ("full", "ru-direct")))
+        if not gui_ok and guest("disconnect")["code"]:
+            raise RuntimeError("Could not stop worker after GUI test failure")
     if direct:
         guest("primary-a")
         report["before"] = guest("ru-state")
@@ -182,8 +216,18 @@ def run(report, save):
             echo = guest("echo")
             dns = {op: guest(op) for op in ("dns-udp", "dns-tcp")}
             report["observation"] = {"echo": echo, **dns}
+            resource = "10.246.3.10" if flows else "10.77.0.10"
             report["checks"] = {"echo": echo["code"] == 0,
-                                **{op: "10.77.0.10" in (v.get("addresses") or []) for op, v in dns.items()}}
+                                **{op: resource in (v.get("addresses") or []) for op, v in dns.items()}}
+            if flows:
+                report["checks"]["gui"] = gui_ok
+                pid = int(re.search(r"pid=(\d+)", status["output"])[1])
+                sockets = guest("owner")
+                if isinstance(sockets, dict):
+                    sockets = [sockets]
+                report["gateway_connections"] = sum(s["OwningProcess"] == pid and s["State"] in (5, "Established")
+                                                    for s in sockets or [])
+                report["checks"]["dedicated_udp"] = 2 <= report["gateway_connections"] <= 3
             if direct:
                 if report.get("verify_after"):
                     report["batch_probes"] = guest("batch-check")
@@ -193,7 +237,7 @@ def run(report, save):
                 from direct_trial import verify
                 verify(guest, report, stage)
             if not all(report["checks"].values()):
-                raise RuntimeError("Isolated echo or DNS failed")
+                raise RuntimeError("Failed checks: " + ", ".join(k for k, v in report["checks"].items() if not v))
             return
         sample = guest("live-check", 90)
         session = sample["session"]
@@ -202,7 +246,8 @@ def run(report, save):
             "candidate": session["zip_sha256"] == report["zip_sha256"] and
                          all(session["installed_sha256"].get(k) == v for k, v in hashes.items()),
             "same_worker": status["output"] == session["status_before"] == session["status_after"],
-            "vps_socket": session["established_gateway_tcp_for_worker"] == 1,
+            # The sample precedes DNS and HTTPS. UDP and parallel TCP open on demand.
+            "vps_socket": 1 <= session["established_gateway_tcp_for_worker"] <= 3,
             "vps_route": bool(session["vps_route"] and not session["vps_route"]["is_rogue"]),
             "tunnel": bool(session["adapter"] and session["adapter"]["expected_link"] and session["adapter"]["mtu"] == 1400),
             "dns_route": bool(session["dns_route"] and session["dns_route"]["is_rogue"] and
@@ -225,6 +270,21 @@ def run(report, save):
         save()
         if not report["disconnected"]:
             raise RuntimeError("Guest did not confirm disconnect and WFP cleanup")
+        if flows and report.get("check_journal") and sys.exc_info()[0] is None:
+            summary = guest("client-journal")
+            counts = {item["Name"]: item["Count"] for item in summary["events"]}
+            summary["events"] = counts
+            report["client_journal"] = summary
+            required = ("connection_lost", "reconnecting", "reconnected", "network_changed", "udp_connected")
+            report["checks"]["client_journal"] = (
+                all(counts.get(event) for event in required) and summary["rejected"] == 2
+                and summary["hashes"] == [hashes["rogue.exe"]]
+                and set(summary["admitted"]) == {"split", "full", "ru-direct"}
+                and all(summary[key] > 0 for key in ("offline", "direct", "vpn"))
+                and summary["final"] == "cleanup_completed")
+            save()
+            if not report["checks"]["client_journal"]:
+                raise RuntimeError("Incomplete client journal")
 
 
 if __name__ == "__main__":

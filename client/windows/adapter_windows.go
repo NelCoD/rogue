@@ -9,6 +9,7 @@ import (
 	"golang.org/x/sys/windows"
 	"golang.zx2c4.com/wintun"
 	"golang.zx2c4.com/wireguard/windows/tunnel/winipcfg"
+	"rogue.local/journal"
 )
 
 func configure(a *wintun.Adapter, p settings, protected bool) error {
@@ -29,7 +30,7 @@ func configure(a *wintun.Adapter, p settings, protected bool) error {
 	routes := []netip.Prefix{p.Subnet}
 	if protected {
 		if err := luid.SetDNS(windows.AF_INET, []netip.Addr{p.DNS}, nil); err != nil {
-			return err
+			return relayFailure("tun", "dns", err)
 		}
 		routes = protectedRoutes(p)
 	}
@@ -38,13 +39,16 @@ func configure(a *wintun.Adapter, p settings, protected bool) error {
 			continue
 		} // Installed with the adapter address.
 		if err := luid.AddRoute(prefix, netip.IPv4Unspecified(), 0); err != nil {
-			return err
+			return relayFailure("tun", "routes", err)
 		}
 	}
 	return nil
 }
 
-type ring struct{ wintun.Session }
+type ring struct {
+	wintun.Session
+	metrics *clientMetrics
+}
 
 func (r ring) ReadPacket(ctx context.Context, dst []byte, wait bool) (int, error) {
 	for ctx.Err() == nil {
@@ -57,6 +61,7 @@ func (r ring) ReadPacket(ctx context.Context, dst []byte, wait bool) (int, error
 			}
 			r.ReleaseReceivePacket(p)
 			if n > len(dst) {
+				r.metrics.wintunDrops.Add(1)
 				continue
 			}
 			return n, nil
@@ -77,6 +82,7 @@ func (r ring) ReadPacket(ctx context.Context, dst []byte, wait bool) (int, error
 func (r ring) WritePacket(packet []byte) error {
 	dst, err := r.AllocateSendPacket(len(packet))
 	if errors.Is(err, windows.ERROR_BUFFER_OVERFLOW) {
+		r.metrics.wintunDrops.Add(1)
 		return nil // Drop on ring congestion.
 	}
 	if err != nil {
@@ -89,8 +95,8 @@ func (r ring) WritePacket(packet []byte) error {
 
 // The TCP keepalive also detects a black hole without a route notification.
 // Wall time (without monotonic component) detects suspend across clock sources.
-func watchPath(ctx context.Context, cancel context.CancelFunc, direct *directSession) func() {
-	last := time.Now().Unix()
+func watchPath(ctx context.Context, cancel context.CancelCauseFunc, direct *directSession, log *journal.Logger) func() {
+	last := time.Now().UnixMilli()
 	ticker := time.NewTicker(2 * time.Second)
 	go func() {
 		defer ticker.Stop()
@@ -99,9 +105,9 @@ func watchPath(ctx context.Context, cancel context.CancelFunc, direct *directSes
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				now := time.Now().Unix()
-				if now-last > 8 {
-					cancel()
+				now := time.Now().UnixMilli()
+				if now-last > 8000 {
+					cancel(&pathChange{reason: "suspend_gap", gapMS: now - last})
 					return
 				}
 				last = now
@@ -110,16 +116,23 @@ func watchPath(ctx context.Context, cancel context.CancelFunc, direct *directSes
 	}()
 	cb, err := winipcfg.RegisterRouteChangeCallback(func(_ winipcfg.MibNotificationType, r *winipcfg.MibIPforwardRow2) {
 		if r.DestinationPrefix.Prefix().Bits() == 0 {
-			cancel()
+			cancel(&pathChange{reason: "route_changed"})
 		}
 	})
+	if err != nil {
+		logWindowsError(log, "adapter_error", "", "watch", err)
+	}
 	var iface *winipcfg.InterfaceChangeCallback
 	if direct != nil {
-		iface, _ = winipcfg.RegisterInterfaceChangeCallback(func(_ winipcfg.MibNotificationType, r *winipcfg.MibIPInterfaceRow) {
+		var ifaceErr error
+		iface, ifaceErr = winipcfg.RegisterInterfaceChangeCallback(func(_ winipcfg.MibNotificationType, r *winipcfg.MibIPInterfaceRow) {
 			if r.Family == windows.AF_INET && r.InterfaceLUID != direct.tun {
-				cancel()
+				cancel(&pathChange{reason: "interface_changed"})
 			}
 		})
+		if ifaceErr != nil {
+			logWindowsError(log, "adapter_error", "", "watch", ifaceErr)
+		}
 	}
 	return func() {
 		if iface != nil {

@@ -5,84 +5,65 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/base64"
-	"encoding/binary"
+	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"sync"
+	"sync/atomic"
 	"time"
+
+	"rogue.local/journal"
 )
 
-// Lab-only, one allowlisted endpoint. The application still routes through
-// the real TUN, and the two halves of TCP terminate in independent kernels.
-const resourceTCP = "10.246.3.3:11000"
 const (
-	localIP    uint32 = 0x0afdf002
-	virtualIP  uint32 = 0x0afdf001
-	resourceIP uint32 = 0x0af60303
+	flowVersion   = "tcp-fin-v1"
+	flowReadLimit = 16 << 10
+	flowGreeting  = "ROGUE-FLOWS-1\n"
 )
 
-type streamDevice struct {
-	packetDevice
-	port uint16
+var errIncompatibleGateway = errors.New("incompatible gateway: Rogue HTTP/2 flows v1 required")
+var errGatewayUnavailable = errors.New("gateway temporarily unavailable")
+
+type relayError struct {
+	channel, stage string
+	err            error
 }
 
-func complement(sum uint32) uint16 {
-	for sum>>16 != 0 {
-		sum = sum&0xffff + sum>>16
+func (e *relayError) Error() string { return e.err.Error() }
+func (e *relayError) Unwrap() error { return e.err }
+
+func relayFailure(channel, stage string, err error) error {
+	var prior *relayError
+	if err == nil || errors.As(err, &prior) {
+		return err
 	}
-	return ^uint16(sum)
+	return &relayError{channel, stage, err}
 }
 
-// RFC 1624. The unchanged payload and all TCP options retain their original
-// checksum contribution. The lab TUN has no partial-checksum offload.
-func rewriteTCP(p []byte, port uint16) bool {
-	if !validPacket(p, true) || p[9] != 6 || len(p) < 40 || p[32]>>4 < 5 || int(p[32]>>4)*4 > len(p)-20 ||
-		binary.BigEndian.Uint16(p[6:])&0x3fff != 0 {
-		return false
-	}
-	dst := binary.BigEndian.Uint32(p[16:])
-	srcPort, dstPort := binary.BigEndian.Uint16(p[20:]), binary.BigEndian.Uint16(p[22:])
-	var src uint32
-	var old, new uint16
-	var field []byte
-	switch {
-	case dst == resourceIP && dstPort == 11000:
-		src, field, old, new = virtualIP, p[22:], dstPort, port
-	case dst == virtualIP && srcPort == port:
-		src, field, old, new = resourceIP, p[20:], srcPort, 11000
-	default:
-		return false
-	}
-	// Local IP moves from source to destination, so only the remote IP changes.
-	delta := uint32(^uint16(dst>>16)) + uint32(^uint16(dst)) + uint32(uint16(src>>16)) + uint32(uint16(src))
-	ip := uint32(^binary.BigEndian.Uint16(p[10:])) + delta
-	tcp := uint32(^binary.BigEndian.Uint16(p[36:])) + delta + uint32(^old) + uint32(new)
-	binary.BigEndian.PutUint16(p[10:], complement(ip))
-	binary.BigEndian.PutUint16(p[36:], complement(tcp))
-	binary.BigEndian.PutUint32(p[12:], src)
-	binary.BigEndian.PutUint32(p[16:], localIP)
-	binary.BigEndian.PutUint16(field, new)
-	return true
+// Preserve the HTTP/2 read failure that would otherwise look like EOF on
+// the local pipe. Publish it before closing the peer and waking the reader.
+type packetConn struct {
+	net.Conn
+	failure atomic.Pointer[error]
 }
 
-func (d streamDevice) ReadPacket(ctx context.Context, p []byte, wait bool) (int, error) {
-	for ctx.Err() == nil {
-		n, err := d.packetDevice.ReadPacket(ctx, p, wait)
-		if err != nil || n == 0 {
-			return n, err
-		}
-		if n < 20 || p[9] != 6 {
-			return n, nil
-		}
-		if rewriteTCP(p[:n], d.port) {
-			if err = d.packetDevice.WritePacket(p[:n]); err != nil {
-				return 0, err
-			}
-		}
+func (c *packetConn) Read(p []byte) (int, error) {
+	n, err := c.Conn.Read(p)
+	if cause := c.failure.Load(); err != nil && cause != nil {
+		return n, *cause
 	}
-	return 0, ctx.Err()
+	return n, err
+}
+
+func (c *packetConn) Write(p []byte) (int, error) {
+	n, err := c.Conn.Write(p)
+	if cause := c.failure.Load(); err != nil && cause != nil {
+		return n, *cause
+	}
+	return n, err
 }
 
 type webTunnel struct {
@@ -91,7 +72,16 @@ type webTunnel struct {
 	peer      tls.Certificate
 	proof     string
 	parallel  *webTunnel
-	readLimit int
+	observer  relayObserver
+}
+
+// Only the primary tunnel exchanges diagnostics. Additional connections
+// still bind to it exclusively through their existing TLS proofs.
+type relayObserver struct {
+	metrics     *clientMetrics
+	buildSHA256 string
+	admitted    func(sessionID, peerBuild string)
+	udpReady    func(time.Duration)
 }
 
 // Limit a single HTTP/2 body read, never the total number of bytes.
@@ -106,9 +96,23 @@ func (r flowReader) Read(dst []byte) (int, error) {
 }
 
 func newWebTunnel(address string, config *tls.Config) *webTunnel {
-	return &webTunnel{transport: &http.Transport{TLSClientConfig: config.Clone(), ForceAttemptHTTP2: true, MaxConnsPerHost: 1,
-		ResponseHeaderTimeout: 12 * time.Second, TLSHandshakeTimeout: 8 * time.Second, DisableCompression: true,
-		HTTP2: &http.HTTP2Config{MaxReceiveBufferPerConnection: 4<<20 - 1, MaxReceiveBufferPerStream: 4<<20 - 1}},
+	protocols := new(http.Protocols)
+	protocols.SetHTTP2(true)
+	cfg := config.Clone()
+	verify := cfg.VerifyConnection
+	cfg.VerifyConnection = func(state tls.ConnectionState) error {
+		if state.NegotiatedProtocol != "h2" {
+			return errIncompatibleGateway
+		}
+		if verify != nil {
+			return verify(state)
+		}
+		return nil
+	}
+	return &webTunnel{transport: &http.Transport{TLSClientConfig: cfg, Protocols: protocols, MaxConnsPerHost: 1,
+		TLSHandshakeTimeout: 8 * time.Second, DisableCompression: true,
+		HTTP2: &http.HTTP2Config{SendPingTimeout: 30 * time.Second, PingTimeout: 15 * time.Second, WriteByteTimeout: 30 * time.Second,
+			MaxReceiveBufferPerConnection: 4<<20 - 1, MaxReceiveBufferPerStream: 4<<20 - 1}},
 		url: "https://" + address}
 }
 
@@ -121,9 +125,14 @@ func (h *webTunnel) enableParallel(state *tls.ConnectionState) error {
 	}
 	defer clear(key)
 	tr := h.transport.Clone()
-	cfg := tr.TLSClientConfig
+	pinServer(tr.TLSClientConfig, state.PeerCertificates[0].Raw)
+	h.parallel = &webTunnel{transport: tr, url: h.url, proof: "Bearer " + base64.RawURLEncoding.EncodeToString(key)}
+	return nil
+}
+
+// Verify before transmitting a token or proof on either additional channel.
+func pinServer(cfg *tls.Config, leaf []byte) {
 	previous := cfg.VerifyConnection
-	leaf := bytes.Clone(state.PeerCertificates[0].Raw)
 	cfg.VerifyConnection = func(s tls.ConnectionState) error {
 		if len(s.PeerCertificates) == 0 || !bytes.Equal(s.PeerCertificates[0].Raw, leaf) {
 			return errNotAdmitted
@@ -133,195 +142,202 @@ func (h *webTunnel) enableParallel(state *tls.ConnectionState) error {
 		}
 		return nil
 	}
-	h.parallel = &webTunnel{transport: tr, url: h.url, readLimit: h.readLimit, proof: "Bearer " + base64.RawURLEncoding.EncodeToString(key)}
-	return nil
 }
 
-func (h *webTunnel) open(ctx context.Context, path string, source io.Reader) (*http.Response, error) {
-	if path == "/streams" && h.readLimit > 0 {
-		source = flowReader{source, h.readLimit}
+// net/http closes the request body to interrupt a blocked Read on rejection
+// or RST_STREAM. Leave the response direction usable after local FIN.
+type tunnelBody struct {
+	io.Reader
+	conn net.Conn
+}
+
+func (b tunnelBody) Close() error { return b.conn.SetReadDeadline(time.Now()) }
+
+func (h *webTunnel) open(ctx context.Context, path string, body tunnelBody, dst netip.AddrPort) (*http.Response, error) {
+	if path == "/streams" {
+		if !dst.Addr().Is4() || dst.Port() == 0 {
+			return nil, errNotAdmitted
+		}
+		body.Reader = flowReader{body.Reader, flowReadLimit}
 	}
-	req, err := http.NewRequestWithContext(ctx, "POST", h.url+path, io.NopCloser(source))
+	req, err := http.NewRequestWithContext(ctx, "POST", h.url+path, body)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/octet-stream")
+	if path == "/packets" && h.observer.buildSHA256 != "" {
+		req.Header.Set(journal.BuildHeader, h.observer.buildSHA256)
+	}
 	if path == "/streams" {
-		req.Header.Set("X-Destination", resourceTCP)
+		req.Header.Set("X-Destination", dst.String())
+		req.Header.Set("X-Rogue-Flow", flowVersion)
 		if h.proof != "" {
 			req.Header.Set("Authorization", h.proof)
 		}
 	}
 	resp, err := h.transport.RoundTrip(req)
 	if err != nil {
+		// A peer can reject ALPN before VerifyConnection. For TLS over TCP
+		// Go exposes its alert as a private error inside net.OpError.
+		var op *net.OpError
+		if errors.As(err, &op) && op.Op == "remote error" && op.Err.Error() == tls.AlertError(120).Error() {
+			return nil, errIncompatibleGateway
+		}
 		return nil, err
 	}
-	if resp.StatusCode != 200 || resp.ProtoMajor != 2 || resp.TLS == nil || len(resp.TLS.VerifiedChains) == 0 {
+	if resp.StatusCode == http.StatusServiceUnavailable {
+		resp.Body.Close()
+		return nil, errGatewayUnavailable
+	}
+	if resp.StatusCode != 200 || resp.ProtoMajor != 2 || resp.TLS == nil || resp.TLS.Version != tls.VersionTLS13 ||
+		len(resp.TLS.VerifiedChains) == 0 || (path == "/streams" && resp.Header.Get("X-Rogue-Flow") != flowVersion) {
 		resp.Body.Close()
 		return nil, errNotAdmitted
 	}
 	return resp, nil
 }
 
-func (h *webTunnel) packets(ctx context.Context, path string, token []byte, first *tls.Certificate, parallel bool) (net.Conn, error) {
-	a, b := net.Pipe()
-	expected := greeting
+// Compare each byte as it arrives. Older gateways send a shorter greeting
+// and wait for input, so reading a fixed length first can stall admission.
+func readGreeting(r io.Reader, expected string) error {
+	var b [1]byte
+	for i := range len(expected) {
+		if _, err := io.ReadFull(r, b[:]); err != nil {
+			return err
+		}
+		if b[0] != expected[i] {
+			return errIncompatibleGateway
+		}
+	}
+	return nil
+}
+
+func (h *webTunnel) packets(parent context.Context, path string, token []byte, first *tls.Certificate) (net.Conn, error) {
+	ctx, stopRequest := context.WithCancelCause(parent)
+	cancel := func() { stopRequest(context.Canceled) }
+	pipe, b := net.Pipe()
+	a := &packetConn{Conn: pipe}
+	expected := flowGreeting
+	channel := "main"
 	var source io.Reader = b
-	if token != nil {
+	if first != nil {
+		channel = "udp"
+		pinServer(h.transport.TLSClientConfig, first.Certificate[0])
 		expected = joined
 		source = io.MultiReader(bytes.NewReader(token), b)
 	}
-	resp, err := h.open(ctx, path, source)
+	timer := time.AfterFunc(12*time.Second, func() { stopRequest(context.DeadlineExceeded) })
+	resp, err := h.open(ctx, path, tunnelBody{source, b}, netip.AddrPort{})
+	timer.Stop()
 	if err != nil {
+		if context.Cause(ctx) == context.DeadlineExceeded {
+			err = context.DeadlineExceeded
+		}
+		cancel()
 		a.Close()
 		b.Close()
 		return nil, err
 	}
-	if first != nil && !bytes.Equal(first.Certificate[0], resp.TLS.PeerCertificates[0].Raw) {
-		resp.Body.Close()
-		a.Close()
-		b.Close()
-		return nil, errNotAdmitted
-	}
 	if first == nil {
 		h.peer = tls.Certificate{Certificate: [][]byte{resp.TLS.PeerCertificates[0].Raw}}
-		if parallel {
-			if err = h.enableParallel(resp.TLS); err != nil {
-				resp.Body.Close()
-				a.Close()
-				b.Close()
-				return nil, err
-			}
+		if err = h.enableParallel(resp.TLS); err != nil {
+			cancel()
+			resp.Body.Close()
+			a.Close()
+			b.Close()
+			return nil, err
 		}
 	}
 	go func() {
+		defer cancel()
 		defer b.Close()
 		defer resp.Body.Close()
 		stop := context.AfterFunc(ctx, func() { b.Close() })
 		defer stop()
-		io.Copy(b, resp.Body)
+		if _, cause := io.Copy(b, resp.Body); cause != nil {
+			a.failure.Store(&cause)
+		}
 	}()
 	a.SetReadDeadline(time.Now().Add(10 * time.Second))
-	buf := make([]byte, len(expected))
-	if _, err = io.ReadFull(a, buf); err != nil || string(buf) != expected {
+	if err = readGreeting(a, expected); err != nil {
+		cancel()
 		a.Close()
-		return nil, errNotAdmitted
+		if parent.Err() != nil {
+			return nil, parent.Err()
+		}
+		return nil, relayFailure(channel, "greeting", fmt.Errorf("gateway greeting: %w", err))
 	}
 	a.SetReadDeadline(time.Time{})
+	if first == nil && h.observer.admitted != nil {
+		h.observer.admitted(journal.SessionFromHeader(resp.Header.Values(journal.SessionHeader)),
+			journal.BuildFromHeader(resp.Header.Values(journal.BuildHeader)))
+	}
 	return a, nil
 }
 
-func (h *webTunnel) accept(ctx context.Context, l *net.TCPListener) error {
-	var wg sync.WaitGroup
-	defer wg.Wait()
-	stop := context.AfterFunc(ctx, func() { l.Close() })
-	defer stop()
-	slots := make(chan struct{}, 12)
-	primary := make(chan struct{}, 1)
-	for {
-		c, err := l.AcceptTCP()
-		if err != nil {
-			return err
-		}
-		if !c.RemoteAddr().(*net.TCPAddr).IP.Equal(net.IPv4(10, 253, 240, 1)) {
-			c.Close()
-			continue
-		}
-		select {
-		case slots <- struct{}{}:
-		default:
-			c.Close()
-			continue
-		}
-		lane := h
-		if h.parallel != nil {
-			select {
-			case primary <- struct{}{}:
-			default:
-				lane = h.parallel
-			}
-		}
-		wg.Go(func() {
-			defer func() { <-slots }()
-			if h.parallel != nil && lane == h {
-				defer func() { <-primary }()
-			}
-			defer c.Close()
-			stop := context.AfterFunc(ctx, func() { c.Close() })
-			defer stop()
-			stream, cancel := context.WithCancel(ctx)
-			defer cancel()
-			resp, e := lane.open(stream, "/streams", c)
-			if e != nil {
-				return
-			}
-			defer resp.Body.Close()
-			io.Copy(c, resp.Body)
-		})
-	}
+func webRelay(ctx context.Context, dev packetDevice, address string, cfg *tls.Config, ready func() error) error {
+	return observedRelay(ctx, dev, address, cfg, ready, relayObserver{metrics: new(clientMetrics)})
 }
 
-func webRelay(ctx context.Context, dev packetDevice, address string, cfg *tls.Config, mode string, split bool, readLimit int) error {
-	if mode != "streams" && mode != "flows" && mode != "ip" {
-		return errNotAdmitted
-	}
+func observedRelay(ctx context.Context, dev packetDevice, address string, cfg *tls.Config, ready func() error, observer relayObserver) error {
 	primary := newWebTunnel(address, cfg)
-	if readLimit != 0 && (mode != "flows" || (readLimit != 16384 && readLimit != 32768 && readLimit != 65536)) {
-		return errNotAdmitted
-	}
-	primary.readLimit = readLimit
+	primary.observer = observer
 	defer primary.transport.CloseIdleConnections()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	main, err := primary.packets(ctx, "/packets", nil, nil, mode == "flows")
+	main, err := primary.packets(ctx, "/packets", nil, nil)
 	if err != nil {
-		return err
+		return relayFailure("main", "connect", err)
 	}
 	defer main.Close()
-	if primary.parallel != nil {
-		defer primary.parallel.transport.CloseIdleConnections()
+	defer primary.parallel.transport.CloseIdleConnections()
+	flows, err := newFlowDevice(ctx, dev, primary, observer.metrics)
+	if err != nil {
+		return relayFailure("tun", "bridge", err)
 	}
-	jobs := []func(context.Context) error{}
-	if mode == "streams" || mode == "flows" {
-		listener, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: net.IPv4(10, 253, 240, 2)})
-		if err != nil {
+	defer flows.close()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if ready != nil {
+		if err := ready(); err != nil {
 			return err
 		}
-		defer listener.Close()
-		dev = streamDevice{dev, uint16(listener.Addr().(*net.TCPAddr).Port)}
-		jobs = append(jobs, func(c context.Context) error { return primary.accept(c, listener) })
 	}
 	fmt.Println("HTTP/2 relay ready")
-	if mode == "flows" {
-		fmt.Printf("flow read cap %d bytes\n", readLimit)
-	}
-	if !split {
-		jobs = append(jobs, func(c context.Context) error { return sendPackets(c, dev, main) }, func(context.Context) error { return receivePackets(main, dev) })
-	} else {
-		q := newSplitQueues()
-		defer clear(q.token[:])
-		var mu sync.Mutex
-		jobs = append(jobs,
-			func(c context.Context) error { return q.read(c, dev) },
-			func(c context.Context) error { return q.write(c, main, q.main) },
-			func(context.Context) error { return receivePackets(main, splitSink{dev, &mu, false}) },
-			func(c context.Context) error {
-				select {
-				case <-c.Done():
-					return c.Err()
-				case <-q.offered:
-				}
-				aux := newWebTunnel(address, cfg)
-				defer aux.transport.CloseIdleConnections()
-				channel, e := aux.packets(c, "/datagrams", q.token[:], &primary.peer, false)
-				if e != nil {
-					return e
-				}
-				fmt.Println("dual relay ready")
-				return runChannels(c, func() { channel.Close() },
-					func(child context.Context) error { return q.write(child, channel, q.udp) },
-					func(context.Context) error { return receivePackets(channel, splitSink{dev, &mu, true}) })
-			})
-	}
-	return runChannels(ctx, func() { main.Close(); cancel() }, jobs...)
+	fmt.Printf("flow read cap %d bytes\n", flowReadLimit)
+	q := newSplitQueues()
+	q.metrics = observer.metrics
+	defer clear(q.token[:])
+	var mu sync.Mutex
+	return runChannels(ctx, func() { main.Close(); cancel() },
+		func(c context.Context) error { return relayFailure("tun", "write", flows.responses(c)) },
+		func(c context.Context) error { return relayFailure("tun", "read", q.read(c, flows)) },
+		func(c context.Context) error { return relayFailure("main", "write", q.write(c, main, q.main)) },
+		func(context.Context) error {
+			return relayFailure("main", "read", receivePackets(main, splitSink{flows, &mu, false}))
+		},
+		func(c context.Context) error {
+			select {
+			case <-c.Done():
+				return c.Err()
+			case <-q.offered:
+			}
+			started := time.Now()
+			aux := newWebTunnel(address, cfg)
+			defer aux.transport.CloseIdleConnections()
+			channel, e := aux.packets(c, "/datagrams", q.token[:], &primary.peer)
+			if e != nil {
+				return relayFailure("udp", "connect", e)
+			}
+			if observer.udpReady != nil && c.Err() == nil {
+				observer.udpReady(time.Since(started))
+			}
+			fmt.Println("dual relay ready")
+			return runChannels(c, func() { channel.Close() },
+				func(child context.Context) error { return relayFailure("udp", "write", q.write(child, channel, q.udp)) },
+				func(context.Context) error {
+					return relayFailure("udp", "read", receivePackets(channel, splitSink{flows, &mu, true}))
+				})
+		})
 }

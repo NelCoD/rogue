@@ -11,19 +11,20 @@ import (
 )
 
 type settings struct {
-	SeparateUDP bool         `json:"separate_udp,omitempty"`
-	Endpoint    netip.Addr   `json:"endpoint"`
-	Port        uint16       `json:"port"`
-	ServerName  string       `json:"server_name"`
-	Subnet      netip.Prefix `json:"test_subnet"`
-	DNS         netip.Addr   `json:"dns"`
+	Endpoint   netip.Addr   `json:"endpoint"`
+	Port       uint16       `json:"port"`
+	ServerName string       `json:"server_name"`
+	Subnet     netip.Prefix `json:"test_subnet"`
+	DNS        netip.Addr   `json:"dns"`
 }
 
 type importProfile struct {
 	settings
-	CA          string `json:"ca"`
-	Certificate string `json:"certificate"`
-	Key         string `json:"key"`
+	// Old JSON profiles may specify either value. UDP is always separate.
+	LegacySeparateUDP bool   `json:"separate_udp"`
+	CA                string `json:"ca"`
+	Certificate       string `json:"certificate"`
+	Key               string `json:"key"`
 }
 
 type identity struct {

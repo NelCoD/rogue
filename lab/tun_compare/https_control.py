@@ -167,8 +167,12 @@ def analyze(reports):
             for label,obs in [(block['transport'],block['observation']),*block['https'].items()]:
                 values = [tuple(f['prefix']) if f['prefix'] else None for f in obs['flows']]
                 decisions[key][label].update(f['verdict'] for f in obs['flows'])
-                if label=='rogue' and key not in references and values[0]:
+                # New series contain only rogue_split. Its first connection
+                # is the TCP reference, and the UDP sample stays in the set.
+                if label==(report['only'] or 'rogue') and key not in references and values[0]:
                     references[key] = values[0]
+                    if len(values)>1:
+                        samples[key][label].extend(values[1:])
                 else:
                     samples[key][label].extend(values)
                 if len(values)==2:

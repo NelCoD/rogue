@@ -1,10 +1,9 @@
-// Test-only Linux adapter for the same dialGateway/relay as the Windows CLI.
+// Test-only Linux adapter for the same HTTP/2 flows as the Windows CLI.
 // Isolated Docker supplies an existing TUN file descriptor and disposable PKI.
 package main
 
 import (
 	"context"
-	"crypto/tls"
 	"crypto/x509"
 	"errors"
 	"fmt"
@@ -63,48 +62,45 @@ func TestGatewayLinux(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
 	start := time.Now()
-	c, err := dialGateway(ctx, net.JoinHostPort(server, strconv.Itoa(int(id.Port))), config)
+	address := net.JoinHostPort(server, strconv.Itoa(int(id.Port)))
 	if testCase != "traffic" && testCase != "shutdown" && testCase != "ip-san" {
+		h := newWebTunnel(address, config)
+		defer h.transport.CloseIdleConnections()
+		c, err := h.packets(ctx, "/packets", nil, nil)
 		if err == nil {
 			c.Close()
 			t.Fatal("unexpected admission")
 		}
 		var hostname x509.HostnameError
 		var authority x509.UnknownAuthorityError
-		if testCase == "wrong-name" && !errors.As(err, &hostname) {
+		if testCase == "wrong-name" && !errors.As(err, &hostname) ||
+			testCase == "untrusted" && !errors.As(err, &authority) ||
+			(testCase == "unenrolled" || testCase == "revoked") && !errors.Is(err, errNotAdmitted) {
 			t.Fatal(err)
-		}
-		if testCase == "untrusted" && !errors.As(err, &authority) {
-			t.Fatal(err)
-		}
-		if testCase == "unenrolled" || testCase == "revoked" {
-			if !errors.Is(err, errNotAdmitted) || !errors.Is(err, io.EOF) {
-				t.Fatal("expected post-handshake EOF:", err)
-			}
 		}
 		return
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	if c.ConnectionState().Version != tls.VersionTLS13 {
-		t.Fatal("TLS version")
-	}
-	if os.Getenv("ROGUE_TIMED_ECHO") == "1" {
-		fmt.Println("admission_ns", time.Since(start).Nanoseconds())
 	}
 	if err := unix.SetNonblock(3, true); err != nil {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
+	ready := make(chan struct{})
 	go func() {
-		if id.SeparateUDP {
-			done <- relaySeparate(ctx, linuxTun(3), c, net.JoinHostPort(server, strconv.Itoa(int(id.Port))), config,
-				func() { fmt.Println("UDP channel admitted") })
-			return
-		}
-		done <- relay(ctx, linuxTun(3), c)
+		done <- webRelay(ctx, linuxTun(3), address, config, func() error {
+			close(ready)
+			return nil
+		})
 	}()
+	select {
+	case <-ready:
+	case err := <-done:
+		t.Fatal(err)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	if os.Getenv("ROGUE_TIMED_ECHO") == "1" {
+		fmt.Println("admission_ns", time.Since(start).Nanoseconds())
+	}
 	cmd := exec.CommandContext(ctx, "/echo-check", os.Getenv("ECHO"), server)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	err = cmd.Run()

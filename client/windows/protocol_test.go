@@ -4,13 +4,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"io"
-	"net"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"testing"
 	"testing/iotest"
-	"time"
 )
 
 func packet(size int, outbound bool) []byte {
@@ -27,19 +28,16 @@ func packet(size int, outbound bool) []byte {
 func frame(p []byte) []byte { return append(binary.BigEndian.AppendUint16(nil, uint16(len(p))), p...) }
 
 func TestWireStream(t *testing.T) {
-	if len(greeting) != 12 {
-		t.Fatal("wrong greeting length")
-	}
 	var buf [mtu]byte
 	for _, chunked := range []bool{false, true} {
 		a, b := packet(20, false), packet(mtu, false)
-		wire := append([]byte(greeting), frame(a)...)
+		wire := append([]byte(flowGreeting), frame(a)...)
 		wire = append(wire, frame(b)...)
 		var reader io.Reader = bytes.NewReader(wire)
 		if chunked {
 			reader = iotest.OneByteReader(reader)
 		}
-		if err := readGreeting(reader); err != nil {
+		if err := readGreeting(reader, flowGreeting); err != nil {
 			t.Fatal(err)
 		}
 		for _, want := range [][]byte{a, b} {
@@ -52,12 +50,12 @@ func TestWireStream(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for i := 0; i < len(greeting); i++ {
-		if readGreeting(bytes.NewBufferString(greeting[:i])) == nil {
+	for i := 0; i < len(flowGreeting); i++ {
+		if readGreeting(bytes.NewBufferString(flowGreeting[:i]), flowGreeting) == nil {
 			t.Fatal("partial admission")
 		}
 	}
-	if readGreeting(bytes.NewBufferString("ROGUE-TUN-1\r\n")) == nil {
+	if readGreeting(bytes.NewBufferString("ROGUE-FLOWS-1\r\n"), flowGreeting) == nil {
 		t.Fatal("accepted CRLF")
 	}
 	for _, data := range [][]byte{{0}, {0, 19}, {5, 121}, {0, 20, 1}, {255, 255}} {
@@ -114,32 +112,26 @@ func (q *queued) ReadPacket(_ context.Context, b []byte, wait bool) (int, error)
 }
 func (*queued) WritePacket([]byte) error { return errors.New("unexpected write") }
 
-type recorder struct {
-	net.Conn
-	writes [][]byte
-}
-
-func (r *recorder) SetWriteDeadline(time.Time) error { return nil }
-func (r *recorder) Write(b []byte) (int, error) {
-	r.writes = append(r.writes, bytes.Clone(b))
-	return len(b), nil
-}
-
 func TestImmediateOrderedBatches(t *testing.T) {
 	for _, n := range []int{1, 8, 9} {
 		q := new(queued)
-		c := new(recorder)
+		lanes := newSplitQueues()
 		var wire []byte
 		for i := 0; i < n; i++ {
 			p := packet(32, true)
-			p[20] = byte(i)
+			p[9], p[20] = 1, byte(i)
 			q.packets = append(q.packets, p)
 			wire = append(wire, frame(p)...)
 		}
-		if err := sendPackets(context.Background(), q, c); err != io.EOF {
+		if err := lanes.read(context.Background(), q); err != io.EOF {
 			t.Fatal(err)
 		}
-		if len(c.writes) != (n+7)/8 || !bytes.Equal(wire, bytes.Join(c.writes, nil)) {
+		var got []byte
+		batches := len(lanes.main)
+		for range batches {
+			got = append(got, (<-lanes.main)...)
+		}
+		if batches != (n+7)/8 || !bytes.Equal(wire, got) {
 			t.Fatal("batch or ordering")
 		}
 	}
@@ -177,6 +169,38 @@ func TestProfileDefaultsAndConflicts(t *testing.T) {
 		bad.Subnet = netip.MustParsePrefix(cidr)
 		if bad.validate() == nil {
 			t.Fatal(cidr)
+		}
+	}
+}
+
+func TestImportLegacyUDPPreference(t *testing.T) {
+	dir := t.TempDir()
+	_, ca, _ := testIdentity(t, "gateway.test")
+	_, cert, key := testIdentity(t, "peer.test")
+	for name, data := range map[string][]byte{"ca.crt": ca, "peer.crt": cert, "peer.key": key} {
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const base = `{"endpoint":"192.0.2.1","test_subnet":"10.77.0.10/32","dns":"10.77.0.53","ca":"ca.crt","certificate":"peer.crt","key":"peer.key"`
+	path := filepath.Join(dir, "profile.json")
+	for _, extra := range []string{"", `,"separate_udp":false`, `,"separate_udp":true`, `,"separate_udp":"true"`, `,"protocol":"legacy"`} {
+		if err := os.WriteFile(path, []byte(base+extra+"}"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		id, err := loadImport(path)
+		if extra == `,"separate_udp":"true"` || extra == `,"protocol":"legacy"` {
+			if err == nil {
+				t.Fatal("accepted invalid transport configuration")
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := json.Marshal(id.settings)
+		if err != nil || bytes.Contains(b, []byte("separate_udp")) {
+			t.Fatal("legacy preference stored", err)
 		}
 	}
 }

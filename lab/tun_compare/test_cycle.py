@@ -59,8 +59,8 @@ class PlanTests(unittest.TestCase):
             for k,v in [('--only','rogue_split'),('--http2','flows'),('--flow-read','16384')]:
                 self.assertEqual(args[args.index(k)+1],v)
         full = plan('full',SEED)
-        self.assertEqual(sum(j.load for j in full),4620)
-        self.assertEqual(sum(j.load for j in full if j.arm!='peers'),1320)
+        self.assertEqual(sum(j.load for j in full),3960)
+        self.assertEqual(sum(j.load for j in full if j.arm!='peers'),660)
 
     def test_confirmation_pairs_and_build_identity(self):
         jobs = plan('confirm',SEED,'loss')
@@ -110,6 +110,10 @@ class OfflineCycleTests(unittest.TestCase):
         dest = Path(command[-1])
         self.calls.append(dest.stem)
         r = archived('final-delay' if dest.stem=='rogue-delay' else dest.stem)
+        if '--only' in command:
+            r['only'] = command[command.index('--only')+1]
+            r['projects'] = [p for p in r['projects'] if p['transport']==r['only']]
+            r['plan'] = [p for p in r['plan'] if p[0]==r['only']]
         r['sources'].update(self.env['sources'])
         dest.write_text(json.dumps(r),encoding='utf-8')
 
@@ -120,20 +124,20 @@ class OfflineCycleTests(unittest.TestCase):
         return output.getvalue()
 
     def test_cold_warm_and_refresh_with_rotation(self):
-        self.assertIn('4620 s',self.invoke('full'))
+        self.assertIn('3960 s',self.invoke('full'))
         first = store.inventory(self.root)[0][0]
         self.assertEqual(len(self.calls),6)
         self.calls.clear()
-        self.assertIn('1320 s',self.invoke('full','--peers','require'))
+        self.assertIn('660 s',self.invoke('full','--peers','require'))
         self.assertEqual(self.calls,['rogue-clean','rogue-delay','rogue-loss'])
         self.invoke('full')
         current = store.inventory(self.root)
         self.assertEqual(len(current),2)
         self.assertFalse((self.root/first['id']).exists())
         self.assertEqual(current[0][0]['peer_origin'],first['id'])
-        self.assertEqual(len(current[0][0]['rows']),21)
+        self.assertEqual(len(current[0][0]['rows']),18)
         self.assertIn('cache',self.invoke('show',current[0][0]['id']))
-        self.assertIn('4620 s',self.invoke('full','--peers','fresh'))
+        self.assertIn('3960 s',self.invoke('full','--peers','fresh'))
         self.assertEqual(self.calls[-1],'peers-loss')
 
     def test_mismatches_do_not_launch_a_required_cache_run(self):

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,27 +18,43 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func TestRules(t *testing.T) {
-	for _, bad := range []string{"10.0.0.0/7", "192.168.0.1/24", "::/0", "8.8.8.8/32", "10.0.0.0/8 accept"} {
-		if _, err := rules(bad, "", ""); err == nil {
-			t.Fatal(bad)
-		}
-	}
-	if _, err := rules("", "10.0.0.0/8,", ""); err == nil {
-		t.Fatal("empty exclusion")
-	}
-	policy, err := rules("10.0.0.0/8", "10.0.2.0/24,10.0.2.1/32", "default via 10.0.0.1 dev eth0")
+func testPolicy(t *testing.T) *addressPolicy {
+	t.Helper()
+	p, err := newPolicy("", "93.184.216.203/32,8.8.8.0/24", "default via 9.9.9.1 dev eth0", []net.Addr{&net.IPNet{IP: net.ParseIP("9.9.9.2")}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	exception := strings.Index(policy, "ip daddr 10.0.0.0/8 accept")
-	for _, guard := range []string{"10.0.2.0/24 drop", "10.0.0.1/32 drop", "10.253.240.0/30 drop", "169.254.0.0/16 drop", "ct state invalid drop", "ip saddr != 10.253.240.2 drop"} {
-		if ix := strings.Index(policy, guard); ix < 0 || ix >= exception {
-			t.Fatal("missing or late", guard)
+	return p
+}
+
+func TestRules(t *testing.T) {
+	for _, bad := range []string{"10.0.0.0/7", "172.16.0.0/11", "192.168.0.0/15", "192.168.0.1/24", "::/0", "8.8.8.8/32", "10.0.0.0/8 accept"} {
+		if _, err := newPolicy(bad, "", "", nil); err == nil {
+			t.Fatal(bad)
 		}
 	}
-	if strings.Index(policy, "ip daddr { 10.0.0.0/8,") <= exception {
-		t.Fatal("missing fallback")
+	for _, bad := range []string{"", "10.0.0.0/8,", "invalid", "10.1.2.3/16", "::/0"} {
+		if _, err := newPolicy("", bad, "", nil); err == nil {
+			t.Fatal(bad)
+		}
+	}
+	lab, err := newPolicy("10.0.0.0/8", "10.0.2.0/24,10.0.2.1/32", "default via 10.0.0.1 dev eth0", []net.Addr{&net.IPNet{IP: net.ParseIP("10.0.0.2")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, addr := range []string{"10.0.0.1", "10.0.0.2", "10.0.2.12", "10.253.240.1", "1.1.1.1"} {
+		if lab.permits(netip.MustParseAddr(addr)) {
+			t.Fatal(addr)
+		}
+	}
+	if !lab.permits(netip.MustParseAddr("10.0.0.3")) {
+		t.Fatal("lab address denied")
+	}
+	policy := lab.rules()
+	for _, guard := range []string{"10.0.2.0/24 drop", "10.0.0.1/32 drop", "10.0.0.2/32 drop", "10.253.240.0/30 drop", "169.254.0.0/16 drop", "ct state invalid drop", "ip saddr != 10.253.240.2 drop", "ip daddr != 10.0.0.0/8 drop", "ip protocol != { udp, icmp } drop"} {
+		if !strings.Contains(policy, guard) {
+			t.Fatal("missing", guard)
+		}
 	}
 }
 
@@ -59,7 +76,7 @@ func TestAdaptiveBudgets(t *testing.T) {
 }
 
 func TestExpiredBatchDoesNotBlockFreshPackets(t *testing.T) {
-	s := newSession(-1, nil, false, "adaptive")
+	s := newSession(-1, nil, testPolicy(t), "adaptive")
 	defer s.cancel()
 	r, w := net.Pipe()
 	defer r.Close()
@@ -107,7 +124,7 @@ func TestPin(t *testing.T) {
 }
 
 func TestOneUseToken(t *testing.T) {
-	s := newSession(-1, nil, true, "bounded")
+	s := newSession(-1, nil, testPolicy(t), "bounded")
 	defer s.cancel()
 	s.ticket[3] = 9
 	if s.claim([32]byte{}) {
@@ -135,6 +152,7 @@ func packet(protocol byte, incoming bool) []byte {
 	if incoming {
 		i = 12
 	}
+	copy(p[28-i:], net.ParseIP("1.1.1.1").To4())
 	copy(p[i:], net.ParseIP(peerIP).To4())
 	return p
 }
@@ -170,15 +188,17 @@ func TestFramingAndBinding(t *testing.T) {
 	invitation := append([]byte{0, 0}, bytes.Repeat([]byte{7}, 32)...)
 	udp := append([]byte{0, 20}, packet(17, true)...)
 	tcp := append([]byte{0, 20}, packet(6, true)...)
+	fragment := bytes.Clone(tcp)
+	binary.BigEndian.PutUint16(fragment[2+6:], 1) // Non-initial TCP fragment without a TCP header.
 	for _, tc := range []struct {
-		lane  int
-		allow bool
-		wire  []byte
+		lane int
+		wire []byte
 	}{
-		{0, true, []byte{0, 19}}, {0, true, []byte{8, 0}}, {0, false, invitation}, {1, true, invitation},
-		{0, true, append(invitation, invitation...)}, {0, true, append(invitation, udp...)}, {1, true, tcp},
+		{0, []byte{0, 19}}, {0, []byte{8, 0}}, {1, invitation},
+		{0, append(invitation, invitation...)}, {0, append(invitation, udp...)}, {1, tcp}, {0, tcp}, {0, udp},
+		{0, fragment}, {1, fragment},
 	} {
-		s := newSession(-1, nil, tc.allow, "bounded")
+		s := newSession(-1, nil, testPolicy(t), "bounded")
 		if err := recv(t, s, tc.lane, tc.wire); !errors.Is(err, invalid) {
 			t.Fatal(err)
 		}
@@ -190,12 +210,28 @@ func TestFramingAndBinding(t *testing.T) {
 	}
 	defer unix.Close(fds[0])
 	defer unix.Close(fds[1])
-	s := newSession(fds[0], nil, true, "bounded")
+	s := newSession(fds[0], nil, testPolicy(t), "bounded")
 	defer s.cancel()
-	if !errors.Is(recv(t, s, 0, append(udp, invitation...)), invalid) {
-		t.Fatal("late invitation")
+	for _, proto := range []byte{1, 17} {
+		lane := 0
+		if proto == 17 {
+			lane = 1
+		}
+		for _, addr := range blockedIPs {
+			bad := append([]byte{0, 20}, packet(proto, true)...)
+			copy(bad[18:], net.ParseIP(addr).To4())
+			if err := recv(t, s, lane, bad); !errors.Is(err, io.EOF) {
+				t.Fatal(addr, err)
+			}
+		}
 	}
 	var p [mtu]byte
+	if _, err := unix.Read(fds[1], p[:]); err != unix.EAGAIN {
+		t.Fatal("forbidden packet reached TUN", err)
+	}
+	if err := recv(t, s, 1, udp); !errors.Is(err, io.EOF) {
+		t.Fatal(err)
+	}
 	if n, err := unix.Read(fds[1], p[:]); err != nil || !bytes.Equal(p[:n], udp[2:]) {
 		t.Fatal("valid UDP not delivered")
 	}
@@ -211,7 +247,7 @@ func TestIndependentQueues(t *testing.T) {
 	}
 	defer unix.Close(fds[0])
 	defer unix.Close(fds[1])
-	s := newSession(fds[0], nil, true, "bounded")
+	s := newSession(fds[0], nil, testPolicy(t), "bounded")
 	defer s.cancel()
 	s.ready.Store(true)
 	for range cap(s.q[0]) + 1 {

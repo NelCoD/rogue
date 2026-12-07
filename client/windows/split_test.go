@@ -3,10 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/tls"
-	"crypto/x509"
 	"errors"
 	"io"
+	"net/http"
 	"sync"
 	"testing"
 	"time"
@@ -19,27 +18,31 @@ func TestSeparatePacketRouting(t *testing.T) {
 	if err := q.read(context.Background(), &queued{packets: [][]byte{tcp, icmp}}); !errors.Is(err, io.EOF) {
 		t.Fatal(err)
 	}
-	if len(q.udp) != 0 || len(q.main) != 1 || !bytes.Equal(<-q.main, append(frame(tcp), frame(icmp)...)) {
+	if len(q.udp) != 0 || len(q.main) != 1 || !bytes.Equal(<-q.main, frame(icmp)) {
 		t.Fatal("unexpected offer for non-UDP")
 	}
 	if err := q.read(context.Background(), &queued{packets: [][]byte{udp, tcp, frag, packet(80, false)}}); !errors.Is(err, io.EOF) {
 		t.Fatal(err)
 	}
-	if len(q.main) != 2 || <-q.main != nil || !bytes.Equal(<-q.main, frame(tcp)) || len(q.udp) != 1 || !bytes.Equal(<-q.udp, append(frame(udp), frame(frag)...)) {
+	if len(q.main) != 1 || <-q.main != nil || len(q.udp) != 1 || !bytes.Equal(<-q.udp, append(frame(udp), frame(frag)...)) {
 		t.Fatal("split routing, invitation or fragment order")
 	}
 }
 
 func TestBlockedChannelCannotStarveOther(t *testing.T) {
 	q := newSplitQueues()
+	q.metrics = new(clientMetrics)
 	for i := 0; i < cap(q.udp); i++ {
 		q.udp <- []byte{1}
 	}
-	tcp := packet(20, true)
-	tcp[9] = 6
-	err := q.read(context.Background(), &queued{packets: [][]byte{packet(20, true), tcp}})
-	if !errors.Is(err, io.EOF) || !q.dropped[1] || q.dropped[0] || len(q.main) != 2 || <-q.main != nil || !bytes.Equal(<-q.main, frame(tcp)) {
-		t.Fatal("blocked UDP stalled TCP", err)
+	icmp := packet(20, true)
+	icmp[9] = 1
+	err := q.read(context.Background(), &queued{packets: [][]byte{packet(20, true), icmp}})
+	if !errors.Is(err, io.EOF) || !q.dropped[1] || q.dropped[0] || len(q.main) != 2 || <-q.main != nil || !bytes.Equal(<-q.main, frame(icmp)) {
+		t.Fatal("blocked UDP stalled ICMP", err)
+	}
+	if got, _ := q.metrics.snapshot(); got.UDPDrops != 1 || got.MainDrops != 0 {
+		t.Fatal(got)
 	}
 }
 
@@ -50,7 +53,7 @@ func TestSplitRejectsMisroutedReplies(t *testing.T) {
 		s := splitSink{dev, &mu, udp}
 		p := packet(64, false)
 		if udp {
-			p[9] = 6
+			p[9] = 1
 		}
 		if s.WritePacket(p) == nil {
 			t.Fatal("accepted wrong lane")
@@ -58,7 +61,7 @@ func TestSplitRejectsMisroutedReplies(t *testing.T) {
 		if udp {
 			p[9] = 17
 		} else {
-			p[9] = 6
+			p[9] = 1
 		}
 		if err := s.WritePacket(p); err != nil {
 			t.Fatal(err)
@@ -87,70 +90,48 @@ func TestSplitShutdownJoinsWorkers(t *testing.T) {
 }
 
 func TestSeparateMutualTLS(t *testing.T) {
-	server, ca, _ := testIdentity(t, "gateway.test")
-	_, peer, key := testIdentity(t, "peer.test")
-	trusted := x509.NewCertPool()
-	trusted.AppendCertsFromPEM(peer)
-	cfg, err := clientTLS("gateway.test", ca, peer, key)
-	if err != nil {
-		t.Fatal(err)
-	}
 	for _, correct := range []bool{true, false} {
-		ln, err := tls.Listen("tcp4", "127.0.0.1:0", &tls.Config{Certificates: []tls.Certificate{server}, MinVersion: tls.VersionTLS13, ClientAuth: tls.RequireAndVerifyClientCert, ClientCAs: trusted})
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer ln.Close()
 		token := newSplitQueues().token
-		done := make(chan error, 1)
-		go func() {
-			main, err := ln.Accept()
-			if err != nil {
-				done <- err
+		addr, cfg := testWebGateway(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/packets" {
+				w.Write([]byte(flowGreeting))
+				w.(http.Flusher).Flush()
+				<-r.Context().Done()
 				return
 			}
-			defer main.Close()
-			main.SetDeadline(time.Now().Add(5 * time.Second))
-			if _, err = main.Write([]byte(greeting)); err != nil {
-				done <- err
+			if r.URL.Path != "/datagrams" || r.ProtoMajor != 2 || len(r.TLS.VerifiedChains) == 0 {
+				t.Error("unexpected datagram connection")
 				return
 			}
-			aux, err := ln.Accept()
-			if err != nil {
-				done <- err
-				return
-			}
-			defer aux.Close()
-			aux.SetDeadline(time.Now().Add(5 * time.Second))
 			var proof [32]byte
-			if _, err = io.ReadFull(aux, proof[:]); err != nil || proof != token {
-				done <- errors.New("missing pairing proof")
+			if _, err := io.ReadFull(r.Body, proof[:]); err != nil || proof != token {
+				t.Error("missing pairing proof")
 				return
 			}
 			reply := joined
 			if !correct {
-				reply = greeting
+				reply = flowGreeting
 			}
-			_, err = aux.Write([]byte(reply))
-			done <- err
-		}()
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		main, err := dialGateway(ctx, ln.Addr().String(), cfg)
+			w.Write([]byte(reply))
+		}), true)
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+		h := newWebTunnel(addr, cfg)
+		primary := newWebTunnel(addr, cfg)
+		main, err := primary.packets(ctx, "/packets", nil, nil)
 		if err != nil {
 			cancel()
 			t.Fatal(err)
 		}
-		aux, err := joinUDP(ctx, ln.Addr().String(), cfg, main, token[:])
+		aux, err := h.packets(ctx, "/datagrams", token[:], &primary.peer)
+		main.Close()
+		primary.transport.CloseIdleConnections()
 		cancel()
-		main.NetConn().Close()
+		h.transport.CloseIdleConnections()
 		if aux != nil {
-			aux.NetConn().Close()
+			aux.Close()
 		}
-		if correct && err != nil || !correct && !errors.Is(err, errNotAdmitted) {
+		if correct && err != nil || !correct && !errors.Is(err, errIncompatibleGateway) {
 			t.Fatal("wrong admission result", err)
-		}
-		if err := <-done; err != nil {
-			t.Fatal(err)
 		}
 	}
 }

@@ -1,53 +1,53 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"crypto/tls"
 	"encoding/base64"
-	"errors"
+	"encoding/binary"
 	"fmt"
-	"golang.org/x/sys/unix"
 	"io"
 	"log"
 	"net"
 	"net/http"
 	"net/netip"
-	"os"
 	"strings"
 	"time"
+
+	"golang.org/x/sys/unix"
+	"rogue.local/journal"
 )
 
-// Isolated experiment. The TCP destination is a server-side capability,
-// never an arbitrary host, name or port supplied in a request.
-const fixtureTCP = "10.246.3.3:11000"
+const (
+	maxFlows    = 128
+	maxRequests = maxFlows + 2 // Reserve /packets and /datagrams under load.
+	flowVersion = "tcp-fin-v1"
+)
 
 type peerConnKey struct{}
 
-func fixtureAllowed(allowed, blocked string) bool {
-	addr := netip.MustParseAddrPort(fixtureTCP).Addr()
-	if allowed != addr.String()+"/32" {
-		return false
-	}
-	for _, v := range strings.Split(blocked, ",") {
-		if v == "" {
-			continue
+// net/http reports failures before a handler exists through ErrorLog. Inspect
+// only fixed markers. The text contains peer addresses and certificate data.
+type handshakeLog struct{ diag *journal.Logger }
+
+func (l handshakeLog) Write(p []byte) (int, error) {
+	if bytes.HasPrefix(p, []byte("http: TLS handshake error from ")) {
+		e := journal.Event{Name: "tls_failed", Stage: "tls", Reason: "handshake_failed"}
+		if bytes.Contains(p, []byte("client didn't provide a certificate")) ||
+			bytes.Contains(p, []byte("failed to verify certificate")) || bytes.Contains(p, []byte("client certificate")) {
+			e.Name, e.Reason = "auth_rejected", "certificate_invalid"
 		}
-		p, e := netip.ParsePrefix(strings.TrimSpace(v))
-		if e != nil || p.Contains(addr) {
-			return false
-		}
+		l.diag.Log(e)
 	}
-	return true
+	return len(p), nil
 }
 
-func (g *gateway) serveHTTP(listener net.Listener, mode string) error {
-	if os.Getenv("ROGUE_BENCH") != "1" || (mode != "ip" && mode != "streams" && mode != "flows") ||
-		!fixtureAllowed(os.Getenv("ROGUE_ALLOWED_NETWORK"), os.Getenv("ROGUE_BLOCKED_NETWORKS")) {
-		return errors.New("HTTP experiment requires the private fixture")
-	}
-	limits := make(chan struct{}, 16)
+func (g *gateway) serveHTTP(listener net.Listener) error {
+	limits := make(chan struct{}, maxRequests)
+	streams := make(chan struct{}, maxFlows)
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c, ok := r.Context().Value(peerConnKey{}).(*tls.Conn)
 		if !ok || r.ProtoMajor != 2 || r.Method != "POST" || r.TLS == nil || len(r.TLS.VerifiedChains) == 0 || len(r.TLS.PeerCertificates) == 0 {
@@ -56,6 +56,7 @@ func (g *gateway) serveHTTP(listener net.Listener, mode string) error {
 		}
 		hash := sha256.Sum256(r.TLS.PeerCertificates[0].Raw)
 		if subtle.ConstantTimeCompare(g.pin, hash[:]) != 1 {
+			g.diag.Log(journal.Event{Name: "auth_rejected", Stage: "pin", Reason: "pin_mismatch"})
 			http.NotFound(w, r)
 			return
 		}
@@ -63,6 +64,7 @@ func (g *gateway) serveHTTP(listener net.Listener, mode string) error {
 		case limits <- struct{}{}:
 			defer func() { <-limits }()
 		default:
+			g.diag.Log(journal.Event{Name: "capacity_reached", Stage: "requests"})
 			w.WriteHeader(503)
 			return
 		}
@@ -72,22 +74,47 @@ func (g *gateway) serveHTTP(listener net.Listener, mode string) error {
 		case "/datagrams":
 			g.packetRequest(w, r, c, true)
 		case "/streams":
-			if mode == "ip" || r.Header.Get("X-Destination") != fixtureTCP {
-				http.NotFound(w, r)
+			select {
+			case streams <- struct{}{}:
+				defer func() { <-streams }()
+			default:
+				g.diag.Log(journal.Event{Name: "capacity_reached", Stage: "streams"})
+				w.WriteHeader(http.StatusServiceUnavailable)
 				return
 			}
-			g.streamRequest(w, r, c, mode == "flows")
+			g.streamRequest(w, r, c)
 		default:
 			http.NotFound(w, r)
 		}
 	})
 	srv := http.Server{Handler: handler, TLSConfig: g.config.Clone(), ReadHeaderTimeout: 8 * time.Second,
-		IdleTimeout: 45 * time.Second, MaxHeaderBytes: 16384, ErrorLog: log.New(io.Discard, "", 0),
-		HTTP2: &http.HTTP2Config{MaxConcurrentStreams: 16, MaxReceiveBufferPerConnection: 4<<20 - 1,
+		IdleTimeout: 45 * time.Second, MaxHeaderBytes: 16384, ErrorLog: log.New(handshakeLog{g.diag}, "", 0),
+		HTTP2: &http.HTTP2Config{MaxConcurrentStreams: maxRequests, MaxReceiveBufferPerConnection: 4<<20 - 1,
 			MaxReceiveBufferPerStream: 4<<20 - 1},
 		ConnContext: func(ctx context.Context, c net.Conn) context.Context { return context.WithValue(ctx, peerConnKey{}, c) }}
-	fmt.Println("listening", "http2", mode)
-	return srv.ServeTLS(listener, "", "")
+	fmt.Println("listening http2 flows")
+	served := make(chan error, 1)
+	go func() { served <- srv.ServeTLS(listener, "", "") }()
+	select {
+	case err := <-served:
+		return err
+	case <-g.shutdown:
+		// Record the administrative stop before closing HTTP/2 wakes every
+		// stream. Wait for the final counters and conntrack cleanup.
+		g.mu.Lock()
+		g.stopping = true
+		s := g.active
+		g.mu.Unlock()
+		if s != nil {
+			s.stop("", "shutdown", errServerStop)
+		}
+		err := srv.Close()
+		<-served
+		if s != nil {
+			<-s.done
+		}
+		return err
+	}
 }
 
 type flushed struct{ http.ResponseWriter }
@@ -105,64 +132,92 @@ func (f flushed) Write(b []byte) (int, error) {
 
 // Keep all ResponseWriter operations on the handler goroutine. Cancellation
 // of either half interrupts the other half and joins its worker before return.
-func bridge(w http.ResponseWriter, r *http.Request, c net.Conn) {
+func bridge(w http.ResponseWriter, r *http.Request, c net.Conn, ended func(error)) {
 	defer c.Close()
+	finish := func(err error) {
+		if err == nil {
+			err = io.EOF
+		}
+		ended(err)
+		c.Close()
+	}
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.WriteHeader(http.StatusOK)
-	if http.NewResponseController(w).Flush() != nil {
+	if err := http.NewResponseController(w).Flush(); err != nil {
+		ended(err)
 		return
 	}
-	stop := context.AfterFunc(r.Context(), func() { c.Close() })
+	stop := context.AfterFunc(r.Context(), func() { finish(r.Context().Err()) })
 	defer stop()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		_, err := io.Copy(c, r.Body)
-		if tcp, ok := c.(*net.TCPConn); ok && err == nil {
-			tcp.CloseWrite()
-		} else {
-			c.Close()
-		}
+		finish(err)
 	}()
-	io.Copy(flushed{w}, c)
-	c.Close()
+	_, err := io.Copy(flushed{w}, c)
+	finish(err)
 	r.Body.Close()
 	<-done
 }
 
 func (g *gateway) packetRequest(w http.ResponseWriter, r *http.Request, c *tls.Conn, secondary bool) {
+	requested := time.Now()
 	g.mu.Lock()
+	if g.stopping {
+		g.mu.Unlock()
+		w.WriteHeader(http.StatusServiceUnavailable)
+		return
+	}
 	s := g.active
 	if secondary {
 		g.mu.Unlock()
-		if s == nil || s.main == c || !s.allow || s.ctx.Err() != nil {
+		if s == nil || s.main == c || s.ctx.Err() != nil {
+			g.diag.Log(journal.Event{Name: "auth_rejected", Stage: "udp_proof", Reason: "invalid_proof"})
 			http.NotFound(w, r)
 			return
 		}
 		a, b := net.Pipe()
+		candidate := &udpCandidate{Conn: a, transport: c}
 		joined := make(chan struct{})
 		go func() {
 			defer close(joined)
-			if !s.join(a) {
+			if !s.join(candidate) {
+				if s.ctx.Err() == nil {
+					g.diag.Log(journal.Event{Name: "auth_rejected", Stage: "udp_proof", Reason: "invalid_proof"})
+				}
 				a.Close()
 			}
 		}()
-		bridge(w, r, b)
+		bridge(w, r, b, func(err error) {
+			if candidate.accepted.Load() {
+				s.stop("udp", "bridge", err)
+			}
+		})
 		<-joined
 		return
 	}
-	if s != nil || clearFlows() != nil {
+	if s != nil {
 		g.mu.Unlock()
+		g.diag.Log(journal.Event{Name: "capacity_reached", Stage: "session"})
+		w.WriteHeader(503)
+		return
+	}
+	if err := clearFlows(); err != nil {
+		g.mu.Unlock()
+		g.diag.Log(journal.Event{Name: "gateway_error", Stage: "conntrack", Err: err})
 		w.WriteHeader(503)
 		return
 	}
 	fd, err := openTun(g.mode == "bounded")
 	if err != nil {
 		g.mu.Unlock()
+		g.diag.Log(journal.Event{Name: "gateway_error", Stage: "tun", Err: err})
 		w.WriteHeader(503)
 		return
 	}
-	s = newSession(fd, c, g.allow, g.mode)
+	s = newSession(fd, c, g.policy, g.mode)
+	s.begin(g, requested, r.Header, w.Header())
 	g.active = s
 	g.mu.Unlock()
 	a, b := net.Pipe()
@@ -171,37 +226,42 @@ func (g *gateway) packetRequest(w http.ResponseWriter, r *http.Request, c *tls.C
 		defer close(done)
 		defer a.Close()
 		a.SetWriteDeadline(time.Now().Add(8 * time.Second))
-		if _, err := io.WriteString(a, "ROGUE-TUN-1\n"); err == nil {
+		if _, err := io.WriteString(a, "ROGUE-FLOWS-1\n"); err == nil {
 			fmt.Println("authenticated")
 			s.run(a)
+		} else {
+			s.stop("main", "greeting", err)
 		}
-		s.cancel()
 	}()
-	bridge(w, r, b)
-	s.cancel()
+	bridge(w, r, b, func(err error) { s.stop("main", "bridge", err) })
 	<-done
 	// Block new flow admissions before waiting for the last dial or copy.
 	g.mu.Lock()
 	s.activeStreams.Wait()
-	unix.Close(fd)
-	if clearFlows() != nil {
+	if err := unix.Close(fd); err != nil {
+		g.diag.Log(journal.Event{Name: "gateway_error", Stage: "tun", SessionID: s.id, Err: err})
+	}
+	s.report(time.Now(), true)
+	if err := clearFlows(); err != nil {
+		g.diag.Log(journal.Event{Name: "gateway_error", Stage: "conntrack", Err: err})
 		fmt.Println("gateway_cleanup_failed")
 	}
 	g.active = nil
+	close(s.done)
 	g.mu.Unlock()
 	fmt.Println("disconnected")
 }
 
 // A second, independently authenticated HTTP/2 connection may join the
 // live session only with a proof derived from its primary TLS handshake.
-func boundStream(s *session, c *tls.Conn, auth string, parallel bool) bool {
+func boundStream(s *session, c *tls.Conn, auth string) bool {
 	if s == nil || s.main == nil || c == nil || s.ctx.Err() != nil {
 		return false
 	}
 	if c == s.main {
 		return auth == ""
 	}
-	if !parallel || len(auth) != 50 || !strings.HasPrefix(auth, "Bearer ") {
+	if len(auth) != 50 || !strings.HasPrefix(auth, "Bearer ") {
 		return false
 	}
 	state := s.main.ConnectionState()
@@ -218,28 +278,132 @@ func boundStream(s *session, c *tls.Conn, auth string, parallel bool) bool {
 	return err == nil && subtle.ConstantTimeCompare(got, want) == 1
 }
 
-func (g *gateway) streamRequest(w http.ResponseWriter, r *http.Request, tlsConn *tls.Conn, parallel bool) {
+func (p *addressPolicy) destination(values []string) (string, bool) {
+	if len(values) != 1 {
+		return "", false
+	}
+	dst, err := netip.ParseAddrPort(values[0])
+	if err != nil || dst.Port() == 0 || dst.String() != values[0] || !p.permits(dst.Addr()) {
+		return "", false
+	}
+	return dst.String(), true
+}
+
+func (g *gateway) streamRequest(w http.ResponseWriter, r *http.Request, tlsConn *tls.Conn) {
+	dst, ok := g.policy.destination(r.Header.Values("X-Destination"))
+	if !ok || len(r.Header.Values("Authorization")) > 1 || r.Header.Get("X-Rogue-Flow") != flowVersion {
+		http.NotFound(w, r)
+		return
+	}
 	g.mu.Lock()
 	s := g.active
-	if !boundStream(s, tlsConn, r.Header.Get("Authorization"), parallel) {
+	if !boundStream(s, tlsConn, r.Header.Get("Authorization")) {
 		g.mu.Unlock()
+		g.diag.Log(journal.Event{Name: "auth_rejected", Stage: "stream_proof", Reason: "invalid_proof"})
 		http.NotFound(w, r)
 		return
 	}
 	s.activeStreams.Add(1)
+	s.metrics.enter()
 	g.mu.Unlock()
 	defer s.activeStreams.Done()
-	d := net.Dialer{Timeout: 8 * time.Second}
-	target, err := d.DialContext(s.ctx, "tcp4", fixtureTCP)
+	defer s.metrics.leave()
+	lane := mainLink
+	if s.main != tlsConn {
+		lane = parallelLink
+		s.metrics.track(tlsConn, lane)
+	}
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	stop := context.AfterFunc(s.ctx, cancel)
+	defer stop()
+	target, err := g.dial(ctx, "tcp4", dst)
 	if err != nil {
-		w.WriteHeader(502)
+		s.metrics.dialFailed(err)
+		w.WriteHeader(http.StatusBadGateway)
 		return
 	}
-	stop := context.AfterFunc(s.ctx, func() { target.Close() })
-	defer stop()
+	s.metrics.mu.Lock()
 	s.streams.Add(1)
-	if s.main != tlsConn {
+	if lane == parallelLink {
 		s.parallelStreams.Add(1)
 	}
-	bridge(w, r, target)
+	s.metrics.mu.Unlock()
+	bridgeTCP(ctx, w, r.Body, target.(*net.TCPConn), 15*time.Minute, &s.metrics, lane)
+}
+
+// END_STREAM on a Go HTTP response can interrupt an ongoing upload. Send
+// the remote FIN in-band and keep the request open until both halves finish.
+// An aborted stream (including truncation before FIN) means reset.
+func bridgeTCP(ctx context.Context, w http.ResponseWriter, body io.ReadCloser, c *net.TCPConn, idle time.Duration, m *metrics, lane int) {
+	defer c.Close()
+	w.Header().Set("X-Rogue-Flow", flowVersion)
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if http.NewResponseController(w).Flush() != nil {
+		return
+	}
+	abort := func() {
+		c.SetLinger(0)
+		c.Close()
+		body.Close()
+	}
+	stop := context.AfterFunc(ctx, abort)
+	defer stop()
+	timer := time.AfterFunc(idle, abort)
+	defer timer.Stop()
+	uploaded := make(chan error, 1)
+	go func() {
+		buf := make([]byte, 16<<10)
+		for {
+			n, err := body.Read(buf)
+			if n > 0 {
+				timer.Reset(idle)
+				c.SetWriteDeadline(time.Now().Add(stall))
+				written, e := c.Write(buf[:n])
+				m.received.Add(uint64(written))
+				if e != nil {
+					err = e
+				}
+			}
+			if err != nil {
+				if err == io.EOF {
+					err = c.CloseWrite()
+				}
+				if err != nil {
+					abort()
+				}
+				uploaded <- err
+				return
+			}
+		}
+	}()
+	writer := flushed{w}
+	buf := make([]byte, 16<<10)
+	for {
+		n, err := c.Read(buf[2:])
+		if n > 0 {
+			timer.Reset(idle)
+			binary.BigEndian.PutUint16(buf, uint16(n))
+			start := time.Now()
+			written, e := writer.Write(buf[:n+2])
+			m.written(lane, time.Since(start).Microseconds())
+			m.sent.Add(uint64(max(0, written-2)))
+			if e != nil {
+				err = e
+			}
+		}
+		if err == nil {
+			continue
+		}
+		if err == io.EOF {
+			_, err = writer.Write([]byte{0, 0})
+		}
+		if err != nil {
+			abort()
+		}
+		if uploadErr := <-uploaded; err != nil || uploadErr != nil {
+			panic(http.ErrAbortHandler)
+		}
+		return
+	}
 }

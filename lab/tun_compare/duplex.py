@@ -40,14 +40,14 @@ def detail(report, *, allow_single=False):
     return rows
 
 
-def matrix(reports, sustained_loss=False):
+def matrix(reports, sustained_loss=False, *, split_only=False):
     if not reports:
         raise ValueError('no reports')
     ref=reports[0]
     builds=None
     periods=[]
     seen=set()
-    table={name:{} for name in GROUPS['full']}
+    table={name:{} for name in GROUPS['full'] if not split_only or name!='rogue'}
     durations = dict(DURATIONS,loss=300) if sustained_loss else DURATIONS
     for report in reports:
         network=report['network_profile']
@@ -68,7 +68,9 @@ def matrix(reports, sustained_loss=False):
             if builds is not None and builds!=build:
                 raise ValueError('mixed Rogue implementations')
             builds=build
-        for p,r in zip(report['projects'],detail(report),strict=True):
+        if split_only and report['only'] != (None if report['group']=='peers' else 'rogue_split'):
+            raise ValueError('expected only the dedicated UDP configuration')
+        for p,r in zip(report['projects'],detail(report,allow_single=split_only),strict=True):
             name=r['transport']
             if p['project'] in seen or network in table[name]:
                 raise ValueError('duplicate project or result')
