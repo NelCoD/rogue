@@ -22,7 +22,7 @@ import (
 	"rogue.local/journal"
 )
 
-const usage = "rogue import PROFILE.json | connect split | connect full | connect ru-direct | status | disconnect"
+const usage = "rogue import PROFILE.json | profiles | select-profile ID | connect split | connect full | connect ru-direct | status | disconnect"
 const allBlocks = 4
 
 // Opt-in monotonic timestamps, with no addresses, profile fields or payloads.
@@ -422,6 +422,8 @@ func command(args []string) error {
 			return s.disconnect()
 		case "status":
 			return s.status()
+		case "profiles":
+			return s.listProfiles(os.Stdout)
 		}
 	}
 	if len(args) != 2 {
@@ -435,6 +437,8 @@ func command(args []string) error {
 	switch args[0] {
 	case "import":
 		return s.importFile(args[1])
+	case "select-profile":
+		return s.selectProfile(args[1])
 	case "connect":
 		if args[1] != "split" && args[1] != "full" && args[1] != "ru-direct" {
 			return errors.New(usage)

@@ -128,12 +128,16 @@ def trial(args,work,report):
             report['sources'].update({f.relative_to(ROOT).as_posix():sha(f) for f in
                 [VM/'app-qa.cs', VM/'direct_trial.py', WIN/'main_windows.go', WIN/'profile.go', WIN/'gui/RogueWindow.cs']})
             report['zip_sha256']=sha(args.archive)
+            if args.installer:
+                report['installer_sha256']=sha(args.installer)
+                services['vm']['volumes'].append(str(args.installer.resolve(strict=True))+':/setup.exe:ro')
             evidence=results/'report.json'
             if args.check_journal:
                 report['sources'].update({f.relative_to(ROOT).as_posix():sha(f) for f in
                     [Path(__file__).with_name('flows_qa.py'),WIN/'diagnostics_windows.go',WIN/'metrics.go',WIN/'split.go',WIN/'bridge_windows.go',
                      WIN/'direct_windows.go',WIN/'echo_windows.go',WIN/'state_windows.go']})
             evidence.write_text(json.dumps(dict(target='flows',test_binary=report['binary'],zip_sha256=report['zip_sha256'],
+                                                installer_sha256=report.get('installer_sha256'),
                                                 check_journal=args.check_journal)))
         file=work/'compose.json'
         file.write_text(json.dumps(doc))
@@ -197,9 +201,12 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--gateway',required=True)
     p.add_argument('--archive',type=Path,help='install this Windows ZIP and exercise the GUI and CLI')
+    p.add_argument('--installer',type=Path,help='install this setup EXE and verify against --archive')
     p.add_argument('--check-journal',action='store_true',help='verify Windows JSONL events and counters after disconnect')
     p.add_argument('--output',required=True,type=Path)
     args=p.parse_args()
+    if args.installer and not args.archive:
+        p.error('--installer requires --archive')
     if args.check_journal and not args.archive:
         p.error('--check-journal requires --archive')
     if sys.platform!='win32':

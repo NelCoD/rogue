@@ -9,9 +9,67 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
+
+func TestSavedProfileSelection(t *testing.T) {
+	s := installation{data: t.TempDir()}
+	dir := t.TempDir()
+	_, ca, _ := testIdentity(t, "gateway.test")
+	_, cert, key := testIdentity(t, "peer.test")
+	for name, data := range map[string][]byte{"ca.crt": ca, "peer.crt": cert, "peer.key": key} {
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list := func() string {
+		var out bytes.Buffer
+		if err := s.listProfiles(&out); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	if list() != "" {
+		t.Fatal("unexpected initial profile")
+	}
+	path := filepath.Join(dir, "profile.json")
+	for _, host := range []string{"first.test", "second.test", "second.test"} {
+		text := `{"endpoint":"192.0.2.1","server_name":"` + host + `","test_subnet":"10.77.0.0/24","dns":"1.1.1.1","ca":"ca.crt","certificate":"peer.crt","key":"peer.key"}`
+		if err := os.WriteFile(path, []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.importFile(path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lines := strings.Split(strings.TrimSpace(list()), "\n")
+	if len(lines) != 2 || !strings.Contains(lines[0], "second.test") || strings.Contains(list(), "BEGIN") {
+		t.Fatal("wrong profile list")
+	}
+	if err := os.Remove(filepath.Join(dir, "peer.key")); err != nil {
+		t.Fatal(err)
+	}
+	if s.importFile(path) == nil || s.selectProfile("../../invalid") == nil {
+		t.Fatal("accepted invalid operation")
+	}
+	for _, i := range []int{1, 0, 1} {
+		k, _, _ := strings.Cut(lines[i], "\t")
+		if err := s.selectProfile(k); err != nil {
+			t.Fatal(err)
+		}
+		reopened := installation{data: s.data}
+		active, err := reopened.load()
+		if err != nil || profileID(active) != k || !bytes.Equal(active.PrivateKey, key) || !strings.HasPrefix(list(), lines[i]) {
+			t.Fatal("selection not persisted", err)
+		}
+	}
+	raw, err := os.ReadFile(s.path("profile.dpapi"))
+	if err != nil || bytes.Contains(raw, key) || bytes.Contains(raw, []byte("first.test")) {
+		t.Fatal("profile not protected")
+	}
+}
 
 func TestReopenDPAPIProfileWithoutPEM(t *testing.T) {
 	dir := t.TempDir()

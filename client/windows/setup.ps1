@@ -1,6 +1,6 @@
 #Requires -RunAsAdministrator
 [CmdletBinding()]
-param([ValidateSet("Install", "InstallGui", "Remove")][string]$Action = "Install")
+param([ValidateSet("Install", "InstallGui", "Remove")][string]$Action = "Install", [switch]$ConfirmRemoval)
 $ErrorActionPreference = "Stop"
 if (-not [Environment]::Is64BitProcess) { throw "Use 64-bit PowerShell." }
 $dest = Join-Path ([Environment]::GetFolderPath("ProgramFiles")) "RogueVPN"
@@ -14,10 +14,12 @@ function Install-Gui {
     }
     $compiler = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) "csc.exe"
     $source = Join-Path $PSScriptRoot "gui\RogueWindow.cs"
+    $appearance = Join-Path $PSScriptRoot "gui\Appearance.cs"
+    $scene = Join-Path $PSScriptRoot "gui\Scene.png"
     $manifest = Join-Path $PSScriptRoot "gui\app.manifest"
     $pending = Join-Path $dest ("RogueVPN-" + [Guid]::NewGuid().ToString("N") + ".exe")
     try {
-        & $compiler /noconfig /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/win32manifest:$manifest" "/out:$pending" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll $source
+        & $compiler /noconfig /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/win32manifest:$manifest" "/out:$pending" "/resource:$scene,Scene.png" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll $source $appearance
         if ($LASTEXITCODE -ne 0) { throw "Could not build RogueVPN.exe." }
         if (Test-Path -LiteralPath $guiExe) {
             # The previous executable stays intact if the user still has it open.
@@ -55,6 +57,14 @@ if ($Action -eq "Install") {
 } elseif ($Action -eq "InstallGui") {
     Install-Gui
 } else {
+    if ($ConfirmRemoval) {
+        Add-Type -AssemblyName System.Windows.Forms
+        if ([Windows.Forms.MessageBox]::Show("Remove Rogue VPN, saved profiles and logs?", "Rogue VPN",
+            "YesNo", "Warning", "Button2") -ne "Yes") { return }
+    }
+    if ((Get-Item -LiteralPath $dest -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw "Unexpected link at the Rogue VPN installation path."
+    }
     if (Get-Process -Name RogueVPN -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $guiExe }) {
         throw "Close the Rogue VPN window before removing it."
     }
@@ -66,6 +76,13 @@ if ($Action -eq "Install") {
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
     }
     if (Test-Path -LiteralPath $shortcut) { Remove-Item -LiteralPath $shortcut }
+    $registration = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\RogueVPN'
+    if ((Test-Path -LiteralPath $registration) -and
+        (Get-ItemProperty -LiteralPath $registration).InstallLocation -eq $dest) {
+        $uninstaller = Join-Path $dest 'setup.ps1'
+        if (Test-Path -LiteralPath $uninstaller) { Remove-Item -LiteralPath $uninstaller -Force }
+        Remove-Item -LiteralPath $registration
+    }
     # Preserve unrelated files an administrator may have put here.
     if (-not (Get-ChildItem -LiteralPath $dest -Force)) { Remove-Item -LiteralPath $dest }
     Write-Output "Removed Rogue VPN and its stored profile."

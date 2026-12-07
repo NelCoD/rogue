@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -142,39 +141,4 @@ func dpapi(data []byte, protect bool) ([]byte, error) {
 	buf := unsafe.Slice(out.Data, out.Size)
 	defer clear(buf)
 	return bytes.Clone(buf), nil
-}
-
-func (s *installation) importFile(path string) error {
-	id, err := loadImport(path)
-	if err != nil {
-		return err
-	}
-	defer clear(id.PrivateKey)
-	b, err := json.Marshal(id)
-	if err != nil {
-		return err
-	}
-	defer clear(b)
-	sealed, err := dpapi(b, true)
-	if err != nil {
-		return err
-	}
-	return atomicWrite(s.path("profile.dpapi"), sealed)
-}
-
-func (s *installation) load() (*identity, error) {
-	b, err := os.ReadFile(s.path("profile.dpapi"))
-	if err != nil {
-		return nil, errors.New("import a device profile first")
-	}
-	raw, err := dpapi(b, false)
-	if err != nil {
-		return nil, errors.New("cannot decrypt profile under this Windows account")
-	}
-	defer clear(raw)
-	var id identity
-	if err := json.Unmarshal(raw, &id); err != nil {
-		return nil, errors.New("invalid stored profile")
-	}
-	return &id, id.validate()
 }

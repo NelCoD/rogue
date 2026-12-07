@@ -40,6 +40,8 @@ def prepare(use_vps, flows=False):
                     str(seed / "base.qcow2"), str(disk / "trial.qcow2")], check=True)
     files = {"release.zip": Path("/candidate.zip")}
     if flows:
+        if Path("/setup.exe").is_file():
+            files["setup.exe"] = Path("/setup.exe")
         (machine.MEDIA / "windows11.iso").symlink_to("/input/windows11.iso")
         files.update({"app-qa.cs": Path("/lab/app-qa.cs"), "flow-test.exe": Path("/probe/flow-test.exe")})
         credentials = ("ca.crt", "foreign-ca.crt", "peer.crt", "peer.key", "profile.json", "wrong-name.json", "foreign-ca.json")
@@ -159,6 +161,8 @@ def run(report, save):
     report["windows_build"] = info["build"]
     stage("install")
     installed = guest("install", 120)
+    if report.get("installer_sha256") and installed.get("installer", "").lower() != report["installer_sha256"]:
+        raise RuntimeError("Unexpected Windows installer")
     with zipfile.ZipFile("/candidate.zip") as package:
         hashes = {name: hashlib.sha256(package.read(name)).hexdigest()
                   for name in ("rogue.exe", "echo-check.exe", "rogue-guard.dll", "wintun.dll")}
@@ -173,6 +177,8 @@ def run(report, save):
         report["app"] = guest("app-qa", 350)
         app = report["app"]
         save()
+        if report.get("installer_sha256") and "GUI profiles switched" not in app["gui"]["output"]:
+            raise RuntimeError("GUI did not switch saved profiles")
         if (app["tests"]["code"] or app["tests"]["output"].count("--- PASS: Test") != 4 or
                 app.get("sha256", "").lower() != report["test_binary"]):
             raise RuntimeError("DPAPI, status or test binary verification failed")

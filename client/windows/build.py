@@ -14,7 +14,7 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 WINTUN_SHA = '07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51'
 INSTALLER_FILES = ('README.md', 'profile.example.json', 'setup.ps1',
-                   'gui/RogueWindow.cs', 'gui/app.manifest')
+                   'gui/RogueWindow.cs', 'gui/Appearance.cs', 'gui/Scene.png', 'gui/app.manifest')
 
 
 def build(archive, output):

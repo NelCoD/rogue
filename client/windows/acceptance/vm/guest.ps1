@@ -135,6 +135,15 @@ function Run-Lab($cmd) {
             if (Test-Path $cli) { throw 'Existing installation' }
             $zip = Join-Path (MediaRoot 'ROGUEPKG') 'release.zip'
             $zipHash = (Get-FileHash $zip).Hash
+            $installer = Join-Path (MediaRoot 'ROGUEPKG') 'setup.exe'
+            if (Test-Path -LiteralPath $installer) {
+                $p = Start-Process -FilePath $installer -ArgumentList '--quiet' -Wait -PassThru -WindowStyle Hidden
+                if ($p.ExitCode -ne 0) { throw "Setup EXE failed with $($p.ExitCode)" }
+                $shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Rogue VPN.lnk'
+                $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\RogueVPN'
+                if (!(Test-Path -LiteralPath $shortcut) -or !(Test-Path -LiteralPath $key)) { throw 'Missing setup registration' }
+                return @{setup=@{code=0}; zip=$zipHash; exe=(Get-FileHash $cli).Hash; installer=(Get-FileHash $installer).Hash}
+            }
             Expand-Archive -LiteralPath $zip -DestinationPath "$root\release" -Force
             $setup = @(Get-ChildItem "$root\release" -Recurse -Filter setup.ps1)
             if ($setup.Count -ne 1) { throw 'Expected one setup script' }

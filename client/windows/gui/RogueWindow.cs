@@ -1,7 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -34,16 +33,24 @@ internal sealed class VpnStatus
     }
 }
 
-internal sealed class RogueWindow : Form
+internal sealed partial class RogueWindow : Form
 {
     private readonly string cli;
     private readonly string profile;
     private readonly string preference;
+    private readonly ComboBox profiles = new ComboBox();
+    private readonly Button addProfile = new Button();
+    private readonly System.Collections.Generic.List<string> profileIds = new System.Collections.Generic.List<string>();
+    private DateTime? profileStamp;
     private readonly ComboBox mode = new ComboBox();
     private int preferredMode;
     private readonly Label heading = new Label();
     private readonly Label detail = new Label();
-    private readonly Button toggle = new Button();
+    private readonly PowerButton toggle = new PowerButton();
+    private readonly WindowButton gear = new WindowButton(WindowGlyph.Settings, "Настройки");
+    private readonly WindowButton minimize = new WindowButton(WindowGlyph.Minimize, "Свернуть");
+    private readonly WindowButton close = new WindowButton(WindowGlyph.Close, "Закрыть окно");
+    private readonly Panel settings = new Panel();
     private readonly Timer timer = new Timer { Interval = 3000 };
     private VpnStatus status;
     private Task<string> worker;
@@ -56,27 +63,20 @@ internal sealed class RogueWindow : Form
         cli = Path.Combine(installDir, "rogue.exe");
         profile = Path.Combine(installDir, "state", "profile.dpapi");
         preference = Path.Combine(installDir, "state", "gui-mode");
-        Text = "Rogue VPN";
-        ShowIcon = false;
-        StartPosition = FormStartPosition.CenterScreen;
-        FormBorderStyle = FormBorderStyle.FixedSingle;
-        MaximizeBox = false;
-        BackColor = Color.FromArgb(248, 250, 249);
-        AutoScaleDimensions = new SizeF(96, 96);
-        AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(380, 274);
+        InitializeAppearance();
+        profiles.AccessibleName = "Профиль VPN";
+        profiles.DropDownStyle = ComboBoxStyle.DropDownList;
+        profiles.DropDownWidth = Px(420);
+        profiles.Enabled = false;
+        profiles.SelectionChangeCommitted += async delegate {
+            int index = profiles.SelectedIndex;
+            if (index > 0 && index < profileIds.Count)
+                await ChangeProfileAsync(profileIds[index]);
+        };
+        addProfile.Text = "Добавить…";
+        addProfile.Enabled = false;
+        addProfile.Click += async delegate { await ChangeProfileAsync(null); };
 
-        heading.SetBounds(26, 24, 328, 45);
-        heading.Font = new Font("Segoe UI", 21, FontStyle.Bold);
-        heading.ForeColor = Color.FromArgb(26, 43, 41);
-        heading.Text = "Проверка состояния…";
-        detail.SetBounds(28, 79, 324, 58);
-        detail.Font = new Font("Segoe UI", 10);
-        detail.ForeColor = Color.FromArgb(70, 88, 85);
-        detail.AutoEllipsis = true;
-
-        mode.SetBounds(28, 146, 324, 32);
-        mode.Font = new Font("Segoe UI", 11);
         mode.AccessibleName = "Режим подключения";
         mode.DropDownStyle = ComboBoxStyle.DropDownList;
         mode.Items.AddRange(new object[] { "Весь трафик через VPN", "Россия напрямую" });
@@ -95,37 +95,13 @@ internal sealed class RogueWindow : Form
             }
             RenderStatus();
         };
-        toggle.SetBounds(28, 203, 324, 45);
-        toggle.Font = new Font("Segoe UI", 11, FontStyle.Bold);
-        toggle.FlatStyle = FlatStyle.Flat;
-        toggle.FlatAppearance.BorderSize = 0;
-        toggle.BackColor = Color.FromArgb(18, 99, 85);
-        toggle.ForeColor = Color.White;
-        toggle.Image = PowerSymbol();
-        toggle.TextImageRelation = TextImageRelation.ImageBeforeText;
-        toggle.Text = "Включить";
         toggle.Enabled = false;
         toggle.Click += async delegate { await UpdateAsync(true); };
-        Controls.AddRange(new Control[] { heading, detail, mode, toggle });
+        gear.Click += delegate { ShowSettings(!settings.Visible); };
         AcceptButton = toggle;
 
         Shown += async delegate { await UpdateAsync(false); };
         timer.Tick += async delegate { await UpdateAsync(false); };
-        FormClosed += delegate { timer.Dispose(); };
-    }
-
-    private static Image PowerSymbol()
-    {
-        Bitmap icon = new Bitmap(24, 20);
-        using (Graphics canvas = Graphics.FromImage(icon))
-        using (Pen pen = new Pen(Color.White, 2))
-        {
-            canvas.SmoothingMode = SmoothingMode.AntiAlias;
-            pen.StartCap = pen.EndCap = LineCap.Round;
-            canvas.DrawArc(pen, 2, 3, 14, 14, -52, 284);
-            canvas.DrawLine(pen, 9, 2, 9, 9);
-        }
-        return icon;
     }
 
     private async Task<string> RunCli(string arguments, TaskCompletionSource<bool> started = null)
@@ -152,7 +128,7 @@ internal sealed class RogueWindow : Form
                 WorkingDirectory = Path.GetDirectoryName(cli),
                 UseShellExecute = false, CreateNoWindow = true,
                 RedirectStandardOutput = true, RedirectStandardError = true,
-                StandardErrorEncoding = Encoding.UTF8
+                StandardErrorEncoding = Encoding.UTF8, StandardOutputEncoding = Encoding.UTF8
             };
             using (var process = new Process { StartInfo = start })
             {
@@ -194,6 +170,78 @@ internal sealed class RogueWindow : Form
             worker = null;
         }
         status = new VpnStatus(await RunCli("status"));
+        if (IsDisposed) return;
+        DateTime stamp = File.GetLastWriteTimeUtc(profile);
+        if (profileStamp == stamp) return;
+        string listing;
+        try { listing = await RunCli("profiles"); }
+        catch (Exception ex) {
+            // A damaged profile must never prevent an explicit disconnect.
+            if (!status.CanDisconnect) throw;
+            lastError = ex.Message;
+            return;
+        }
+        if (IsDisposed) return;
+        string[] lines = listing.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        profiles.BeginUpdate();
+        try {
+            profiles.Items.Clear();
+            profileIds.Clear();
+            foreach (string line in lines) {
+                if (!Regex.IsMatch(line, @"^[a-f0-9]{64}\t.+$"))
+                    throw new InvalidDataException("Некорректный список профилей.");
+                string label = line.Substring(65);
+                foreach (string other in lines)
+                    if (other != line && other.EndsWith("\t" + label, StringComparison.Ordinal)) {
+                        label = line.Substring(0, 8) + " · " + label;
+                        break;
+                    }
+                profileIds.Add(line.Substring(0, 64));
+                profiles.Items.Add(label);
+            }
+            if (lines.Length == 0) profiles.Items.Add("Нет сохранённых профилей");
+            profiles.SelectedIndex = 0;
+            profileStamp = stamp;
+        } finally { profiles.EndUpdate(); }
+    }
+
+    private async Task<bool> ImportProfileAsync()
+    {
+        using (var picker = new OpenFileDialog {
+            Title = "Выберите профиль Rogue VPN", Filter = "Профиль VPN (*.json)|*.json",
+            CheckFileExists = true, RestoreDirectory = true
+        }) {
+            if (picker.ShowDialog(this) != DialogResult.OK) return false;
+            heading.Text = "Импорт профиля…";
+            await RunCli("import \"" + picker.FileName + "\"");
+            profileStamp = null;
+            return true;
+        }
+    }
+
+    private async Task ChangeProfileAsync(string id)
+    {
+        if (IsDisposed || actionPending || status == null || status.CanDisconnect || worker != null) return;
+        actionPending = true;
+        toggle.Enabled = mode.Enabled = profiles.Enabled = addProfile.Enabled = false;
+        await commands.WaitAsync();
+        try {
+            if (IsDisposed) return;
+            timer.Stop();
+            lastError = null;
+            await RefreshStatus();
+            if (!IsDisposed && !status.CanDisconnect && worker == null) {
+                if (id == null) await ImportProfileAsync();
+                else await RunCli("select-profile " + id);
+            }
+        } catch (Exception ex) {
+            lastError = "Не удалось выбрать профиль. " + ex.Message;
+        } finally {
+            profileStamp = null;
+            actionPending = false;
+            commands.Release();
+        }
+        if (!IsDisposed) await UpdateAsync(false);
     }
 
     private async Task ToggleAsync()
@@ -208,18 +256,7 @@ internal sealed class RogueWindow : Form
             return;
         }
 
-        if (!File.Exists(profile))
-        {
-            using (var picker = new OpenFileDialog {
-                Title = "Выберите профиль Rogue VPN", Filter = "Профиль VPN (*.json)|*.json",
-                CheckFileExists = true, RestoreDirectory = true
-            })
-            {
-                if (picker.ShowDialog(this) != DialogResult.OK) return;
-                heading.Text = "Импорт профиля…";
-                await RunCli("import \"" + picker.FileName + "\"");
-            }
-        }
+        if (profileIds.Count == 0 && !await ImportProfileAsync()) return;
         if (IsDisposed) return;
         heading.Text = "Подключение…";
         detail.Text = "Устанавливаем соединение со шлюзом.";
@@ -238,7 +275,8 @@ internal sealed class RogueWindow : Form
         {
             actionPending = true;
             toggle.Enabled = false;
-            mode.Enabled = false;
+            SetLight(Light.Waiting);
+            mode.Enabled = profiles.Enabled = addProfile.Enabled = false;
             await commands.WaitAsync();
         }
         else if (!commands.Wait(0)) return;
@@ -264,9 +302,10 @@ internal sealed class RogueWindow : Form
             if (!IsDisposed)
             {
                 heading.Text = "Состояние неизвестно";
-                mode.Enabled = false;
+                mode.Enabled = profiles.Enabled = addProfile.Enabled = false;
                 detail.Text = File.Exists(cli) ? ex.Message : "Установите консольный клиент Rogue VPN.";
                 toggle.Enabled = false;
+                UpdateAppearance(Light.Off, true);
             }
         }
         finally
@@ -282,23 +321,29 @@ internal sealed class RogueWindow : Form
         bool pending = status.Phase == "stopped" && worker != null && !status.HasFilters;
         toggle.Enabled = !pending;
         mode.Enabled = !pending && !status.CanDisconnect;
+        addProfile.Enabled = mode.Enabled && worker == null;
+        profiles.Enabled = addProfile.Enabled && profileIds.Count > 1;
         mode.Visible = status.Mode != "split";
         mode.SelectedIndex = status.Mode == "ru-direct" ? 1 : status.Mode == "full" ? 0 : preferredMode;
-        toggle.Text = status.CanDisconnect ? "Выключить" : "Включить";
+        toggle.AccessibleName = status.CanDisconnect ? "Выключить VPN" : "Включить VPN";
+        Light light = Light.Waiting;
         switch (pending ? "starting" : status.Phase)
         {
             case "incomplete":
+                light = Light.Off;
                 heading.Text = "Проверьте защиту";
-                detail.Text = "Фильтры WFP: " + status.BlockCount + "/4. Нажмите «Выключить» и подключитесь заново.";
+                detail.Text = "Фильтры WFP: " + status.BlockCount + "/4. Нажмите кнопку питания и подключитесь заново.";
                 break;
             case "stopped":
+                light = Light.Off;
                 heading.Text = status.HasFilters ? "Трафик заблокирован" : "VPN выключен";
-                detail.Text = status.HasFilters ? "Нажмите «Выключить», чтобы снять фильтры VPN." :
+                detail.Text = status.HasFilters ? "Нажмите кнопку питания, чтобы снять фильтры VPN." :
+                    profileIds.Count == 0 ? "Нажмите «Добавить…» и выберите файл профиля .json." :
                     preferredMode == 1 ? "Российские IP через провайдера. Остальной IPv4 и системный DNS через VPN." :
-                    File.Exists(profile) ? "Полный туннель для IPv4. Внешний IPv6 будет заблокирован." :
-                    "При первом включении выберите файл профиля (.json).";
+                    "Полный туннель для IPv4. Внешний IPv6 будет заблокирован.";
                 break;
             case "connected":
+                light = Light.On;
                 heading.Text = "VPN включён";
                 detail.Text = status.Mode == "split" ? "В туннеле только подсеть из профиля." :
                     status.Mode == "ru-direct" ? "Российские IP через провайдера. Остальной IPv4 и системный DNS через VPN." :
@@ -316,10 +361,12 @@ internal sealed class RogueWindow : Form
         if (!String.IsNullOrEmpty(lastError) && status.Phase != "incomplete")
         {
             if (status.HasFilters && status.Phase == "stopped")
-                detail.Text = lastError + " Для снятия блокировки нажмите «Выключить».";
+                detail.Text = lastError + " Для снятия блокировки нажмите кнопку питания.";
             else
                 detail.Text = lastError;
         }
+        UpdateAppearance(light, !String.IsNullOrEmpty(lastError) || status.Phase == "incomplete" ||
+                         (status.Phase == "stopped" && status.HasFilters));
     }
 
     [STAThread]
