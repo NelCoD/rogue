@@ -27,6 +27,18 @@ const (
 var errIncompatibleGateway = errors.New("incompatible gateway: Rogue HTTP/2 flows v1 required")
 var errGatewayUnavailable = errors.New("gateway temporarily unavailable")
 
+// Keep the status of a rejected /streams request for diagnostics, while
+// preserving the admission errors used by callers of open.
+type flowHTTPStatus int
+
+func (s flowHTTPStatus) Error() string { return fmt.Sprintf("stream HTTP status %d", s) }
+func (s flowHTTPStatus) Unwrap() error {
+	if s == http.StatusServiceUnavailable {
+		return errGatewayUnavailable
+	}
+	return errNotAdmitted
+}
+
 type relayError struct {
 	channel, stage string
 	err            error
@@ -184,6 +196,10 @@ func (h *webTunnel) open(ctx context.Context, path string, body tunnelBody, dst 
 			return nil, errIncompatibleGateway
 		}
 		return nil, err
+	}
+	if path == "/streams" && resp.StatusCode != http.StatusOK {
+		resp.Body.Close()
+		return nil, flowHTTPStatus(resp.StatusCode)
 	}
 	if resp.StatusCode == http.StatusServiceUnavailable {
 		resp.Body.Close()

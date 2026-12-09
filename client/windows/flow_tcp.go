@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"io"
+	"net/http/httptrace"
 	"net/netip"
 	"sync"
 	"time"
@@ -15,6 +16,9 @@ import (
 )
 
 const maxFlows = 128
+
+var errFlowOpenTimeout = errors.New("flow open timeout")
+var errApplicationReset = errors.New("application reset")
 
 type flowDevice struct {
 	*localStack
@@ -129,7 +133,9 @@ func (d *flowDevice) acquire() *webTunnel {
 		return nil
 	}
 	if d.active >= maxFlows {
-		d.metrics.openErrors.Add(1)
+		d.metrics.mu.Lock()
+		d.metrics.openReasons.Capacity++
+		d.metrics.mu.Unlock()
 		return nil
 	}
 	d.workers.Add(1)
@@ -171,34 +177,51 @@ func (d *flowDevice) accept(r *tcp.ForwarderRequest) {
 	r.Complete(err != nil)
 	if err != nil {
 		if d.ctx.Err() == nil {
-			d.metrics.openErrors.Add(1)
+			d.metrics.mu.Lock()
+			d.metrics.openReasons.LocalEndpoint++
+			d.metrics.mu.Unlock()
 		}
 		return
 	}
 	local := gonet.NewTCPConn(&q, ep)
 	defer local.Close()
-	ctx, cancel := context.WithCancel(d.ctx)
-	defer cancel()
+	ctx, cancel := context.WithCancelCause(d.ctx)
+	defer cancel(nil)
 	// Catch a reset even if upload already finished or is flow-controlled.
 	// netstack also notifies EventErr on an orderly transition to TIME_WAIT.
-	reset := waiter.NewFunctionEntry(waiter.EventErr, func(waiter.EventMask) {
+	checkReset := func(waiter.EventMask) {
 		if tcp.EndpointState(ep.State()) == tcp.StateError {
-			cancel()
+			cancel(errApplicationReset)
 		}
-	})
+	}
+	reset := waiter.NewFunctionEntry(waiter.EventErr, checkReset)
 	q.EventRegister(&reset)
 	defer q.EventUnregister(&reset)
+	checkReset(waiter.EventErr)
 	abort := sync.OnceFunc(ep.Abort)
 	stop := context.AfterFunc(ctx, abort)
 	defer stop()
 	// Transport.ResponseHeaderTimeout starts only after uploading the body.
-	timer := time.AfterFunc(12*time.Second, cancel)
+	var trace flowOpenTrace
+	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{
+		WroteHeaders: trace.wroteHeaders, GotFirstResponseByte: trace.gotFirstByte,
+	})
+	expired := make(chan struct{})
+	timer := time.AfterFunc(12*time.Second, func() {
+		cancel(errFlowOpenTimeout)
+		close(expired)
+	})
 	resp, e := lane.open(ctx, "/streams", tunnelBody{local, local}, dst)
-	timer.Stop()
+	if !timer.Stop() {
+		<-expired
+	}
+	cause := context.Cause(ctx)
+	if e == nil && cause == errFlowOpenTimeout {
+		resp.Body.Close()
+		e = cause
+	}
+	d.metrics.finishedOpen(lane != d.primary, &trace, e, cause, d.ctx.Err() != nil)
 	if e != nil {
-		if d.ctx.Err() == nil {
-			d.metrics.openErrors.Add(1)
-		}
 		abort()
 		return
 	}
@@ -207,7 +230,7 @@ func (d *flowDevice) accept(r *tcp.ForwarderRequest) {
 		if d.ctx.Err() == nil {
 			d.metrics.aborted.Add(1)
 		}
-		cancel()
+		cancel(nil)
 		abort()
 	}
 }

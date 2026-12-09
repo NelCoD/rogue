@@ -110,8 +110,10 @@ func TestSessionIntervals(t *testing.T) {
 		s.metrics.enter()
 		s.metrics.enter()
 		s.metrics.leave()
-		s.metrics.dialFailed(unix.ECONNREFUSED)
-		s.metrics.dialFailed(context.Canceled)
+		s.metrics.finishedDial(mainLink, time.Millisecond, unix.ECONNREFUSED)
+		s.metrics.finishedDial(parallelLink, time.Second, context.Canceled)
+		s.metrics.finishedDial(parallelLink, 2*time.Millisecond, nil)
+		s.metrics.flushedHeaders(parallelLink, 300*time.Millisecond, nil)
 		s.metrics.received.Add(200)
 		s.metrics.sent.Add(300)
 		s.streams.Add(4)
@@ -123,7 +125,8 @@ func TestSessionIntervals(t *testing.T) {
 		time.Sleep(15 * time.Minute)
 		synctest.Wait()
 		s.metrics.leave()
-		s.metrics.dialFailed(context.DeadlineExceeded)
+		s.metrics.finishedDial(mainLink, 8*time.Second, context.DeadlineExceeded)
+		s.metrics.flushedHeaders(parallelLink, time.Second, context.Canceled)
 		s.metrics.received.Add(11)
 		s.metrics.sent.Add(17)
 		s.streams.Add(1)
@@ -140,6 +143,13 @@ func TestSessionIntervals(t *testing.T) {
 			t.Fatal(rows)
 		}
 		first, last, total := rows[1].Stats, rows[2].Stats, rows[2].Totals
+		if first.FlowOpen.Parallel.Dial.Count != 2 || first.FlowOpen.Parallel.DialFailed != 1 ||
+			first.FlowOpen.Main.Dial.Buckets[0] != 1 || first.FlowOpen.Parallel.HeaderFlush.Buckets[5] != 1 ||
+			last.FlowOpen.Parallel.Dial.Count != 0 || last.FlowOpen.Main.Dial.Buckets[9] != 1 ||
+			last.FlowOpen.Parallel.HeaderFlushFailed != 1 || total.FlowOpen.Parallel.HeaderFlush.Count != 2 ||
+			total.FlowOpen.Parallel.HeaderFlush.SumUS != 1300000 || total.FlowOpen.Main.DialFailed != 2 {
+			t.Fatal("incorrect flow opening windows", first.FlowOpen, last.FlowOpen, total.FlowOpen)
+		}
 		if first.IntervalMS != 900000 || first.ReceivedBytes != 200 || first.SentBytes != 300 || first.TCPPeak != 2 ||
 			first.TCPStreams != 4 || first.ParallelStreams != 2 || first.MainMaxWriteUS != 137 || first.UDPDrops != 5 ||
 			first.Expired != 3 || first.DialErrors != (journal.DialErrors{Refused: 1}) || first.RSSKiB == 0 {

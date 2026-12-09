@@ -19,19 +19,32 @@ type DialErrors struct {
 }
 
 type Counters struct {
-	ReceivedBytes      uint64     `json:"received_bytes"`
-	SentBytes          uint64     `json:"sent_bytes"`
-	TCPStreams         uint64     `json:"tcp_streams"`
-	ParallelStreams    uint64     `json:"parallel_streams"`
-	TCPPeak            int        `json:"tcp_peak"`
-	DialErrors         DialErrors `json:"dial_errors,omitzero"`
-	MainDrops          uint64     `json:"main_dropped_batches"`
-	UDPDrops           uint64     `json:"udp_dropped_batches"`
-	Expired            uint64     `json:"expired_batches"`
-	MainMaxWriteUS     int64      `json:"main_max_write_us"`
-	UDPMaxWriteUS      int64      `json:"udp_max_write_us"`
-	ParallelMaxWriteUS int64      `json:"parallel_max_write_us"`
-	CPUUS              int64      `json:"cpu_us"`
+	ReceivedBytes      uint64                     `json:"received_bytes"`
+	SentBytes          uint64                     `json:"sent_bytes"`
+	TCPStreams         uint64                     `json:"tcp_streams"`
+	ParallelStreams    uint64                     `json:"parallel_streams"`
+	TCPPeak            int                        `json:"tcp_peak"`
+	DialErrors         DialErrors                 `json:"dial_errors,omitzero"`
+	FlowOpen           FlowLanes[GatewayFlowOpen] `json:"flow_open,omitzero"`
+	MainDrops          uint64                     `json:"main_dropped_batches"`
+	UDPDrops           uint64                     `json:"udp_dropped_batches"`
+	Expired            uint64                     `json:"expired_batches"`
+	MainMaxWriteUS     int64                      `json:"main_max_write_us"`
+	UDPMaxWriteUS      int64                      `json:"udp_max_write_us"`
+	ParallelMaxWriteUS int64                      `json:"parallel_max_write_us"`
+	CPUUS              int64                      `json:"cpu_us"`
+}
+
+type GatewayFlowOpen struct {
+	Dial              LatencyHistogram `json:"dial,omitzero"`
+	DialFailed        uint64           `json:"dial_failed,omitempty"`
+	HeaderFlush       LatencyHistogram `json:"header_flush,omitzero"`
+	HeaderFlushFailed uint64           `json:"header_flush_failed,omitempty"`
+}
+
+func (g GatewayFlowOpen) Delta(p GatewayFlowOpen) GatewayFlowOpen {
+	return GatewayFlowOpen{Dial: g.Dial.Delta(p.Dial), DialFailed: g.DialFailed - p.DialFailed,
+		HeaderFlush: g.HeaderFlush.Delta(p.HeaderFlush), HeaderFlushFailed: g.HeaderFlushFailed - p.HeaderFlushFailed}
 }
 
 type Link struct {

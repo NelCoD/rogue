@@ -63,6 +63,7 @@ type metrics struct {
 	links        [3]linkWindow
 	active, peak int
 	dials        journal.DialErrors
+	flowOpen     journal.FlowLanes[journal.GatewayFlowOpen]
 	previous     journal.Counters
 	start, since time.Time
 	cpuStart     int64
@@ -77,9 +78,15 @@ func (m *metrics) written(lane int, elapsed int64) {
 	}
 }
 
-func (m *metrics) dialFailed(err error) {
+func (m *metrics) finishedDial(lane int, elapsed time.Duration, err error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	open := m.flowOpen.Lane(lane == parallelLink)
+	open.Dial.Observe(elapsed)
+	if err == nil {
+		return
+	}
+	open.DialFailed++
 	switch journal.Code(err) {
 	case "timeout":
 		m.dials.Timeout++
@@ -91,6 +98,16 @@ func (m *metrics) dialFailed(err error) {
 		// Session teardown or a client reset is not an upstream failure.
 	default:
 		m.dials.Other++
+	}
+}
+
+func (m *metrics) flushedHeaders(lane int, elapsed time.Duration, err error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	open := m.flowOpen.Lane(lane == parallelLink)
+	open.HeaderFlush.Observe(elapsed)
+	if err != nil {
+		open.HeaderFlushFailed++
 	}
 }
 
@@ -216,13 +233,14 @@ func (s *session) window(now time.Time) (journal.Window, journal.Counters) {
 		ReceivedBytes: m.received.Load(), SentBytes: m.sent.Load(),
 		TCPStreams: s.streams.Load(), ParallelStreams: s.parallelStreams.Load(),
 		MainDrops: s.drops[0].Load(), UDPDrops: s.drops[1].Load(), Expired: s.expired.Load(),
-		TCPPeak: max(prev.TCPPeak, m.peak), DialErrors: m.dials,
+		TCPPeak: max(prev.TCPPeak, m.peak), DialErrors: m.dials, FlowOpen: m.flowOpen,
 		CPUUS: max(prev.CPUUS, cpu-m.cpuStart),
 	}
 	w.ReceivedBytes = total.ReceivedBytes - prev.ReceivedBytes
 	w.SentBytes = total.SentBytes - prev.SentBytes
 	w.TCPStreams = total.TCPStreams - prev.TCPStreams
 	w.ParallelStreams = total.ParallelStreams - prev.ParallelStreams
+	w.FlowOpen = total.FlowOpen.Delta(prev.FlowOpen)
 	w.MainDrops = total.MainDrops - prev.MainDrops
 	w.UDPDrops = total.UDPDrops - prev.UDPDrops
 	w.Expired = total.Expired - prev.Expired

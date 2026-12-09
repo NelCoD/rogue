@@ -317,9 +317,10 @@ func (g *gateway) streamRequest(w http.ResponseWriter, r *http.Request, tlsConn 
 	defer cancel()
 	stop := context.AfterFunc(s.ctx, cancel)
 	defer stop()
+	started := time.Now()
 	target, err := g.dial(ctx, "tcp4", dst)
+	s.metrics.finishedDial(lane, time.Since(started), err)
 	if err != nil {
-		s.metrics.dialFailed(err)
 		w.WriteHeader(http.StatusBadGateway)
 		return
 	}
@@ -339,7 +340,10 @@ func bridgeTCP(ctx context.Context, w http.ResponseWriter, body io.ReadCloser, c
 	defer c.Close()
 	w.Header().Set("X-Rogue-Flow", flowVersion)
 	w.Header().Set("Content-Type", "application/octet-stream")
-	if http.NewResponseController(w).Flush() != nil {
+	started := time.Now()
+	flushErr := http.NewResponseController(w).Flush()
+	m.flushedHeaders(lane, time.Since(started), flushErr)
+	if flushErr != nil {
 		return
 	}
 	abort := func() {

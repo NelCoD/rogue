@@ -132,7 +132,7 @@ func TestFlowCapacityAndRecovery(t *testing.T) {
 	if d.acquire() != nil {
 		t.Fatal("capacity exceeded")
 	}
-	if got, peak := metrics.snapshot(); got.OpenErrors != 1 || got.TCPStreams != maxFlows || peak != maxFlows {
+	if got, peak := metrics.snapshot(); got.OpenErrors != 1 || got.OpenErrorReasons.Capacity != 1 || got.TCPStreams != maxFlows || peak != maxFlows {
 		t.Fatal(got, peak)
 	}
 	d.release(h)

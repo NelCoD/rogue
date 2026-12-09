@@ -293,7 +293,35 @@ func TestFlowDialCancellation(t *testing.T) {
 				t.Fatal("dial leaked")
 			}
 			g.active.activeStreams.Wait()
+			open := g.active.metrics.flowOpen.Main
+			if open.Dial.Count != 1 || open.DialFailed != 1 || open.HeaderFlush.Count != 0 {
+				t.Fatal("canceled dial", open)
+			}
 		})
+	}
+}
+
+type failedHeaderFlush struct{ http.ResponseWriter }
+
+func (failedHeaderFlush) FlushError() error { return io.ErrClosedPipe }
+
+func TestFlowHeaderFlushFailure(t *testing.T) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	main := new(tls.Conn)
+	p := testPolicy(t)
+	g := &gateway{policy: p, active: newSession(-1, main, p, "bounded")}
+	defer g.active.cancel()
+	g.dial = func(ctx context.Context, network, _ string) (net.Conn, error) {
+		return new(net.Dialer).DialContext(ctx, network, listener.Addr().String())
+	}
+	g.streamRequest(failedHeaderFlush{httptest.NewRecorder()}, streamReq("1.1.1.1:443"), main)
+	open := g.active.metrics.flowOpen.Main
+	if open.Dial.Count != 1 || open.DialFailed != 0 || open.HeaderFlush.Count != 1 || open.HeaderFlushFailed != 1 {
+		t.Fatal("expected a successful dial followed by a failed header flush", open)
 	}
 }
 
@@ -318,6 +346,7 @@ func TestFlowIdleAndCancellation(t *testing.T) {
 			session, cancel := context.WithCancel(t.Context())
 			defer cancel()
 			done := make(chan struct{})
+			m := new(metrics)
 			ts := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				defer close(done)
 				ctx, stop := context.WithCancel(r.Context())
@@ -328,7 +357,7 @@ func TestFlowIdleAndCancellation(t *testing.T) {
 				if side == "idle" {
 					idle = 150 * time.Millisecond
 				}
-				bridgeTCP(ctx, w, r.Body, target, idle, new(metrics), mainLink)
+				bridgeTCP(ctx, w, r.Body, target, idle, m, parallelLink)
 			}))
 			ts.EnableHTTP2 = true
 			ts.StartTLS()
@@ -355,6 +384,9 @@ func TestFlowIdleAndCancellation(t *testing.T) {
 			case <-done:
 			case <-time.After(2 * time.Second):
 				t.Fatal("bridge blocked")
+			}
+			if open := m.flowOpen.Parallel; open.HeaderFlush.Count != 1 || open.HeaderFlushFailed != 0 {
+				t.Fatal("missing initial header flush", open)
 			}
 			if _, err = io.ReadAll(resp.Body); err == nil {
 				t.Fatal("aborted stream ended as FIN")

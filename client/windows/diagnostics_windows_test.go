@@ -65,6 +65,7 @@ func TestClientIntervalsAndRecovery(t *testing.T) {
 		d.ready(200 * time.Millisecond)
 		d.udpReady(30 * time.Millisecond)
 		d.metrics.sent.Add(153)
+		d.metrics.finishedOpen(false, new(flowOpenTrace), context.Canceled, errApplicationReset, false)
 		d.metrics.stream(1)
 		d.metrics.stream(1)
 		d.metrics.stream(-1)
@@ -73,6 +74,7 @@ func TestClientIntervalsAndRecovery(t *testing.T) {
 		synctest.Wait()
 		d.metrics.stream(-1)
 		d.metrics.received.Add(207)
+		d.metrics.finishedOpen(true, new(flowOpenTrace), context.Canceled, errFlowOpenTimeout, false)
 		d.metrics.wintunDrops.Add(3)
 		d.metrics.dropped[1].Add(2)
 		time.Sleep(time.Second)
@@ -136,11 +138,20 @@ func TestClientIntervalsAndRecovery(t *testing.T) {
 		t.Fatal("incorrect incident accounting")
 	}
 	lost := rows[5].ClientData.Stats
+	if window.OpenErrorReasons != (journal.OpenErrorReasons{ApplicationReset: 1}) || window.OpenErrors != 1 ||
+		window.FlowOpen.Main.CanceledBeforeResponse != 1 || lost.OpenErrorReasons != (journal.OpenErrorReasons{OpenTimeout: 1}) ||
+		lost.OpenErrors != 1 || lost.FlowOpen.Parallel.CanceledBeforeResponse != 1 {
+		t.Fatal("opening failures across interval and session boundaries", window, lost)
+	}
 	if lost.IntervalMS != 1000 || lost.ReceivedBytes != 207 || lost.TCPPeak != 1 || lost.ConnectedMS != 1000 || lost.WintunDrops != 3 {
 		t.Fatal(lost)
 	}
 	last := rows[10].ClientData.Stats
 	total := rows[10].ClientData.Totals
+	if total.OpenErrorReasons != (journal.OpenErrorReasons{ApplicationReset: 1, OpenTimeout: 1}) ||
+		total.OpenErrors != 2 || last.OpenErrors != 0 || last.FlowOpen != (journal.FlowLanes[journal.ClientFlowOpen]{}) {
+		t.Fatal("opening failures across reconnect", last, total)
+	}
 	if rows[10].Reason != "user_stop" || last.IntervalMS != 9000 || last.ConnectedMS != 1000 || last.TCPPeak != 0 || last.TCPStreams != 0 ||
 		last.SentBytes != 0 || last.ReceivedBytes != 0 || total.SentBytes != 153 || total.ReceivedBytes != 207 || total.WintunDrops != 3 ||
 		total.UDPDrops != 2 || total.Reconnects != 1 || total.DowntimeMS != 8000 || total.ConnectedMS != 901000 || total.TCPPeak != 2 ||
