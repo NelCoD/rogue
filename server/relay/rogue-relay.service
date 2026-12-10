@@ -1,0 +1,15 @@
+[Unit]
+Description=Forward Rogue TCP connections to the gateway
+Requires=rogue-relay.socket
+After=network-online.target rogue-relay.socket
+Wants=network-online.target
+
+[Service]
+Environment=ROGUE_UPSTREAM_PORT=4433
+EnvironmentFile=/etc/rogue-relay.conf
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd ${ROGUE_UPSTREAM_IPV6}:${ROGUE_UPSTREAM_PORT}
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
