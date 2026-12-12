@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import unittest
 
-from report_store import read_report
+from report_store import read_report, source_key
 from duplex import detail
 from flow_audit import (activity, ACTIVITY, audit, controls, CONTROLS, same_build, unique_projects,
                         warm_blocks, windows_result)
@@ -66,7 +66,8 @@ class FlowCycleTests(unittest.TestCase):
         windows_result(win, runs[0])
         with self.assertRaises(ValueError):
             windows_result(dict(win, targets=[2,0]), runs[0])
-        for source in ('client/windows/netstack.go', 'client/windows/flow_tcp.go'):
+        for path in ('client/core/netstack.go', 'client/core/flow_tcp.go'):
+            source = source_key(win['sources'], path)
             changed = deepcopy(win)
             changed['sources'][source] = '0'*64
             with self.subTest(source=source), self.assertRaises(ValueError):

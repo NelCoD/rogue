@@ -1,32 +1,25 @@
 # Rogue VPN и локальная лаборатория
 
+**[Betty для Windows 11 x64](client/betty/README.md)** — единственный клиент проекта. Окно написано на Flutter, [служба Windows](client/betty/service) использует [сетевое ядро Go](client/core). [Сборка MSI](client/betty/README.md#архитектура-и-сборка) · [Импорт профиля](client/betty/README.md#перенос-профиля) · [Установка шлюза](server/README.md)
+
+**Rogue находится на стадии прототипа.** Betty работает с [Go-шлюзом на Linux VPS](server/go/README.md) по HTTP/2 `flows` с взаимной проверкой сертификатов. Для UDP служба открывает отдельное соединение. Доступны режимы `full` и `ru-direct`. [План беты](LAB_ROADMAP.md#от-прототипа-до-беты)
+
 **Двусторонний пинг, 7 декабря 2026 года.** [Что видит сайт при подключении через Rogue](research/site-observer-20261207/README.md). На линии с добавленным RTT 40 мс у Rogue разница между ответом приложения и оценкой TCP составила 40,88 мс. Обратный ICMP выделил и обычный NAT. [Повторить измерения и пересчитать результаты](lab/tun_compare/README.md#двусторонний-пинг-и-наблюдение-со-стороны-сайта)
 
-**Rogue сейчас на стадии прототипа.** Единственный вариант для выпуска — [шлюз Go на Linux VPS](server/go/README.md) и [клиент Windows 11 x64](client/windows/README.md) с HTTP/2 `flows`, отдельным соединением для UDP и чтением до 16 КиБ за вызов. Поддержка прежнего протокола и Python-шлюза прекращена.
-
 **Пассивный наблюдатель, 7 декабря 2026 года.** [Обзор блокировок в РФ и проверка на Rogue и HTTPS](research/observer-20261207/README.md). В прогонах TUN с `--observe` или `--activity` появилась оценка лабораторного IP по нескольким соединениям. Для повторного анализа выполните `python lab/traffic_detection/run.py endpoints research/observer-20261207/activity.json`. [Метки и ограничения](lab/PACKET_CAPTURE.md#оценка-адреса-по-нескольким-потокам)
-
-**7 декабря 2026 года выполнены пункты 1–3.** Go-шлюз применяет одну политику IPv4 к TCP и пакетам TUN. Клиент завершает TCP в gVisor и поддерживает до 128 потоков к разным назначениям. В чистой Windows 11 VM проверены подключение из окна в `full` и `ru-direct`, все три режима CLI, отдельный UDP, DNS и восстановление после сбоев. [Образ Go для VPS и выгрузка журналов](server/README.md) проверены в изолированной сети Docker. Следующие шаги — установка на чистый VPS и приёмка пары сборок. [План](LAB_ROADMAP.md#от-прототипа-до-беты) · [Отчёт по приложению](client/windows/TEST-REPORT.md#http2-flows-в-gui-и-cli)
 
 [Назначения, Wintun и производительность 7 декабря](research/tun-flow-20261207/README.md) · [Опорные результаты 6 декабря](research/tun-flow-20261206/README.md) · [Быстрые проверки и хранение результатов](lab/tun_compare/README.md) · [Дорожная карта](LAB_ROADMAP.md)
 
 Для проверки без нагрузки выполните `python lab/tun_compare/cycle.py unit`. Команда `python lab/tun_compare/cycle.py full --plan` покажет план без Docker. [Управляемые серии](lab/tun_compare/README.md#порядок-проверки) используют проверенные результаты конкурентов и автоматически ограничивают число локальных отчётов.
 
-**Архив прежнего протокола.** Выпуски Windows [0.2.0-beta.1 с gVisor](https://github.com/NelCoD/rogue/releases/tag/windows-v0.2.0-beta.1) и [0.1.0 с системными маршрутами](https://github.com/NelCoD/rogue/releases/tag/windows-v0.1.0) относятся к прежнему шлюзу. [Инструкция для этих версий](client/windows/README.md#россия-напрямую) · [Сервер и управление ключами](server/README.md)
-
-**Цикл 6 декабря 2026 года.** [Проверка модели ТСПУ, сравнение с Xray и приёмка нового клиента](research/tspu-20261206/README.md) охватывает 348 локальных потоков. В клиенте ускорен разбор готовых кадров. Серверное дополнение увеличило число тревог и осталось экспериментом. Для пересчёта повторяемости первых пакетов выполните `python lab/traffic_detection/run.py prefixes research/tspu-20261206`.
-
-**Приёмка Windows на прежнем протоколе, сборка `1346bc7c349f`**
-
-- **`split` принят.** На чистой Windows 11 проверены импорт профиля с DPAPI, передача TCP и UDP через Wintun к ресурсу в выбранной подсети и возврат исходных маршрутов и DNS после отключения. [Отчёт приёмки](client/windows/TEST-REPORT.md)
-- **В `full` проверены защита и восстановление связи.** Пройдены остановка шлюза, авария клиента, смена сети, отключение и удаление. В одном полном цикле S3 восстановились TCP, UDP и DNS. Повторные циклы сна перенесены в [бэклог](RESEARCH_BACKLOG.md#повторные-циклы-сна-windows). [Отчёт и захваты](client/windows/TEST-REPORT.md#проверка-full-после-s3)
+**Цикл 6 декабря 2026 года.** [Проверка модели ТСПУ и сравнение с Xray](research/tspu-20261206/README.md) охватывает 348 локальных потоков. В клиенте ускорен разбор готовых кадров. Серверное дополнение увеличило число тревог и осталось экспериментом. Для пересчёта повторяемости первых пакетов выполните `python lab/traffic_detection/run.py prefixes research/tspu-20261206`.
 
 | Что нужно сделать | Точка входа |
 | --- | --- |
 | Сравнить два режима Rogue, AmneziaWG и четыре профиля Xray через TUN | [Запуск и условия](lab/tun_compare/README.md) · [Разделение TCP и UDP, скорость и наблюдаемые признаки](research/tun-split-20261206/README.md) · [Первый цикл](research/tun-compare-20261206/README.md) |
 | Проверить версии VPN и подготовить образы для сравнения | [Сборка Xray и AmneziaWG](#образ-для-новых-сравнительных-прогонов) · [Проверка 06.12.2026 и приоритеты для российских сетей](research/vpn-packages-20261206/README.md) |
 | Сравнить Rogue с VLESS/TLS, REALITY и XHTTP | [Команды запуска](lab/xray_compare/README.md) · [Первый прогон и детектор](research/vless-matrix-20261206/README.md) · [Причина задержки Rogue и сравнение с переиспользованием XHTTP](research/rogue-xhttp-20261206/README.md) |
-| Проверить GUI и CLI с Go-шлюзом в изолированной Windows VM | Для готового ZIP используйте [windows_qa.py с ключом --archive](client/windows/acceptance/vm/README.md#проверка-приложения-flows). Для сборки и проверки исходников запустите `python client/windows/acceptance/vm/cycle.py`. [Параметры и отчёты](client/windows/acceptance/vm/README.md#цикл-разработки-на-rogue-qa) |
+| Проверить MSI Betty и Go-шлюз в изолированной Windows 11 | [Подготовка стенда и запуск](lab/tun_compare/windows/README.md). Для полного цикла выполните `python lab/tun_compare/windows/cycle.py --server`. |
 | Оценить признаки VPN и ложные срабатывания | `./lab.sh detect evaluate` для отложенных захватов, `./lab.sh detect inspect ФАЙЛ` для своего отчёта. [Российские измерения и исходная проверка](research/dpi-cycle-20261205/README.md) · [Причины решений по Rogue и Xray, свежий A/B](research/dpi-cycle-2-20261205/README.md) · [Первые пакеты и сравнение версий обмена](research/dpi-cycle-3-20261205/README.md) |
 | Проверить архивный Python-шлюз в изолированной сети | `./lab.sh vps-test` (Python 3.11+, OpenSSL 3, Docker и Compose v2). [Отчёт приёмки](research/vps-server-20261205/README.md) |
 | Запустить панель, SOCKS5 и тесты HTTP/2, отказов и изоляции | `./lab.sh up`, затем `./lab.sh smoke`, `./lab.sh test` или `./lab.sh verify` |

@@ -10,7 +10,7 @@ import secrets
 import tempfile
 
 import run
-from run import ROOT, HERE, WIN, LINK, cmd, sha
+from run import ROOT, HERE, BENCH, LINK, cmd, sha
 from aligned import capture
 from traffic_detection import endpoints
 from workload import CLIENT, LEFT, RESOURCE, SERVER, RIGHT
@@ -188,7 +188,7 @@ def collect(folder,modes,browser,seed):
         env = dict(os.environ,GOOS='linux',GOARCH=arch,CGO_ENABLED='0',GOWORK='off')
         bench = Path(tmp)/'bench'
         cmd(['go','test','-c','-mod=readonly','-trimpath','-buildvcs=false','-o',str(bench),'.'],
-            cwd=WIN,env=env,timeout=150)
+            cwd=BENCH,env=env,timeout=150)
         for mode in modes:
             print('Starting',mode,flush=True)
             with tempfile.TemporaryDirectory(prefix='rogue-site-') as tmpdir:

@@ -26,17 +26,21 @@ def overlay(folder, source, replacements):
     if virtual.exists():
         raise ValueError('overlay target already exists')
     spec = folder/(source.stem + '.json')
-    spec.write_text(json.dumps({'Replace': {str(source):str(target), str(virtual):str(CODEC)}}))
+    codec = CODEC
+    if source.parent.name == 'core':
+        codec = folder/'client_codec.go'
+        codec.write_text(CODEC.read_text().replace('package main', 'package core', 1))
+    spec.write_text(json.dumps({'Replace': {str(source):str(target), str(virtual):str(codec)}}))
     return '-overlay=' + str(spec)
 
 
-def build(cmd, root, win, env, report, resume=False):
-    go = win.parents[1]/'server/go'
+def build(cmd, root, core, env, report, resume=False):
+    go = core.parents[1]/'server/go'
     if resume:
-        client, server = resume_overlay.specs(root, win, go)
+        client, server = resume_overlay.specs(root, core, go)
     else:
         server = overlay(root, go/'relay_linux.go', SERVER)
-        client = overlay(root, win/'flow.go', CLIENT)
+        client = overlay(root, core/'flow.go', CLIENT)
     output = root/'rogue-go'
     cmd(['go','build',server,'-mod=readonly','-trimpath','-buildvcs=false','-o',str(output),'.'],
         cwd=go,env=env,timeout=180)

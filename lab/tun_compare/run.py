@@ -19,11 +19,12 @@ from workload import CLIENT, SERVER, RESOURCE, HZ, NS, SIZE
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-WIN = ROOT/'client/windows'
-sys.path[:0] = [str(ROOT/'lab'), str(WIN/'acceptance')]
+CORE = ROOT/'client/core'
+BENCH = CORE/'bench'
+sys.path.insert(0, str(ROOT/'lab'))
 from awg_lab import keys
 from awg_lab.run import ensure_subnets, ensure_project_unused, local_docker
-from desktop_fixture import credentials
+from vps_server.desktop_fixture import credentials
 from vps_server import run as vps
 import gateway_image
 from xray_tun_poc.run import configs
@@ -602,15 +603,14 @@ def main():
         p.error('--queue-mode requires a verified Go gateway')
     if args.http2 and (not native or args.group not in ('ab','full')):
         p.error('--http2 requires a verified Go gateway and a group with Rogue')
-    paths = [Path(__file__), HERE/'workload.py', HERE/'link.py', HERE/'segmentation.py', WIN/'protocol.go', WIN/'tun_bench_linux_test.go',
-             WIN/'gateway_linux_test.go',ROOT/'server/gateway.py',ROOT/'lab/xray_tun_poc/run.py',
+    paths = [Path(__file__), HERE/'workload.py', HERE/'link.py', HERE/'segmentation.py', CORE/'protocol.go', BENCH/'tun_bench_linux_test.go',
+             BENCH/'gateway_linux_test.go',ROOT/'server/gateway.py',ROOT/'lab/xray_tun_poc/run.py',
              ROOT/'lab/vps_server/fixture.py', ROOT/'lab/packet_dataset/offload_control.py',
              ROOT/'lab/packet_capture.py', ROOT/'lab/vps_server/run.py', ROOT/'server/compose.yaml',
-             WIN/'acceptance/desktop_fixture.py', WIN/'profile.go', ROOT/'lab/awg_lab/keys.py']
+             ROOT/'lab/vps_server/desktop_fixture.py', CORE/'profile.go', ROOT/'lab/awg_lab/keys.py']
     paths.extend([HERE/'target.py', ROOT/'lab/xray_compare/profiles.py'])
-    if (WIN/'split.go').exists():
-        paths.append(WIN/'split.go')
-    paths.extend([WIN/'stream_linux_test.go', WIN/'flow.go', WIN/'flow_tcp.go', WIN/'netstack.go', WIN/'flow_test.go'])
+    paths.append(CORE/'split.go')
+    paths.extend([BENCH/'stream_linux_test.go', CORE/'flow.go', CORE/'flow_tcp.go', CORE/'netstack.go', CORE/'flow_test.go'])
     if args.observe:
         paths.extend([HERE/'signatures.py', ROOT/'lab/aligned/observer.py', ROOT/'lab/aligned/capture.py',
                       ROOT/'lab/traffic_detection/endpoints.py', ROOT/'lab/traffic_detection/prefixes.py',
@@ -652,14 +652,14 @@ def main():
             root = Path(tmp)
             arch = cmd(['docker','image','inspect','--format','{{.Architecture}}',images['gateway']])
             env = dict(os.environ,GOOS='linux',GOARCH=arch,CGO_ENABLED='0',GOWORK='off')
-            overlay = [udp_overlay.build(cmd,root,WIN,env,report,args.lab_udp_resume)] if altered else []
+            overlay = [udp_overlay.build(cmd,root,CORE,env,report,args.lab_udp_resume)] if altered else []
             cmd(['go','test','-c',*overlay,'-mod=readonly','-trimpath','-buildvcs=false','-o',str(root/'bench'),'.'],
-                cwd=WIN,env=env,timeout=120)
-            report['go'] = cmd(['go','version'],cwd=WIN,env=env)
+                cwd=BENCH,env=env,timeout=120)
+            report['go'] = cmd(['go','version'],cwd=BENCH,env=env)
             report['binary_sha256'] = sha(root/'bench')
             if args.scenario:
                 cmd(['go','build','-trimpath','-buildvcs=false','-o',str(root/'scenario'),
-                     str(HERE/'httpsprobe/scenario/main.go')],env=env,cwd=WIN,timeout=180)
+                     str(HERE/'httpsprobe/scenario/main.go')],env=env,cwd=BENCH,timeout=180)
                 report.update(scenario=args.scenario,scenario_binary=sha(root/'scenario'))
             if args.https_mtu:
                 cmd(['go','build','-trimpath','-buildvcs=false','-o',str(root/'webprobe'),
@@ -668,8 +668,8 @@ def main():
                 report['webprobe_compiler'] = cmd(['go','version'],env=env)
             if args.matched_https:
                 cmd(['go','build','-trimpath','-buildvcs=false','-o',str(root/'matched'),
-                     str(HERE/'httpsprobe/matched/main.go')],env=env,cwd=WIN,timeout=180)
-                report['matched_https'] = dict(parallel='primed',compiler=cmd(['go','version'],env=env,cwd=WIN),
+                     str(HERE/'httpsprobe/matched/main.go')],env=env,cwd=BENCH,timeout=180)
+                report['matched_https'] = dict(parallel='primed',compiler=cmd(['go','version'],env=env,cwd=BENCH),
                                                binary=sha(root/'matched'))
             with credentials(root,ROOT/'server/provision.py',images['pki'],cmd) as (deploy,peer,_):
                 if args.https_mtu or args.scenario:

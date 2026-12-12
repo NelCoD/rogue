@@ -96,7 +96,7 @@ func (e Event) safe() (fields, bool) {
 		return fields{}, false
 	}
 	switch e.Mode {
-	case "", "full", "split", "ru-direct":
+	case "", "full", "ru-direct":
 	default:
 		return fields{}, false
 	}

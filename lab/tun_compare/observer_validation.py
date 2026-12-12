@@ -19,6 +19,13 @@ FROZEN = ('lab/traffic_detection/endpoints.py','lab/traffic_detection/classify.p
           'lab/traffic_detection/runtime.py','lab/aligned/observer.py','lab/aligned/capture.py',
           'lab/tun_compare/httpsprobe/scenario/main.go','lab/tun_compare/scenarios.py',
           'lab/tun_compare/signatures.py','lab/tun_compare/run.py')
+# The 2026-12-07 reports predate the relocation of the Go core and Linux
+# fixture. Pin both revisions of the runner. No other source or runner
+# revision may substitute for the one recorded in the original plan.
+RUNNER_RELOCATION = (
+    'ff554898ccb711efa08a656c61ad1a7dea93b8ce5e4b2d7bdfbe397069a68389',
+    'd70c971b6622e702bc190722dfb781a0b4fd0b0d841aacd5c8ccf2ed1c504984',
+)
 VERDICTS = ('high_tunnel_evidence','review','inconclusive')
 
 
@@ -58,7 +65,10 @@ def evaluate(folder):
     for key,recorded in frozen['sources'].items():
         if expected['sources'][key]!=recorded:
             lf=(ROOT/key).read_bytes().replace(b'\r\n',b'\n')
-            if recorded not in (hashlib.sha256(lf).hexdigest(),
+            digest=hashlib.sha256(lf).hexdigest()
+            if key=='lab/tun_compare/run.py' and (recorded,digest)==RUNNER_RELOCATION:
+                continue
+            if recorded not in (digest,
                                 hashlib.sha256(lf.replace(b'\n',b'\r\n')).hexdigest()):
                 raise ValueError('holdout source digest changed: '+key)
     seen=set()

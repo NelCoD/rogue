@@ -10,7 +10,7 @@
 | [amneziawg-tools](https://github.com/amnezia-vpn/amneziawg-tools/releases/tag/v3.1.20260812) | v3.1.20260812 | v3.1.20260812 | Пересобран CLI из уже сохранённого архива с проверкой SHA-256. |
 | [Xray-core](https://github.com/XTLS/Xray-core/releases/tag/v26.11.9) | [26.11.9 на ARM64](../triad-comparison-20261114/README.md) | 26.11.9 | GitHub Releases показывает Latest и API возвращает `prerelease=false`. Подтверждено командой `xray version` на amd64. |
 | [wireguard-tools](https://git.zx2c4.com/wireguard-tools/refs/tags/) | [1.0.20260223](../dpi-cycle-20261205/wireguard.json) | 1.0.20260223 | Проверен подписанный APK `wireguard-tools-wg` сборки r0 для Alpine 3.24 x86_64. Туннель реализован в ядре Linux. |
-| [Wintun](https://www.wintun.net/) и [модули Windows](../../client/windows/go.mod) | DLL из 0.14.1, Go Wintun `0fa3db229ce2`, WireGuard Windows 1.1.1, x/sys 0.50.0 | Совпадают | Сверены официальный ZIP в кэше и его SHA-256, версии модулей в Go proxy. Клиент не пересобирался. |
+| [Wintun](https://www.wintun.net/) и [модули Windows](../../client/betty/service/go.mod) | DLL из 0.14.1, Go Wintun `0fa3db229ce2`, WireGuard Windows 1.1.1, x/sys 0.50.0 | Совпадают | Сверены официальный ZIP в кэше и его SHA-256, версии модулей в Go proxy. Клиент не пересобирался. |
 
 В [образе лаборатории](../../requirements.txt) также подтверждены актуальные по PyPI версии h2 4.4.1, hpack 4.2.0 и hyperframe 6.1.0. Это проверка выбранных пакетов, без аудита всех транзитивных зависимостей.
 

@@ -16,10 +16,10 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-CLIENT = ROOT / 'client/windows'
-sys.path[:0] = [str(ROOT/'lab'), str(CLIENT/'acceptance')]
+CLIENT = ROOT / 'client/core/bench'
+sys.path.insert(0, str(ROOT/'lab'))
 from aligned import capture
-from desktop_fixture import credentials
+from vps_server.desktop_fixture import credentials
 from traffic_detection import path_probe, runtime
 from vps_server import run as vps
 from xray_compare.profiles import attach_flows
@@ -54,7 +54,7 @@ def sha(path):
 
 
 def build(root, baseline, image):
-    source = CLIENT/'protocol.go'
+    source = CLIENT.parent/'protocol.go'
     old = root/'original.go'
     old.write_bytes(baseline.read_bytes())
     if old.read_text() == source.read_text():

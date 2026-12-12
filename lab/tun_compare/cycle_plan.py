@@ -13,7 +13,7 @@ DURATIONS = {'clean':60, 'delay':300, 'loss':300}
 # changes must not invalidate a peer measurement on the same lab base.
 LAB_SOURCES = (*COMMON, 'lab/tun_compare/run.py', 'lab/tun_compare/target.py',
                'lab/awg_lab/keys.py', 'lab/vps_server/fixture.py', 'lab/vps_server/run.py',
-               'client/windows/acceptance/desktop_fixture.py', 'client/windows/tun_bench_linux_test.go')
+               'lab/vps_server/desktop_fixture.py', 'client/core/bench/tun_bench_linux_test.go')
 
 
 def sources(root):

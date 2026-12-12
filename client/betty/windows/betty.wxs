@@ -1,0 +1,42 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="betty" Manufacturer="Betty" Version="1.0.1" Scope="perMachine"
+           UpgradeCode="7E840900-97B4-4678-97C3-759D17B5457F">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Betty is installed."
+                  Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"/>
+    <MediaTemplate EmbedCab="yes"/>
+    <Icon Id="Betty.ico" SourceFile="windows\betty.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="Betty.ico"/>
+    <StandardDirectory Id="ProgramMenuFolder"/>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="InstallFolder" Name="Betty">
+        <Component Id="Desktop">
+          <File Id="BettyApp" Source="$(var.Stage)\betty.exe" KeyPath="yes">
+            <Shortcut Id="BettyMenu" Name="betty" Directory="ProgramMenuFolder"
+                      WorkingDirectory="InstallFolder" Advertise="yes" Icon="Betty.ico"/>
+          </File>
+        </Component>
+        <Component Id="Service">
+          <File Id="BettyService" Source="$(var.Stage)\betty-service.exe" KeyPath="yes"/>
+          <ServiceInstall Name="BettyVPN" DisplayName="Betty VPN" Type="ownProcess"
+                          Start="auto" ErrorControl="normal" Vital="yes" Arguments="service [UserSID]">
+            <ServiceDependency Id="BFE"/>
+          </ServiceInstall>
+          <ServiceControl Name="BettyVPN" Start="install" Stop="both" Remove="uninstall" Wait="yes" Id="Control"/>
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <ComponentGroup Id="Payload" Directory="InstallFolder">
+      <?include payload.wxi?>
+    </ComponentGroup>
+    <Feature Id="Betty" Title="betty" Level="1">
+      <ComponentRef Id="Desktop"/>
+      <ComponentRef Id="Service"/>
+      <ComponentGroupRef Id="Payload"/>
+    </Feature>
+    <CustomAction Id="CleanTunnel" FileRef="BettyService" ExeCommand="cleanup"
+                  Execute="deferred" Impersonate="no" Return="check"/>
+    <InstallExecuteSequence>
+      <Custom Action="CleanTunnel" After="StopServices" Condition="REMOVE=&quot;ALL&quot;"/>
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

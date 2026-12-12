@@ -139,8 +139,7 @@ def run(args, report):
     with ExitStack() as stack:
         root = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='rogue-vps-test-')))
         if getattr(args,'pki_image',None):
-            sys.path.insert(0,str(SERVER_DIR.parent/'client/windows/acceptance'))
-            from desktop_fixture import credentials
+            from vps_server.desktop_fixture import credentials
             report['images'][args.pki_image] = command(['docker','image','inspect','--format','{{.Id}}',args.pki_image])
             def issue(at):
                 return stack.enter_context(credentials(at,SERVER_DIR/'provision.py',args.pki_image,command))

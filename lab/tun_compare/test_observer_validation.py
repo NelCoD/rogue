@@ -28,6 +28,13 @@ class ObserverValidationTests(unittest.TestCase):
         self.assertGreater(result['counts']['v1']['https'][HIGH],0)
         self.assertEqual(result['counts']['v2']['https'][HIGH],0)
 
+    def test_replay_rejects_unknown_runner(self):
+        plan=read_report(HOLDOUT/'plan.json')
+        plan['sources']['lab/tun_compare/run.py']='0'*64
+        with patch('observer_validation.read_report',return_value=plan):
+            with self.assertRaisesRegex(ValueError,'source digest changed'):
+                evaluate(HOLDOUT)
+
     def test_direct_http2_reproduces_pair(self):
         pilot=DATA/'pilot/rpc-2.json'
         old=endpoint_report([pilot],rules='v1')

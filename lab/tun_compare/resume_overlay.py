@@ -44,8 +44,8 @@ def spec(folder, name, files):
     return '-overlay=' + str(path)
 
 
-def specs(root, win, go):
-    client = spec(root, 'resume-client', [(win/'flow.go', CLIENT)])
+def specs(root, core, go):
+    client = spec(root, 'resume-client', [(core/'flow.go', CLIENT)])
     server = spec(root, 'resume-server', [
         (go/'main_linux.go', [('SessionTicketsDisabled: true', 'SessionTicketsDisabled: false')]),
         (go/'http_linux.go', SERVER)])

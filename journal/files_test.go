@@ -84,7 +84,7 @@ func TestHourlyRetentionWithoutTraffic(t *testing.T) {
 	t.Setenv("ROGUE_LOG_LEVEL", "INFO")
 	s := files{dir: t.TempDir(), component: "client"}
 	synctest.Test(t, func(t *testing.T) {
-		old := time.Now().Add(-retention + time.Minute).UTC().Format(timestamp)
+		old := time.Now().Add(-clientRetention + time.Minute).UTC().Format(timestamp)
 		line := fmt.Sprintf("{\"v\":1,\"ts\":%q,\"event\":\"connected\"}\n", old)
 		for _, i := range []int{0, archives} {
 			if err := os.WriteFile(s.path(i), []byte(line), 0600); err != nil {

@@ -13,7 +13,7 @@ import tempfile
 import time
 
 import run
-from run import ROOT, HERE, WIN, LINK, cmd, sha
+from run import ROOT, HERE, CORE, BENCH, LINK, cmd, sha
 from aligned import capture
 from app_fixture import WHEELS, SIZE, item
 from report_store import read_report
@@ -235,7 +235,7 @@ def collect(folder,cases):
     paths+=[ROOT/'lab'/f for f in ('traffic_detection/endpoints.py','traffic_detection/classify.py',
             'traffic_detection/prefixes.py','traffic_detection/references.json','aligned/observer.py',
             'aligned/capture.py','packet_capture.py')]
-    paths+=[ROOT/'requirements.txt',*(WIN/f for f in ('flow.go','flow_tcp.go','tun_bench_linux_test.go'))]
+    paths+=[ROOT/'requirements.txt',CORE/'flow.go',CORE/'flow_tcp.go',BENCH/'tun_bench_linux_test.go']
     sources={p.relative_to(ROOT).as_posix():sha(p) for p in paths}
     for case in cases:
         print('Measuring',case,flush=True)
@@ -244,7 +244,7 @@ def collect(folder,cases):
             arch=cmd(['docker','image','inspect','--format','{{.Architecture}}',images['gateway']])
             env=dict(os.environ,GOOS='linux',GOARCH=arch,CGO_ENABLED='0',GOWORK='off')
             cmd(['go','test','-c','-mod=readonly','-trimpath','-buildvcs=false','-o',str(root/'bench'),'.'],
-                cwd=WIN,env=env,timeout=120)
+                cwd=BENCH,env=env,timeout=120)
             with run.credentials(root,ROOT/'server/provision.py',images['pki'],cmd) as (deploy,peer,_):
                 report=dict(schema='rogue-real-app-v1',case=case,images=images,gateway=native,
                             sources=sources,client_sha256=sha(root/'bench'),cert_sha256=sha(deploy/'runtime/server.crt'))

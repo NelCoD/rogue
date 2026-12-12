@@ -160,7 +160,7 @@ def verify_storage(compose, project, report):
 
 
 def run(args, root, report):
-    from run import WIN, ROOT, cmd, credentials, ensure_project_unused, gateway_image, local_docker, sha, vps
+    from run import BENCH, ROOT, cmd, credentials, ensure_project_unused, gateway_image, local_docker, sha, vps
     local_docker()
     project = 'rogue-flows-'+secrets.token_hex(6)
     ensure_project_unused(project)
@@ -180,7 +180,7 @@ def run(args, root, report):
         raise ValueError('expected a verified Go gateway')
     exe = root/'bench'
     cmd(['go', 'test', '-c', '-trimpath', '-mod=readonly', '-buildvcs=false', '-o', str(exe), '.'],
-        env=env, cwd=WIN, timeout=180)
+        env=env, cwd=BENCH, timeout=180)
     report.update(project=project, server=native['binary'], client=sha(exe), fixture=sha(Path(__file__)))
     with credentials(root, ROOT/'server/provision.py', 'rogue-win-pki:c64665a', cmd) as (deploy, peer, _):
         doc, addr = vps.topology(image, probe_image, deploy, peer, vps.PUBLIC_FIXTURE,

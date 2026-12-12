@@ -11,7 +11,7 @@ from unittest.mock import patch
 import cycle
 from cycle_plan import LAB_SOURCES, plan, summarize
 import cycle_store as store
-from report_store import read_report
+from report_store import read_report, source_key
 
 SEED = 20261206
 
@@ -96,7 +96,7 @@ class OfflineCycleTests(unittest.TestCase):
         rogue = archived('rogue-loss')
         self.env = dict(docker=peer['docker'],machine='fixture',
                         images=dict(peers=peer['images'],rogue=rogue['images']),
-                        sources={k:peer['sources'][k] for k in LAB_SOURCES})
+                        sources={k:peer['sources'][source_key(peer['sources'], k)] for k in LAB_SOURCES})
         for obj,key,value in [(store,'ROOT',self.root),(cycle,'environment',lambda a:deepcopy(self.env)),
                               (cycle,'run_job',self.replay)]:
             stub = patch.object(obj,key,value)

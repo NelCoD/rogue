@@ -4,6 +4,17 @@ from pathlib import PurePosixPath
 from zipfile import ZipFile
 
 
+# Source names inside sealed reports are historical identifiers. Resolve
+# them only for lookup, without rewriting the report or opening these paths.
+def source_key(sources, path):
+    if path not in sources:
+        if path.startswith('client/core/'):
+            return 'client/windows/' + PurePosixPath(path).name
+        if path == 'lab/vps_server/desktop_fixture.py':
+            return 'client/windows/acceptance/desktop_fixture.py'
+    return path
+
+
 def read_bytes(path):
     """Preserve the original report paths. No extraction, including socket logs."""
     # A repeat may have its own subdirectory within a cycle.

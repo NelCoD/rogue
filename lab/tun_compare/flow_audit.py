@@ -7,7 +7,7 @@ import gzip
 import json
 from pathlib import Path
 
-from report_store import read_report
+from report_store import read_report, source_key
 from audit import direction
 from duplex import matrix
 from run import validate
@@ -130,10 +130,12 @@ def activity(reports,reference,sliding=False):
 def windows_result(report,reference):
     guest=report['guest']
     test=guest['test']
-    shared = ['client/windows/flow.go']
+    sources = reference['sources']
+    shared = [source_key(sources, 'client/core/flow.go')]
     # The first archived client kept its entire TCP path in flow.go.
-    if 'client/windows/flow_tcp.go' in reference['sources']:
-        shared.extend(['client/windows/flow_tcp.go', 'client/windows/netstack.go'])
+    tcp = source_key(sources, 'client/core/flow_tcp.go')
+    if tcp in sources:
+        shared.extend([tcp, source_key(sources, 'client/core/netstack.go')])
         if report.get('targets') != [1, 1]:
             raise ValueError('each Wintun target must confirm one connection')
     if (report['status']!='pass' or not report['cleanup'] or not report['paired']

@@ -4,14 +4,13 @@ from datetime import datetime, timedelta
 import json
 from pathlib import Path
 
-from report_store import read_report
+from report_store import read_report, source_key
 from audit import summarize
 from compare import COMMON
 from run import GROUPS
 
-REQUIRED = (*COMMON, 'client/windows/protocol.go','client/windows/split.go',
-            'client/windows/tun_bench_linux_test.go','server/compose.yaml',
-            'client/windows/acceptance/desktop_fixture.py')
+REQUIRED = (*COMMON, 'server/compose.yaml', 'client/core/protocol.go', 'client/core/split.go',
+            'client/core/bench/tun_bench_linux_test.go', 'lab/vps_server/desktop_fixture.py')
 
 
 def engine(report):
@@ -23,6 +22,7 @@ def compare_engines(reports):
     if not reports:
         raise ValueError('no measurements')
     ref = reports[0]
+    required = tuple(source_key(ref['sources'], path) for path in REQUIRED)
     seen = set()
     periods = []
     rows = []
@@ -32,7 +32,7 @@ def compare_engines(reports):
         if (report['group']!='ab' or report['observe'] or report['only'] or report.get('duplex')
                 or bool(report.get('shape_before'))!=bool(ref.get('shape_before'))
                 or any(report[k]!=ref[k] for k in ('docker','seconds','binary_sha256','go'))
-                or any(report['sources'][k]!=ref['sources'][k] for k in REQUIRED)
+                or any(report['sources'][k]!=ref['sources'][k] for k in required)
                 or report['images']['pki']!=ref['images']['pki']):
             raise ValueError('different client, workload or runtime')
         native = report.get('go_gateway')
