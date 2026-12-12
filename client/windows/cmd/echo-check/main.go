@@ -48,6 +48,10 @@ func check(network, addr string, n int, nat netip.Addr) error {
 		return err
 	}
 	if !bytes.Equal(reply, want) {
+		if len(reply) >= 4 && !bytes.Equal(reply[:4], want[:4]) {
+			return fmt.Errorf("%s from %s: echo observed %s, expected %s",
+				network, c.LocalAddr(), net.IP(reply[:4]), nat)
+		}
 		return errors.New("echo or observed NAT address mismatch")
 	}
 	if os.Getenv("ROGUE_TIMED_ECHO") == "1" {

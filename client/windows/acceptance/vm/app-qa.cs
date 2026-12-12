@@ -91,6 +91,12 @@ public static class WindowTest
             }
             Console.WriteLine("GUI profiles switched");
         }
+        string exception = Path.Combine(Path.GetTempPath(), "echo-check.exe");
+        bool testApps = form.GetType().GetField("apps", Fields) != null;
+        if (testApps) {
+            File.Copy(Path.Combine(install, "echo-check.exe"), exception);
+            RunChecked(Path.Combine(install, "rogue.exe"), "add-direct-app \"" + exception + "\"");
+        }
         foreach (string mode in new[] { "full", "ru-direct" }) {
             if (gear != null && !combo.Visible) gear.PerformClick();
             combo.SelectedIndex = mode == "full" ? 0 : 1;
@@ -116,6 +122,12 @@ public static class WindowTest
                 if (!echo.WaitForExit(50000) || echo.ExitCode != 0)
                     throw new Exception("VPN echo failed for " + mode);
             }
+            if (testApps) {
+                // Same basename, target and ports. Only the copy in %TEMP% must
+                // reach the echo service through the physical router's NAT.
+                RunChecked(exception, "10.246.3.10 10.246.3.4");
+                Console.WriteLine("GUI app exclusion verified " + mode);
+            }
             button.PerformClick();
             object off = await WaitFor(form, button, "stopped");
             if (gear != null && Read<object>(button, "State").ToString() != "Off")
@@ -123,6 +135,19 @@ public static class WindowTest
             if (Read<int>(off, "BlockCount") != 0 || !combo.Enabled)
                 throw new Exception("WFP or GUI did not reset");
             Console.WriteLine("GUI " + mode + " connected 4/4, echo verified, stopped 0/4");
+        }
+        if (testApps) {
+            RunChecked(Path.Combine(install, "rogue.exe"), "remove-direct-app \"" + exception + "\"");
+            File.Delete(exception);
+        }
+    }
+
+    static void RunChecked(string exe, string arguments)
+    {
+        using (var p = Process.Start(new ProcessStartInfo(exe, arguments) {
+            UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true })) {
+            if (!p.WaitForExit(50000)) throw new Exception("Timeout running " + Path.GetFileName(exe));
+            if (p.ExitCode != 0) throw new Exception(Path.GetFileName(exe) + " failed: " + p.StandardError.ReadToEnd());
         }
     }
 

@@ -115,7 +115,7 @@ func TestFlowFIN(t *testing.T) {
 }
 
 func TestFlowCapacityAndRecovery(t *testing.T) {
-	h := &webTunnel{parallel: new(webTunnel)}
+	h := &webTunnel{parallel: new(webTunnel), flowLimit: maxFlows}
 	metrics := new(clientMetrics)
 	d, err := newFlowDevice(t.Context(), nil, h, metrics)
 	if err != nil {
@@ -138,5 +138,41 @@ func TestFlowCapacityAndRecovery(t *testing.T) {
 	d.release(h)
 	if d.acquire() != h {
 		t.Fatal("primary slot lost")
+	}
+}
+
+func TestGatewayAdvertisedFlowLimit(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		values []string
+		want   int
+	}{
+		{"legacy", nil, 128}, {"current", []string{"256"}, 256},
+		{"smaller", []string{"64"}, 64}, {"larger", []string{"512"}, 256},
+		{"duplicate", []string{"256", "256"}, 128}, {"invalid", []string{"x"}, 128},
+		{"zero", []string{"0"}, 128},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			addr, cfg := testWebGateway(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				for _, v := range tc.values {
+					w.Header().Add("X-Rogue-Flow-Limit", v)
+				}
+				io.WriteString(w, flowGreeting)
+				w.(http.Flusher).Flush()
+				<-r.Context().Done()
+			}), true)
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			h := newWebTunnel(addr, cfg)
+			defer h.transport.CloseIdleConnections()
+			conn, err := h.packets(ctx, "/packets", nil, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer conn.Close()
+			if h.flowLimit != tc.want {
+				t.Fatalf("got flow limit %d, want %d", h.flowLimit, tc.want)
+			}
+		})
 	}
 }

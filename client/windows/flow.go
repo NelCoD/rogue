@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -19,9 +20,11 @@ import (
 )
 
 const (
-	flowVersion   = "tcp-fin-v1"
-	flowReadLimit = 16 << 10
-	flowGreeting  = "ROGUE-FLOWS-1\n"
+	flowVersion     = "tcp-fin-v1"
+	flowReadLimit   = 16 << 10
+	flowGreeting    = "ROGUE-FLOWS-1\n"
+	legacyFlowLimit = 128
+	maxFlows        = 256
 )
 
 var errIncompatibleGateway = errors.New("incompatible gateway: Rogue HTTP/2 flows v1 required")
@@ -84,7 +87,18 @@ type webTunnel struct {
 	peer      tls.Certificate
 	proof     string
 	parallel  *webTunnel
+	flowLimit int // Advertised by the authenticated primary /packets response.
 	observer  relayObserver
+}
+
+func gatewayFlowLimit(values []string) int {
+	if len(values) == 1 {
+		n, err := strconv.ParseUint(values[0], 10, 31)
+		if err == nil && n > 0 {
+			return min(int(n), maxFlows)
+		}
+	}
+	return legacyFlowLimit
 }
 
 // Only the primary tunnel exchanges diagnostics. Additional connections
@@ -125,7 +139,7 @@ func newWebTunnel(address string, config *tls.Config) *webTunnel {
 		TLSHandshakeTimeout: 8 * time.Second, DisableCompression: true,
 		HTTP2: &http.HTTP2Config{SendPingTimeout: 30 * time.Second, PingTimeout: 15 * time.Second, WriteByteTimeout: 30 * time.Second,
 			MaxReceiveBufferPerConnection: 4<<20 - 1, MaxReceiveBufferPerStream: 4<<20 - 1}},
-		url: "https://" + address}
+		url: "https://" + address, flowLimit: legacyFlowLimit}
 }
 
 // Only a concurrent application connection needs a second TCP congestion
@@ -255,6 +269,7 @@ func (h *webTunnel) packets(parent context.Context, path string, token []byte, f
 		return nil, err
 	}
 	if first == nil {
+		h.flowLimit = gatewayFlowLimit(resp.Header.Values("X-Rogue-Flow-Limit"))
 		h.peer = tls.Certificate{Certificate: [][]byte{resp.TLS.PeerCertificates[0].Raw}}
 		if err = h.enableParallel(resp.TLS); err != nil {
 			cancel()

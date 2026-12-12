@@ -235,7 +235,8 @@ def run(args, root, report):
             totals = end['totals']
             if (start['build_sha256'] != native['binary'] or not session['session_id']
                     or session['session_id'] != udp['session_id'] or session['session_id'] != end['session_id']
-                    or totals['tcp_peak'] != 128 or totals['parallel_streams'] < 127
+                    or start['flow_limit'] != 256 or start['request_limit'] != start['flow_limit'] + 2
+                    or totals['tcp_peak'] != start['flow_limit'] or totals['parallel_streams'] < start['flow_limit'] - 1
                     or not totals['received_bytes'] or not totals['sent_bytes']
                     or end['stats']['interval_ms'] != end['duration_ms']
                     or end['stats']['process_peak_rss_kib'] < end['stats']['rss_kib']

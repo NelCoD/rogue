@@ -18,6 +18,9 @@ def guest(op, timeout=60):
     p = subprocess.run([sys.executable, "/lab/machine.py", "guest", op, "--timeout", str(timeout)],
                        capture_output=True, timeout=timeout + 5)
     if p.returncode:
+        if op == "app-qa" and p.stdout.strip():
+            reply = json.loads(p.stdout)
+            raise RuntimeError(f"Windows GUI test: {reply.get('error', 'serial command failed')}")
         raise RuntimeError(f"No successful serial reply to {op}")
     return json.loads(p.stdout)["result"]
 
@@ -143,6 +146,13 @@ def run(report, save):
     prepare(use_vps, flows)
     if direct:
         refresh_console()
+        if flows:
+            # The router normally allows only the VPN uplink. The EXE test
+            # also needs a physical path to the same isolated echo service.
+            for protocol in ("tcp", "udp"):
+                subprocess.run(["nft", "add", "rule", "inet", "labvm", "forward",
+                                "iifname", "{", "tap-a", ",", "tap-b", "}", "oifname", "eth0",
+                                "ip", "daddr", "10.246.3.10", protocol, "dport", "16000", "accept"], check=True)
         # The container is attached only to the internal test network.
         subprocess.run(["ip", "addr", "add", "77.88.8.8/32", "dev", "lo"], check=True)
         if report["target"] == "direct-rate":

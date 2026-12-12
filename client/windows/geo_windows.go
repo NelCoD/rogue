@@ -18,6 +18,7 @@ type ipSpan struct{ First, Last uint32 }
 
 type directPlan struct {
 	ranges []ipSpan
+	apps   bool
 }
 
 func ipv4Number(addr netip.Addr) uint32 {

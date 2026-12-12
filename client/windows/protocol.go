@@ -34,6 +34,10 @@ func clientTLS(name string, ca, cert, key []byte) (*tls.Config, error) {
 }
 
 func validPacket(packet []byte, outbound bool) bool {
+	return packetForAddress(packet, outbound, device.Addr().As4())
+}
+
+func packetForAddress(packet []byte, outbound bool, addr [4]byte) bool {
 	if len(packet) < 20 || len(packet) > mtu || packet[0] != 0x45 ||
 		int(binary.BigEndian.Uint16(packet[2:4])) != len(packet) {
 		return false
@@ -47,7 +51,6 @@ func validPacket(packet []byte, outbound bool) bool {
 	if outbound {
 		offset = 12
 	}
-	addr := device.Addr().As4()
 	return bytes.Equal(packet[offset:offset+4], addr[:])
 }
 

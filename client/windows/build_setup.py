@@ -17,7 +17,7 @@ def build(archive, output):
         with zipfile.ZipFile(archive) as package:
             if package.testzip() is not None:
                 raise ValueError('corrupt client ZIP')
-            for name in ('gui/app.manifest', 'gui/RogueWindow.cs', 'gui/Appearance.cs', 'gui/Scene.png', 'setup.ps1'):
+            for name in ('gui/app.manifest', 'gui/RogueWindow.cs', 'gui/Appearance.cs', 'gui/AppExclusions.cs', 'gui/Scene.png', 'setup.ps1'):
                 if package.read(name) != (HERE / name).read_bytes():
                     raise ValueError('rebuild the client ZIP before compiling the installer')
             driver = hashlib.sha256(package.read('wintun.dll')).hexdigest()
@@ -33,7 +33,7 @@ def build(archive, output):
                          '/optimize+', '/codepage:65001', '/win32manifest:' + str(HERE / 'gui/app.manifest'),
                          '/r:System.dll', '/r:System.Core.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll']
                 subprocess.run([*flags, '/out:RogueVPN.exe', '/resource:' + str(HERE / 'gui/Scene.png') + ',Scene.png',
-                                HERE / 'gui/RogueWindow.cs', HERE / 'gui/Appearance.cs'], cwd=work, check=True)
+                                HERE / 'gui/RogueWindow.cs', HERE / 'gui/Appearance.cs', HERE / 'gui/AppExclusions.cs'], cwd=work, check=True)
                 payload.write(work / 'RogueVPN.exe', 'RogueVPN.exe')
         digest = hashlib.sha256((work / 'files.zip').read_bytes()).hexdigest()
         (work / 'Payload.cs').write_text('internal static class Payload { public const string Hash = "' +

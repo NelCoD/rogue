@@ -25,6 +25,7 @@ static const GUID protocol = {0x3971ef2b,0x623e,0x4f9a,{0x8c,0xb1,0x6e,0x79,0xb8
 static const GUID remotePort = {0xc35a604d,0xd22b,0x4e1a,{0x91,0xb4,0x68,0xf6,0x74,0xee,0x67,0x4b}};
 static const GUID localPort = {0x0c1ba1af,0x5765,0x453f,{0xaf,0x22,0xa8,0xf7,0x91,0xac,0x77,0x5b}};
 static const GUID appID = {0xd78e1e87,0x8644,0x4ea5,{0x94,0x37,0xd8,0x09,0xec,0xef,0xc9,0x71}};
+static const GUID localIP = {0xd9ee00de,0xc1ef,0x4617,{0xbf,0xe3,0xff,0xd8,0xf5,0xa0,0x89,0x57}};
 
 static GUID blockKey(unsigned layer) {
     GUID key = sublayer;
@@ -158,6 +159,102 @@ cleanup:
 }
 
 __declspec(dllexport) DWORD WINAPI GuardClose(HANDLE engine) { return FwpmEngineClose0(engine); }
+
+// MinGW's provider context predates FWPM_PROVIDER_CONTEXT3. Its fixed fields
+// and pointer-sized union have the same x64 ABI. Load the new API on demand.
+typedef struct { UINT32 type; FWP_VALUE0 value; } ROUTE_SETTING;
+typedef struct { UINT32 count; ROUTE_SETTING *settings; } ROUTE_SETTINGS;
+typedef DWORD (WINAPI *ADD_POLICY)(HANDLE, const FWPM_PROVIDER_CONTEXT0 *, FWP_IP_VERSION,
+                                   UINT64, UINT32, const FWPM_FILTER_CONDITION0 *, PSECURITY_DESCRIPTOR);
+
+__declspec(dllexport) DWORD WINAPI GuardApps(UINT64 tun, UINT32 source, const wchar_t **paths,
+                                            UINT32 count, HANDLE *result) {
+    ADD_POLICY addPolicy = (ADD_POLICY)(void *)GetProcAddress(GetModuleHandleW(L"fwpuclnt.dll"),
+                                                              "FwpmConnectionPolicyAdd0");
+    if (!addPolicy) return ERROR_NOT_SUPPORTED;
+    HANDLE engine = NULL;
+    DWORD err = openEngine(TRUE, &engine);
+    if (err) return err;
+    err = FwpmTransactionBegin0(engine, 0);
+    if (err) { FwpmEngineClose0(engine); return err; }
+
+    ROUTE_SETTING route[2] = {0};
+    route[0].type = 0; // FWP_NETWORK_CONNECTION_POLICY_SOURCE_ADDRESS
+    route[0].value.type = FWP_UINT32;
+    // The TCP/IP route setting takes an IN_ADDR in network byte order.
+    // The WFP address condition below takes the host-order UINT32.
+    route[0].value.uint32 = _byteswap_ulong(source);
+    route[1].type = 1; // FWP_NETWORK_CONNECTION_POLICY_NEXT_HOP_INTERFACE
+    route[1].value.type = FWP_UINT64;
+    route[1].value.uint64 = &tun;
+    ROUTE_SETTINGS settings = {2, route};
+    FWPM_PROVIDER_CONTEXT0 context = {0};
+    context.displayData.name = L"Rogue VPN application route";
+    context.type = (FWPM_PROVIDER_CONTEXT_TYPE)13; // FWPM_NETWORK_CONNECTION_POLICY_CONTEXT
+    context.dataBuffer = (FWP_BYTE_BLOB *)&settings;
+
+    // Override the general Wintun permit (12) for the secondary source.
+    // Only the listed app IDs may open a flow with this address (15).
+    FWPM_FILTER_CONDITION0 gate[] = {number(localIP, FWP_UINT32, source), number(appID, FWP_BYTE_BLOB_TYPE, 0)};
+    err = addWeighted(engine, CONNECT4, gate, 1, 14, FALSE);
+    FWP_V4_ADDR_AND_MASK loop = {0x7f000000, 0xff000000};
+    FWPM_FILTER_CONDITION0 match[] = {
+        number(appID, FWP_BYTE_BLOB_TYPE, 0), number(protocol, FWP_UINT8, 0),
+        number(remotePort, FWP_UINT16, 53), number(remoteIP, FWP_V4_ADDR_MASK, 0)
+    };
+    match[2].matchType = match[3].matchType = FWP_MATCH_NOT_EQUAL;
+    match[3].conditionValue.v4AddrMask = &loop;
+    for (UINT32 i = 0; !err && i < count; ++i) {
+        FWP_BYTE_BLOB *app = NULL;
+        err = FwpmGetAppIdFromFileName0(paths[i], &app);
+        if (err) break;
+        gate[1].conditionValue.byteBlob = match[0].conditionValue.byteBlob = app;
+        err = addWeighted(engine, CONNECT4, gate, 2, 15, TRUE);
+        const UINT8 protocols[] = {IPPROTO_TCP, IPPROTO_UDP};
+        for (unsigned j = 0; !err && j < 2; ++j) {
+            match[1].conditionValue.uint8 = protocols[j];
+            err = UuidCreate(&context.providerContextKey);
+            if (!err || err == RPC_S_UUID_LOCAL_ONLY)
+                err = addPolicy(engine, &context, FWP_IP_VERSION_V4, 1, 4, match, NULL);
+        }
+        FwpmFreeMemory0((void **)&app);
+    }
+    if (!err) err = FwpmTransactionCommit0(engine);
+    else FwpmTransactionAbort0(engine);
+    if (err) FwpmEngineClose0(engine);
+    else *result = engine;
+    return err;
+}
+
+__declspec(dllexport) DWORD WINAPI GuardAppSocket(UINT64 luid, UINT32 ip, UINT8 proto,
+        UINT16 local, UINT16 remote, const wchar_t *exe, HANDLE *result) {
+    if (!luid || !local || !remote || remote == 53 ||
+        (proto != IPPROTO_TCP && proto != IPPROTO_UDP)) return ERROR_INVALID_PARAMETER;
+    FWP_BYTE_BLOB *app = NULL;
+    DWORD err = FwpmGetAppIdFromFileName0(exe, &app);
+    if (err) return err;
+    HANDLE engine = NULL;
+    err = openEngine(TRUE, &engine);
+    if (!err) err = FwpmTransactionBegin0(engine, 0);
+    if (!err) {
+        FWPM_FILTER_CONDITION0 c[] = {
+            number(luidField, FWP_UINT64, 0), number(remoteIP, FWP_UINT32, ip),
+            number(protocol, FWP_UINT8, proto), number(localPort, FWP_UINT16, local),
+            number(remotePort, FWP_UINT16, remote), number(appID, FWP_BYTE_BLOB_TYPE, 0)
+        };
+        c[0].conditionValue.uint64 = &luid;
+        c[5].conditionValue.byteBlob = app;
+        err = addWeighted(engine, PACKET4, c, 2, 8, TRUE);
+        if (!err) err = addWeighted(engine, TRANSPORT4, c, 5, 8, TRUE);
+        if (!err) err = addWeighted(engine, CONNECT4, c, 6, 8, TRUE);
+        if (!err) err = FwpmTransactionCommit0(engine);
+        else FwpmTransactionAbort0(engine);
+    }
+    FwpmFreeMemory0((void **)&app);
+    if (err && engine) FwpmEngineClose0(engine);
+    if (!err) *result = engine;
+    return err;
+}
 
 // One dynamic session per uplink. Existing permits (12) for the tunnel,
 // gateway process and DHCP precede the port-53 deny (10), RU permits (8)

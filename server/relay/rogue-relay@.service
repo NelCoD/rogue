@@ -1,0 +1,14 @@
+[Unit]
+Description=Forward Rogue TCP port %i to its gateway
+Requires=rogue-relay@%i.socket
+After=network-online.target rogue-relay@%i.socket
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/rogue-relay/%i.conf
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd ${ROGUE_UPSTREAM}
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

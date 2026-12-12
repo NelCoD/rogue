@@ -163,15 +163,20 @@ func (d *directSession) sync(ctx context.Context) error {
 		return err
 	}
 	var h windows.Handle
-	if err := d.owner.guardCall("GuardDirect", uintptr(path.LUID), uintptr(unsafe.Pointer(&d.plan.ranges[0])),
-		uintptr(len(d.plan.ranges)), uintptr(unsafe.Pointer(&h))); err != nil {
-		return err
+	if len(d.plan.ranges) > 0 {
+		if err := d.owner.guardCall("GuardDirect", uintptr(path.LUID), uintptr(unsafe.Pointer(&d.plan.ranges[0])),
+			uintptr(len(d.plan.ranges)), uintptr(unsafe.Pointer(&h))); err != nil {
+			return err
+		}
 	}
 	d.path, d.guard = path, h
 	startupMark("direct_wfp")
 	d.bridge, err = newDirectBridge(ctx, d.dev, d.plan, iface.InterfaceIndex, d.metrics)
 	if err != nil {
 		return err
+	}
+	if d.plan.apps {
+		d.bridge.appDial = d.appDial
 	}
 	d.bridge.idle()
 	startupMark("direct_stack")

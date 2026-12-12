@@ -89,13 +89,20 @@ function Run-Lab($cmd) {
                 '/r:System.Core.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',(Join-Path $pkg 'app-qa.cs'))
             if ($build.code) { return @{tests=$tests; gui=$build} }
             $log = "$root\app-qa.log"
+            $beforePolicies = [string](netsh interface ipv4 show global | Select-String 'Route Policies\s*:')
             $runner = Start-Process $driver -PassThru -WindowStyle Hidden -RedirectStandardOutput $log
             $null = $runner.Handle
-            if ($runner.WaitForExit(155000)) {
-                $gui = @{code=$runner.ExitCode; output=[IO.File]::ReadAllText($log)}
-            } else {
+            $finished = $runner.WaitForExit(155000)
+            if (-not $finished) {
                 $runner.Kill()
-                $gui = @{code=1; output="GUI timeout. $([IO.File]::ReadAllText($log)) $((Native $cli @('status')).output)"}
+                $runner.WaitForExit()
+            }
+            # A failing test can leave a worker holding the inherited log handle.
+            $text = [string](Get-Content -LiteralPath $log -Raw)
+            $gui = @{code=$runner.ExitCode; output=$text}
+            if (-not $finished) { $gui = @{code=1; output="GUI timeout. $text $((Native $cli @('status')).output)"} }
+            if ($gui.code -eq 0 -and $beforePolicies -ne [string](netsh interface ipv4 show global | Select-String 'Route Policies\s*:')) {
+                $gui = @{code=1; output="$text IPv4 route policy setting was not restored"}
             }
             return @{tests=$tests; gui=$gui; sha256=(Get-FileHash (Join-Path $pkg 'flow-test.exe')).Hash}
         }

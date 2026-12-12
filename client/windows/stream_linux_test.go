@@ -115,7 +115,7 @@ func TestStreamLoop(t *testing.T) {
 		conns[i] = connect(ip, port, source)
 		echo(conns[i])
 	}
-	// With 128 live requests, pairing UDP still needs a reserved slot.
+	// With all application slots in use, pairing UDP still needs a reserved slot.
 	udp, err := net.DialTimeout("udp4", first+":12000", time.Second)
 	if err != nil {
 		t.Fatal(err)
@@ -156,7 +156,7 @@ func TestStreamLoop(t *testing.T) {
 		}
 		c.Close()
 	}
-	t.Log("128 concurrent flows, three tuples sharing a source port, overflow RST and UDP at capacity")
+	t.Logf("%d concurrent flows, three tuples sharing a source port, overflow RST and UDP at capacity", maxFlows)
 	c := connect(second, 53, 0)
 	query := []byte{0, 28, 0x42, 0x17, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 5, 'r', 'o', 'g', 'u', 'e', 4, 't', 'e', 's', 't', 0, 0, 1, 0, 1}
 	if _, err = c.Write(query); err != nil {

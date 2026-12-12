@@ -42,6 +42,11 @@ internal sealed partial class RogueWindow : Form
     private readonly Button addProfile = new Button();
     private readonly System.Collections.Generic.List<string> profileIds = new System.Collections.Generic.List<string>();
     private DateTime? profileStamp;
+    private DateTime? appsStamp;
+    private readonly ListBox apps = new ListBox { HorizontalScrollbar = true, IntegralHeight = false };
+    private readonly Button running = new Button { Text = "Из запущенных…" };
+    private readonly Button browse = new Button { Text = "Выбрать EXE…" };
+    private readonly Button removeApp = new Button { Text = "Удалить" };
     private readonly ComboBox mode = new ComboBox();
     private int preferredMode;
     private readonly Label heading = new Label();
@@ -64,6 +69,10 @@ internal sealed partial class RogueWindow : Form
         profile = Path.Combine(installDir, "state", "profile.dpapi");
         preference = Path.Combine(installDir, "state", "gui-mode");
         InitializeAppearance();
+        running.Click += async delegate { await ChangeAppAsync(running); };
+        browse.Click += async delegate { await ChangeAppAsync(browse); };
+        removeApp.Click += async delegate { await ChangeAppAsync(removeApp); };
+        apps.SelectedIndexChanged += delegate { removeApp.Enabled = browse.Enabled && apps.SelectedIndex >= 0; };
         profiles.AccessibleName = "Профиль VPN";
         profiles.DropDownStyle = ComboBoxStyle.DropDownList;
         profiles.DropDownWidth = Px(420);
@@ -171,6 +180,16 @@ internal sealed partial class RogueWindow : Form
         }
         status = new VpnStatus(await RunCli("status"));
         if (IsDisposed) return;
+        DateTime appTime = File.GetLastWriteTimeUtc(Path.Combine(Path.GetDirectoryName(profile), "direct-apps.json"));
+        if (appsStamp != appTime) {
+            try {
+                string paths = await RunCli("direct-apps");
+                if (IsDisposed) return;
+                apps.Items.Clear();
+                apps.Items.AddRange(paths.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
+                appsStamp = appTime;
+            } catch (Exception ex) { lastError = ex.Message; }
+        }
         DateTime stamp = File.GetLastWriteTimeUtc(profile);
         if (profileStamp == stamp) return;
         string listing;
@@ -223,6 +242,7 @@ internal sealed partial class RogueWindow : Form
     {
         if (IsDisposed || actionPending || status == null || status.CanDisconnect || worker != null) return;
         actionPending = true;
+        EnableAppEditing(false);
         toggle.Enabled = mode.Enabled = profiles.Enabled = addProfile.Enabled = false;
         await commands.WaitAsync();
         try {
@@ -274,6 +294,7 @@ internal sealed partial class RogueWindow : Form
         if (pressed)
         {
             actionPending = true;
+            EnableAppEditing(false);
             toggle.Enabled = false;
             SetLight(Light.Waiting);
             mode.Enabled = profiles.Enabled = addProfile.Enabled = false;
@@ -302,6 +323,7 @@ internal sealed partial class RogueWindow : Form
             if (!IsDisposed)
             {
                 heading.Text = "Состояние неизвестно";
+                EnableAppEditing(false);
                 mode.Enabled = profiles.Enabled = addProfile.Enabled = false;
                 detail.Text = File.Exists(cli) ? ex.Message : "Установите консольный клиент Rogue VPN.";
                 toggle.Enabled = false;
@@ -322,6 +344,7 @@ internal sealed partial class RogueWindow : Form
         toggle.Enabled = !pending;
         mode.Enabled = !pending && !status.CanDisconnect;
         addProfile.Enabled = mode.Enabled && worker == null;
+        EnableAppEditing(addProfile.Enabled && appsStamp.HasValue);
         profiles.Enabled = addProfile.Enabled && profileIds.Count > 1;
         mode.Visible = status.Mode != "split";
         mode.SelectedIndex = status.Mode == "ru-direct" ? 1 : status.Mode == "full" ? 0 : preferredMode;
@@ -364,6 +387,10 @@ internal sealed partial class RogueWindow : Form
                 detail.Text = lastError + " Для снятия блокировки нажмите кнопку питания.";
             else
                 detail.Text = lastError;
+        }
+        else if (apps.Items.Count > 0 && status.Mode != "split" &&
+                 (status.Phase == "connected" || (status.Phase == "stopped" && !status.HasFilters))) {
+            detail.Text += " Приложений в исключениях: " + apps.Items.Count + ".";
         }
         UpdateAppearance(light, !String.IsNullOrEmpty(lastError) || status.Phase == "incomplete" ||
                          (status.Phase == "stopped" && status.HasFilters));

@@ -22,7 +22,7 @@ import (
 	"rogue.local/journal"
 )
 
-const usage = "rogue import PROFILE.json | profiles | select-profile ID | connect split | connect full | connect ru-direct | status | disconnect"
+const usage = "rogue import PROFILE.json | profiles | select-profile ID | direct-apps | add-direct-app EXE | remove-direct-app EXE | connect split | connect full | connect ru-direct | status | disconnect"
 const allBlocks = 4
 
 // Opt-in monotonic timestamps, with no addresses, profile fields or payloads.
@@ -104,6 +104,13 @@ func (s *installation) connect(ctx context.Context, mode string) (result error) 
 		}
 	}
 	protected := mode != "split"
+	var apps []string
+	if protected {
+		apps, err = s.directApps()
+		if err != nil {
+			return err
+		}
+	}
 	startupMark("geo")
 	diag.startup.ProfileUS = time.Since(phase).Microseconds()
 	phase = time.Now()
@@ -126,6 +133,9 @@ func (s *installation) connect(ctx context.Context, mode string) (result error) 
 	startupMark("blocks")
 	diag.startup.PolicyUS = time.Since(phase).Microseconds()
 	stage = "routes"
+	if err := s.restoreRoutePolicies(); err != nil {
+		return err
+	}
 	if err := s.cleanupDirect(); err != nil {
 		return err
 	}
@@ -186,6 +196,24 @@ func (s *installation) connect(ctx context.Context, mode string) (result error) 
 	diag.startup.AdapterUS += time.Since(phase).Microseconds()
 	startupMark("tunnel")
 	tun := ring{session, &diag.metrics}
+	if len(apps) > 0 {
+		stage = "wfp"
+		h, err := s.startAppPolicy(winipcfg.LUID(a.LUID()), apps)
+		if err != nil {
+			return fmt.Errorf("application exclusions: %w", err)
+		}
+		if h != 0 {
+			defer func() { closeErr = errors.Join(closeErr, s.guardCall("GuardClose", uintptr(h))) }()
+			if err := s.enableRoutePolicies(); err != nil {
+				return err
+			}
+			defer func() { closeErr = errors.Join(closeErr, s.restoreRoutePolicies()) }()
+			if plan == nil {
+				plan = new(directPlan)
+			}
+			plan.apps = true
+		}
+	}
 	var direct *directSession
 	if plan != nil {
 		direct = &directSession{owner: s, plan: plan, tun: winipcfg.LUID(a.LUID()), dev: tun, metrics: &diag.metrics}
@@ -343,6 +371,9 @@ func (s *installation) disconnect() error {
 				logWindowsError(log, "adapter_error", "", "cleanup", err)
 				return err
 			}
+			if err := s.restoreRoutePolicies(); err != nil {
+				return err
+			}
 			count, err := s.policy(2)
 			logPolicy(log, "", "cleanup", 0, count, err)
 			if err != nil {
@@ -424,6 +455,12 @@ func command(args []string) error {
 			return s.status()
 		case "profiles":
 			return s.listProfiles(os.Stdout)
+		case "direct-apps":
+			paths, err := s.directApps()
+			for _, path := range paths {
+				fmt.Println(path)
+			}
+			return err
 		}
 	}
 	if len(args) != 2 {
@@ -439,6 +476,8 @@ func command(args []string) error {
 		return s.importFile(args[1])
 	case "select-profile":
 		return s.selectProfile(args[1])
+	case "add-direct-app", "remove-direct-app":
+		return s.changeApp(args[1], args[0] == "add-direct-app")
 	case "connect":
 		if args[1] != "split" && args[1] != "full" && args[1] != "ru-direct" {
 			return errors.New(usage)

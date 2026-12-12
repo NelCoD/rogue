@@ -15,11 +15,12 @@ function Install-Gui {
     $compiler = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) "csc.exe"
     $source = Join-Path $PSScriptRoot "gui\RogueWindow.cs"
     $appearance = Join-Path $PSScriptRoot "gui\Appearance.cs"
+    $appExclusions = Join-Path $PSScriptRoot "gui\AppExclusions.cs"
     $scene = Join-Path $PSScriptRoot "gui\Scene.png"
     $manifest = Join-Path $PSScriptRoot "gui\app.manifest"
     $pending = Join-Path $dest ("RogueVPN-" + [Guid]::NewGuid().ToString("N") + ".exe")
     try {
-        & $compiler /noconfig /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/win32manifest:$manifest" "/out:$pending" "/resource:$scene,Scene.png" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll $source $appearance
+        & $compiler /noconfig /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/win32manifest:$manifest" "/out:$pending" "/resource:$scene,Scene.png" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll $source $appearance $appExclusions
         if ($LASTEXITCODE -ne 0) { throw "Could not build RogueVPN.exe." }
         if (Test-Path -LiteralPath $guiExe) {
             # The previous executable stays intact if the user still has it open.

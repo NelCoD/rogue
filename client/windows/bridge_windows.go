@@ -31,6 +31,7 @@ type directBridge struct {
 	metrics *clientMetrics
 	index   uint32
 	dialer  net.Dialer
+	appDial func(context.Context, string, string) (net.Conn, func(), error)
 	*localStack
 	write    sync.Mutex
 	stopIdle func()
@@ -105,7 +106,7 @@ func (b *directBridge) ReadPacket(ctx context.Context, dst []byte, wait bool) (i
 			return n, err
 		}
 		p := dst[:n]
-		if !validPacket(p, true) || !b.plan.contains(binary.BigEndian.Uint32(p[16:20])) {
+		if !b.directPacket(p, true) {
 			return n, nil
 		}
 		b.metrics.directPath().sent.Add(uint64(n))
@@ -121,6 +122,20 @@ func (b *directBridge) ReadPacket(ctx context.Context, dst []byte, wait bool) (i
 		}
 	}
 	return 0, ctx.Err()
+}
+
+func (b *directBridge) directPacket(p []byte, outbound bool) bool {
+	if b.plan.apps && packetForAddress(p, outbound, appSource.As4()) {
+		return p[9] == 6 || p[9] == 17
+	}
+	if !validPacket(p, outbound) {
+		return false
+	}
+	offset := 12
+	if outbound {
+		offset = 16
+	}
+	return b.plan.contains(binary.BigEndian.Uint32(p[offset:]))
 }
 
 func (b *directBridge) WritePacket(p []byte) error {
@@ -152,7 +167,7 @@ func (b *directBridge) responses() {
 		view := pkt.ToView()
 		pkt.DecRef()
 		p := view.AsSlice()
-		if validPacket(p, false) && b.plan.contains(binary.BigEndian.Uint32(p[12:16])) {
+		if b.directPacket(p, false) {
 			b.writeDirect(p)
 		}
 		view.Release()
@@ -184,10 +199,20 @@ func (b *directBridge) release(pool chan struct{}) {
 
 func (b *directBridge) target(id stack.TransportEndpointID) (string, bool) {
 	addr := netip.AddrFrom4(id.LocalAddress.As4())
-	if id.LocalPort == 0 || id.LocalPort == 53 || !b.plan.contains(ipv4Number(addr)) {
+	app := b.plan.apps && id.RemoteAddress.Len() == 4 && id.RemoteAddress.As4() == appSource.As4()
+	if id.LocalPort == 0 || id.LocalPort == 53 || !(app && addr.IsGlobalUnicast() || b.plan.contains(ipv4Number(addr))) {
 		return "", false
 	}
 	return netip.AddrPortFrom(addr, id.LocalPort).String(), true
+}
+
+func (b *directBridge) dial(network, target string) (net.Conn, func(), error) {
+	addr := netip.MustParseAddrPort(target).Addr()
+	if b.plan.contains(ipv4Number(addr)) {
+		conn, err := b.dialer.DialContext(b.ctx, network, target)
+		return conn, func() {}, err
+	}
+	return b.appDial(b.ctx, network, target)
 }
 
 func (b *directBridge) tcp(r *tcp.ForwarderRequest) {
@@ -197,13 +222,14 @@ func (b *directBridge) tcp(r *tcp.ForwarderRequest) {
 		return
 	}
 	defer b.release(b.slots)
-	remote, err := b.dialer.DialContext(b.ctx, "tcp4", target)
+	remote, releasePermit, err := b.dial("tcp4", target)
 	if err != nil {
 		b.directError()
 		r.Complete(true)
 		return
 	}
 	defer remote.Close()
+	defer releasePermit()
 	var q waiter.Queue
 	ep, e := r.CreateEndpoint(&q)
 	r.Complete(e != nil)
@@ -253,13 +279,14 @@ func (b *directBridge) udp(r *udp.ForwarderRequest) bool {
 		defer b.release(b.slots)
 		local := gonet.NewUDPConn(&q, ep)
 		defer local.Close()
-		remote, err := b.dialer.DialContext(b.ctx, "udp4", target)
+		remote, releasePermit, err := b.dial("udp4", target)
 		if err != nil {
 			b.directError()
 			return
 		}
 		b.metrics.directPath().udp.Add(1)
 		defer remote.Close()
+		defer releasePermit()
 		stop := context.AfterFunc(b.ctx, func() { remote.Close(); local.Close() })
 		defer stop()
 		// Keep packet boundaries, including zero-byte and fragmented UDP.

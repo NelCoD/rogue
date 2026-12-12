@@ -14,7 +14,7 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 WINTUN_SHA = '07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51'
 INSTALLER_FILES = ('README.md', 'profile.example.json', 'setup.ps1',
-                   'gui/RogueWindow.cs', 'gui/Appearance.cs', 'gui/Scene.png', 'gui/app.manifest')
+                   'gui/RogueWindow.cs', 'gui/Appearance.cs', 'gui/AppExclusions.cs', 'gui/Scene.png', 'gui/app.manifest')
 
 
 def build(archive, output):
@@ -43,7 +43,7 @@ def build(archive, output):
         for target, name in [('.', 'rogue.exe'),('./cmd/echo-check','echo-check.exe')]:
             go('build','-mod=readonly','-trimpath','-buildvcs=false','-ldflags=-s -w','-o',str(stage/name),target)
         subprocess.run(['zig','cc','-target','x86_64-windows-gnu','-O2','-Wall','-Werror','-g0','-s',
-                        '-shared',str(HERE/'guard/guard.c'),'-lfwpuclnt','-o',str(stage/'rogue-guard.dll')],check=True)
+                        '-shared',str(HERE/'guard/guard.c'),'-lfwpuclnt','-lrpcrt4','-o',str(stage/'rogue-guard.dll')],check=True)
         for name in ('rogue.exe','echo-check.exe','rogue-guard.dll','wintun.dll'):
             pe = (stage/name).read_bytes()
             offset, = struct.unpack_from('<I',pe,0x3c)

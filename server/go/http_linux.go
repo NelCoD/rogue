@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"strconv"
 	"strings"
 	"time"
 
@@ -22,7 +23,7 @@ import (
 )
 
 const (
-	maxFlows    = 128
+	maxFlows    = 256
 	maxRequests = maxFlows + 2 // Reserve /packets and /datagrams under load.
 	flowVersion = "tcp-fin-v1"
 )
@@ -217,6 +218,7 @@ func (g *gateway) packetRequest(w http.ResponseWriter, r *http.Request, c *tls.C
 		return
 	}
 	s = newSession(fd, c, g.policy, g.mode)
+	w.Header().Set("X-Rogue-Flow-Limit", strconv.Itoa(maxFlows))
 	s.begin(g, requested, r.Header, w.Header())
 	g.active = s
 	g.mu.Unlock()

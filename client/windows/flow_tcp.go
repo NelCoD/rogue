@@ -15,8 +15,6 @@ import (
 	"gvisor.dev/gvisor/pkg/waiter"
 )
 
-const maxFlows = 128
-
 var errFlowOpenTimeout = errors.New("flow open timeout")
 var errApplicationReset = errors.New("application reset")
 
@@ -132,7 +130,7 @@ func (d *flowDevice) acquire() *webTunnel {
 	if d.ctx.Err() != nil {
 		return nil
 	}
-	if d.active >= maxFlows {
+	if d.active >= d.primary.flowLimit {
 		d.metrics.mu.Lock()
 		d.metrics.openReasons.Capacity++
 		d.metrics.mu.Unlock()

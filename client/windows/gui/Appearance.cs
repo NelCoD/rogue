@@ -66,12 +66,20 @@ internal sealed partial class RogueWindow
         StyleButton(addProfile);
         var modeLabel = SectionLabel("Режим подключения", 282);
         mode.SetBounds(Px(28), Px(312), Px(364), Px(32));
+        var appsLabel = SectionLabel("Приложения напрямую", 366);
+        apps.AccessibleName = appsLabel.Text;
+        apps.SetBounds(Px(28), Px(394), Px(364), Px(80));
+        running.SetBounds(Px(28), Px(484), Px(142), Px(36));
+        browse.SetBounds(Px(175), Px(484), Px(131), Px(36));
+        removeApp.SetBounds(Px(311), Px(484), Px(81), Px(36));
+        foreach (var button in new[] { running, browse, removeApp }) StyleButton(button);
+        EnableAppEditing(false);
         settings.VisibleChanged += delegate { modeLabel.Visible = mode.Visible; };
         mode.VisibleChanged += delegate { modeLabel.Visible = mode.Visible; };
         minimize.Click += delegate { WindowState = FormWindowState.Minimized; };
         close.Click += delegate { Close(); };
         settings.Controls.AddRange(new Control[] { heading, detail, profileLabel, profiles, addProfile,
-                                                  modeLabel, mode });
+                                                  modeLabel, mode, appsLabel, apps, running, browse, removeApp });
         Controls.AddRange(new Control[] { toggle, gear, minimize, close, settings, title });
         animation.Tick += Animate;
         Resize += delegate { SyncAnimation(); };
