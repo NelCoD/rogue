@@ -1,4 +1,4 @@
-// Independent socket application for lab/vps_server/fixture.py serve.
+// Independent socket application for tests/vps_server/fixture.py serve.
 package main
 
 import (

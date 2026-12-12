@@ -75,7 +75,7 @@ JSON кодируется в UTF-8. Используется Base64 URL без �
 python client/betty/build_windows.py
 ```
 
-Результат — `dist/betty-x64.msi` и `dist/betty-profile.exe`. Скрипт не подписывает пакет и не устанавливает его. [Приёмка MSI](../../lab/tun_compare/windows/README.md) выполняется в изолированной Windows 11.
+Результат — `dist/betty-x64.msi` и `dist/betty-profile.exe`. Скрипт не подписывает пакет и не устанавливает его. [Приёмка MSI](../../tests/acceptance/windows/README.md) выполняется в изолированной Windows 11.
 
 ## Журналы Betty и шлюза
 

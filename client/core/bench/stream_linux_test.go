@@ -19,7 +19,7 @@ import (
 	"rogue.local/core"
 )
 
-// lab/tun_compare/flows_qa.py mounts an ephemeral identity and passes a TUN
+// tests/acceptance/flows_qa.py mounts an ephemeral identity and passes a TUN
 // with three /32 routes inside an internal network with no default route.
 func TestStreamLoop(t *testing.T) {
 	if os.Getenv("ROGUE_LOOP_TUN") != "1" {
