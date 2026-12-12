@@ -39,7 +39,7 @@ def run():
             finished.append(dict(sent=data['sent'], received=data['received'], flows=data['flows'],
                                  samples=data['samples'], reviews=reviews(rows), invalid=data['invalid'],
                                  rtt_ms=data['rtt_ms'], missed=data['missed'], offloaded=data['offloaded'],
-                                 unknown_length=data['unknown_length']))
+                                 unknown_length=data['unknown_length'], estimated=data['estimated']))
 
     def observe(address):
         try:

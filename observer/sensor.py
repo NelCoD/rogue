@@ -35,6 +35,7 @@ class Flow:
     start_seq: int | None = None
     samples: int = 0
     udp: UdpHandshakeEvidence = field(default_factory=UdpHandshakeEvidence)
+    pending: dict = field(default_factory=dict)
 
     def metadata(self):
         row = dict(flow_id=self.number, transport=self.proto)
@@ -54,7 +55,7 @@ class Window:
         self.by_tuple = {}
         self.groups = {}
         self.nflows = self.resets = self.invalid = self.untracked = self.samples = 0
-        self.missed = self.offloaded = self.unknown_length = self.last = 0
+        self.missed = self.offloaded = self.unknown_length = self.estimated = self.last = 0
         self.rtt = []
         self.bytes = [0, 0]
         self.packets = 0
@@ -75,6 +76,7 @@ class Window:
         offset = (buf[0] & 15) * 4
         size, frag = struct.unpack_from('!HxxH', buf, 2)
         tcp = buf[9] == 6
+        unknown = nic and tcp and size == 0
         # With LSO a zero IPv4 length only provides a lower bound. For normal
         # segments the declared length remains valid beyond the captured prefix.
         if nic and tcp and (not size or size > 1500):
@@ -100,7 +102,8 @@ class Window:
         elapsed = self.last = max(self.last, ns - self.start)
         self.bytes[incoming] += size
         self.packets += 1
-        self.series[min(INTERVAL - 1, elapsed // 1_000_000_000)][incoming] += size
+        bucket = min(INTERVAL - 1, elapsed // 1_000_000_000)
+        self.series[bucket][incoming] += size
         if flags & 4:
             self.resets += 1
         key = (remote, buf[9], b, a) if incoming else (remote, buf[9], a, b)
@@ -124,6 +127,27 @@ class Window:
                 self.rtt.append((elapsed - flow.syn) / 1e6)
                 flow.syn, flow.opened = None, True
 
+        # TCP LSO may leave Total Length zero. The next local sequence in
+        # this direction gives a bounded estimate, not a wire packet size.
+        # Never persist sequence values or mutate a previously emitted snapshot.
+        samples = self.groups[remote][1]
+        if tcp and (unknown or incoming in flow.pending):
+            current = struct.unpack_from('!I', buf, offset + 4)[0]
+            prior = flow.pending.pop(incoming, None)
+            if prior and not flags & 6:
+                previous, prefix, headers, slot, index = prior
+                estimate = headers + ((current - previous) & 0xffffffff)
+                if prefix <= estimate <= 65535:
+                    self.estimated += 1
+                    self.bytes[incoming] += estimate - prefix
+                    self.series[slot][incoming] += estimate - prefix
+                    if index is not None:
+                        samples[index] = dict(samples[index], ip_bytes=estimate,
+                                              tcp_payload_bytes=estimate - headers)
+            if unknown and not flags & 7:
+                index = len(samples) if flow.samples < SAMPLES and self.samples < MAX_SAMPLES else None
+                flow.pending[incoming] = current, size, offset + header, bucket, index
+
         if flow.samples >= SAMPLES or self.samples >= MAX_SAMPLES:
             return
         direction = DIRECTIONS[incoming]
@@ -137,7 +161,7 @@ class Window:
             flow.udp.observe(udp_handshake(buf[offset + 8:size], direction), direction, elapsed)
         self.samples += 1
         flow.samples += 1
-        self.groups[remote][1].append(packet)
+        samples.append(packet)
 
     def snapshot(self, ns, *, detail=True, failed=False):
         duration = max(ns - self.start, 1)
@@ -145,6 +169,7 @@ class Window:
                     sent=self.bytes[0], received=self.bytes[1], packets=self.packets,
                     samples=self.samples, invalid=self.invalid, untracked=self.untracked,
                     missed=self.missed, offloaded=self.offloaded, unknown_length=self.unknown_length,
+                    estimated=self.estimated,
                     flows=self.nflows, resets=self.resets, filtered=bool(self.only),
                     rtt_ms=round(median(self.rtt), 2) if self.rtt else None,
                     series=self.series[:math.ceil(duration / 1e9)], peers=[])

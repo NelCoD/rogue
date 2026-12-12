@@ -68,7 +68,7 @@ def details(data, rows, logs):
              f"    ·    пропущено из-за лимита потоков  {data['untracked']}"
              f"    ·    фрагменты и ошибки  {data['invalid']}",
              f"Пропуски Packet Monitor  {data['missed']}    ·    крупные или объединённые сегменты  {data['offloaded']}",
-             f"Сегменты без длины IP  {data['unknown_length']}    ·    для них учтена только доступная часть",
+             f"Сегменты без длины IP  {data['unknown_length']}    ·    оценено по TCP  {data['estimated']}",
              'Полнота захвата Windows неизвестна. Каждый узел оценивается отдельно.',
              'Метка отражает сходство с образцами и не предсказывает решение оператора.']
     if logs:
@@ -459,7 +459,7 @@ class App:
         if data['missed'] or data['untracked'] or data['invalid']:
             status += '     /     Неполная запись'
         elif data['unknown_length']:
-            status += '     /     Объём занижен'
+            status += '     /     Объём приблизительный'
         self.heading.configure(text=status)
         if final and self.keep.get() and (data['packets'] or data['invalid']):
             self.store.add(data, self.label_value, rows)

@@ -134,6 +134,19 @@ class SensorTest(unittest.TestCase):
         self.assertEqual(peer['packets'][0]['tcp_payload_bytes'], 1300)
         self.assertEqual(peer['flows'][1]['udp_handshakes']['status'], 'unavailable')
 
+    def test_lso_recovery_wraparound_and_immutable_preview(self):
+        w = sensor.Window(LOCAL, start=0)
+        part = packet(flags=16, seq=0xffffff00, payload=bytes(200))
+        w.ingest(part[:2]+b'\0\0'+part[4:], 1, nic=True)
+        preview = w.snapshot(2)
+        w.ingest(packet(flags=16, seq=0x1000), 3, nic=True)
+        data = w.snapshot(4)
+        self.assertEqual(data['estimated'], 1)
+        self.assertEqual(data['sent'], 0x1100 + 80)
+        self.assertEqual(data['series'][0][0], data['sent'])
+        self.assertEqual(preview['peers'][0]['packets'][0]['ip_bytes'], 240)
+        self.assertEqual(data['peers'][0]['packets'][0]['tcp_payload_bytes'], 0x1100)
+
     def test_source_mapping_rejects_mismatches(self):
         guid = bytes(range(16))
         head = struct.pack('<IIQ', 1, 0, 1016)

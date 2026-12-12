@@ -140,6 +140,12 @@ def trial(args,work,report):
                 if (check['errors'] or not any(w['sent'] and w['received'] and w['samples']
                         and w['rtt_ms'] is not None for w in check['windows'])):
                     raise ValueError('Observer integration failed: '+str(check))
+                # The guest exchanges four 64 KiB messages over each of two TCP flows.
+                for direction in ('sent', 'received'):
+                    if sum(w[direction] for w in check['windows']) < 2 * 4 * 65536:
+                        raise ValueError('Observer undercounted '+direction+': '+str(check))
+                if any(w['missed'] or w['invalid'] for w in check['windows']):
+                    raise ValueError('incomplete Observer capture: '+str(check))
             if args.betty and (result.get('msi_sha256','').lower() != report['msi_sha256']
                                or 'service crash released WFP' not in result['test']['output']):
                 raise ValueError('Betty MSI acceptance failed: '+result['test']['output'][-900:])
