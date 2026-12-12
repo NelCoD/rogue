@@ -23,8 +23,10 @@ func TestBettyProfiles(t *testing.T) {
 	id := core.Identity{Settings: core.Settings{Endpoint: netip.MustParseAddr("203.0.113.42"), Port: 4433,
 		ServerName: "gateway.test", Subnet: netip.MustParsePrefix("10.77.0.0/24"), DNS: netip.MustParseAddr("1.1.1.1")},
 		CA: ca, Certificate: cert, PrivateKey: key}
-	for _, name := range []string{"gateway.test", "203.0.113.42", "203.0.113.42"} {
-		id.ServerName = name
+	for _, profile := range []struct{ server, location string }{
+		{"gateway.test", "Germany"}, {"203.0.113.42", ""}, {"203.0.113.42", "Poland"}, {"203.0.113.42", ""},
+	} {
+		id.ServerName, id.ExitLocation = profile.server, profile.location
 		text, err := core.EncodeProfile(&id)
 		if err != nil {
 			t.Fatal(err)
@@ -37,7 +39,7 @@ func TestBettyProfiles(t *testing.T) {
 		}
 	}
 	cards, err := s.cards()
-	if err != nil || len(cards) != 2 || cards[0].Name != id.DisplayName() || cards[0].Name == cards[1].Name {
+	if err != nil || len(cards) != 2 || cards[0].Name != "Poland" || cards[1].Name != "Germany" {
 		t.Fatal("unexpected cards", err)
 	}
 	other := &installation{data: s.data, ownerSID: "S-1-5-21-1-2-3-1002"}
@@ -72,6 +74,47 @@ func TestBettyProfiles(t *testing.T) {
 	}
 	if _, err = s.load(); err == nil {
 		t.Fatal("last profile not removed")
+	}
+}
+
+func TestSameExitProfiles(t *testing.T) {
+	s := installation{data: t.TempDir(), ownerSID: "S-1-5-18"}
+	base := core.Settings{Endpoint: netip.MustParseAddr("203.0.113.42"), ServerName: "gateway.test",
+		Subnet: netip.MustParsePrefix("10.77.0.0/24"), DNS: netip.MustParseAddr("1.1.1.1")}
+	add := func(port uint16, location, hint string) {
+		t.Helper()
+		p := base
+		p.Port, p.ExitLocation, p.RouteHint = port, location, hint
+		if err := s.storeIdentity(&core.Identity{Settings: p}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add(4433, "", "")
+	add(4434, "", "")
+	legacy, err := s.cards()
+	if err != nil || len(legacy) != 2 || legacy[0].RouteHint == legacy[1].RouteHint {
+		t.Fatal("indistinguishable legacy cards", err)
+	}
+	if err := s.selectProfile(legacy[1].ID); err != nil {
+		t.Fatal(err)
+	}
+	if cards, err := s.cards(); err != nil || cards[0] != legacy[1] {
+		t.Fatal("selecting a card changed its label", err)
+	}
+	add(4433, "Germany", "через Санкт-Петербург")
+	add(4434, "Germany", "напрямую")
+	add(4435, "Poland", "через Санкт-Петербург")
+	cards, err := s.cards()
+	if err != nil || len(cards) != 3 || cards[0].Name != "Poland" || cards[0].RouteHint != "" ||
+		cards[1].Name != "Germany" || cards[1].RouteHint != "напрямую" || cards[1].ID != legacy[0].ID ||
+		cards[2].Name != "Germany" || cards[2].RouteHint != "через Санкт-Петербург" || cards[2].ID != legacy[1].ID {
+		t.Fatal("unexpected exit cards", err)
+	}
+	if err := s.removeProfile(cards[1].ID); err != nil {
+		t.Fatal(err)
+	}
+	if left, err := s.cards(); err != nil || len(left) != 2 || left[1].ID != cards[2].ID || left[1].RouteHint != "" {
+		t.Fatal("expected a single unambiguous Germany card", err)
 	}
 }
 

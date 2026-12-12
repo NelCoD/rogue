@@ -19,6 +19,8 @@ import (
 	"time"
 
 	"golang.org/x/sys/unix"
+	"golang.org/x/time/rate"
+	"rogue.local/gateway/access"
 	"rogue.local/journal"
 )
 
@@ -46,9 +48,33 @@ func (l handshakeLog) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
+func (g *gateway) Retire() {
+	g.mu.Lock()
+	g.stopping = true
+	s := g.active
+	g.mu.Unlock()
+	if s != nil {
+		s.stop("", "shutdown", errServerStop)
+		<-s.done
+	}
+}
+
 func (g *gateway) serveHTTP(listener net.Listener) error {
-	limits := make(chan struct{}, maxRequests)
-	streams := make(chan struct{}, maxFlows)
+	g.limits = make(chan struct{}, maxRequests)
+	g.streams = make(chan struct{}, maxFlows)
+	var registry access.Registry[*gateway]
+	if g.feed != nil {
+		ctx, cancel := context.WithCancel(context.Background())
+		stopped := make(chan struct{})
+		go func() {
+			defer close(stopped)
+			registry.Run(ctx, g.feed, func(slot uint8, lim *rate.Limiter) *gateway {
+				return &gateway{slot: slot, limiter: lim, policy: g.policy, mode: g.mode, dial: g.dial, diag: g.diag,
+					buildSHA256: g.buildSHA256, limits: make(chan struct{}, maxRequests), streams: make(chan struct{}, maxFlows)}
+			})
+		}()
+		defer func() { cancel(); <-stopped }()
+	}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c, ok := r.Context().Value(peerConnKey{}).(*tls.Conn)
 		if !ok || r.ProtoMajor != 2 || r.Method != "POST" || r.TLS == nil || len(r.TLS.VerifiedChains) == 0 || len(r.TLS.PeerCertificates) == 0 {
@@ -56,11 +82,17 @@ func (g *gateway) serveHTTP(listener net.Listener) error {
 			return
 		}
 		hash := sha256.Sum256(r.TLS.PeerCertificates[0].Raw)
+		peer := g
 		if subtle.ConstantTimeCompare(g.pin, hash[:]) != 1 {
-			g.diag.Log(journal.Event{Name: "auth_rejected", Stage: "pin", Reason: "pin_mismatch"})
-			http.NotFound(w, r)
-			return
+			peer, ok = registry.Lookup(hash, time.Now())
+			if !ok {
+				g.diag.Log(journal.Event{Name: "auth_rejected", Stage: "pin", Reason: "pin_mismatch"})
+				http.NotFound(w, r)
+				return
+			}
+			w = access.Pace(w, r, peer.limiter)
 		}
+		limits, streams := peer.limits, peer.streams
 		select {
 		case limits <- struct{}{}:
 			defer func() { <-limits }()
@@ -71,9 +103,9 @@ func (g *gateway) serveHTTP(listener net.Listener) error {
 		}
 		switch r.URL.Path {
 		case "/packets":
-			g.packetRequest(w, r, c, false)
+			peer.packetRequest(w, r, c, false)
 		case "/datagrams":
-			g.packetRequest(w, r, c, true)
+			peer.packetRequest(w, r, c, true)
 		case "/streams":
 			select {
 			case streams <- struct{}{}:
@@ -83,7 +115,7 @@ func (g *gateway) serveHTTP(listener net.Listener) error {
 				w.WriteHeader(http.StatusServiceUnavailable)
 				return
 			}
-			g.streamRequest(w, r, c)
+			peer.streamRequest(w, r, c)
 		default:
 			http.NotFound(w, r)
 		}
@@ -204,13 +236,13 @@ func (g *gateway) packetRequest(w http.ResponseWriter, r *http.Request, c *tls.C
 		w.WriteHeader(503)
 		return
 	}
-	if err := clearFlows(); err != nil {
+	if err := clearFlows(g.slot); err != nil {
 		g.mu.Unlock()
 		g.diag.Log(journal.Event{Name: "gateway_error", Stage: "conntrack", Err: err})
 		w.WriteHeader(503)
 		return
 	}
-	fd, err := openTun(g.mode == "bounded")
+	fd, err := openTun(g.mode == "bounded", g.slot)
 	if err != nil {
 		g.mu.Unlock()
 		g.diag.Log(journal.Event{Name: "gateway_error", Stage: "tun", Err: err})
@@ -218,6 +250,7 @@ func (g *gateway) packetRequest(w http.ResponseWriter, r *http.Request, c *tls.C
 		return
 	}
 	s = newSession(fd, c, g.policy, g.mode)
+	s.slot = g.slot
 	w.Header().Set("X-Rogue-Flow-Limit", strconv.Itoa(maxFlows))
 	s.begin(g, requested, r.Header, w.Header())
 	g.active = s
@@ -244,7 +277,7 @@ func (g *gateway) packetRequest(w http.ResponseWriter, r *http.Request, c *tls.C
 		g.diag.Log(journal.Event{Name: "gateway_error", Stage: "tun", SessionID: s.id, Err: err})
 	}
 	s.report(time.Now(), true)
-	if err := clearFlows(); err != nil {
+	if err := clearFlows(g.slot); err != nil {
 		g.diag.Log(journal.Event{Name: "gateway_error", Stage: "conntrack", Err: err})
 		fmt.Println("gateway_cleanup_failed")
 	}

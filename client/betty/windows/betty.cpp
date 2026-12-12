@@ -104,6 +104,23 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
 }
 }
 
+// The unprivileged window picks the image. Never send local paths or
+// untrusted image data to the Windows service.
+extern "C" __declspec(dllexport) wchar_t* BettyChooseQR() {
+  wchar_t file[MAX_PATH]{};
+  OPENFILENAME options{};
+  options.lStructSize = sizeof(options);
+  options.hwndOwner = window;
+  options.lpstrFile = file;
+  options.nMaxFile = MAX_PATH;
+  options.lpstrFilter = L"QR (PNG, JPEG)\0*.png;*.jpg;*.jpeg\0";
+  options.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+  if (!GetOpenFileName(&options)) return nullptr;
+  auto copy = static_cast<wchar_t*>(CoTaskMemAlloc(sizeof(file)));
+  if (copy) memcpy(copy, file, sizeof(file));
+  return copy;
+}
+
 // Invoked from a background Dart isolate, including the native Save As dialog.
 extern "C" __declspec(dllexport) char* BettyCommand(const char* request, int save) {
   std::string reply;

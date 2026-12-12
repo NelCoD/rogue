@@ -29,8 +29,18 @@ func TestPortableProfile(t *testing.T) {
 		!bytes.Equal(id.Certificate, cert) || !bytes.Equal(id.PrivateKey, key) {
 		t.Fatal("portable profile round trip", err)
 	}
-	if name := id.DisplayName(); name != source.DisplayName() || !strings.HasPrefix(name, "betty-") || len(name) != 14 || strings.Contains(name, ".") {
-		t.Fatal("unexpected display name")
+	if id.DisplayName() != "Без локации" {
+		t.Fatal("unexpected legacy display name")
+	}
+	named := source
+	named.ExitLocation, named.RouteHint = "  Germany ", "через Санкт-Петербург"
+	link, err := core.EncodeProfile(&named)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated, err := core.ParseProfile(link)
+	if err != nil || updated.DisplayName() != "Germany" || updated.RouteHint != named.RouteHint || updated.ID() != id.ID() {
+		t.Fatal("display metadata changed the identity or did not round trip", err)
 	}
 	payload, _, _ := strings.Cut(strings.TrimPrefix(encoded, core.ProfilePrefix), ".")
 	raw, err := base64.RawURLEncoding.DecodeString(payload)
@@ -49,6 +59,10 @@ func TestPortableProfile(t *testing.T) {
 		"oversized":      strings.Repeat("x", core.MaxProfileText+1),
 		"path":           wrap(bytes.Replace(raw, []byte("-----BEGIN EC PRIVATE KEY-----"), []byte("peer.key"), 1)),
 		"unknown":        wrap(append([]byte(`{"file":"peer.key",`), raw[1:]...)),
+		"multiline":      wrap(append([]byte(`{"exit_location":"Germany\nPoland",`), raw[1:]...)),
+		"bidi":           wrap(append([]byte(`{"route_hint":"via\u202eabc",`), raw[1:]...)),
+		"address":        wrap(append([]byte(`{"exit_location":"203.0.113.42",`), raw[1:]...)),
+		"long label":     wrap(append([]byte(`{"exit_location":"`+strings.Repeat("a", 49)+`",`), raw[1:]...)),
 		"trailing":       wrap(append(raw, '{', '}')),
 	} {
 		if _, err := core.ParseProfile(value); err == nil {

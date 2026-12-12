@@ -34,7 +34,18 @@ func ClientTLS(name string, ca, cert, key []byte) (*tls.Config, error) {
 }
 
 func ValidPacket(packet []byte, outbound bool) bool {
-	addr := Device.Addr().As4()
+	return ValidPacketFor(packet, outbound, Device.Addr().As4())
+}
+
+// Wrappers propagate the authenticated device's address per relay. The
+// previous fixed address remains the default for standalone profiles.
+func PacketAddress(dev PacketDevice) [4]byte {
+	if named, ok := dev.(interface{ PacketAddress() [4]byte }); ok {
+		return named.PacketAddress()
+	}
+	return Device.Addr().As4()
+}
+func ValidPacketFor(packet []byte, outbound bool, addr [4]byte) bool {
 	if len(packet) < 20 || len(packet) > MTU || packet[0] != 0x45 ||
 		int(binary.BigEndian.Uint16(packet[2:4])) != len(packet) {
 		return false
@@ -74,6 +85,7 @@ type PacketDevice interface {
 func receivePackets(c net.Conn, dev PacketDevice) error {
 	// A single TLS read can contain a whole batch. Process complete frames
 	// in place, without starting a timer or allocating a reader per packet.
+	addr := PacketAddress(dev)
 	r := bufio.NewReaderSize(c, 16*1024)
 	var partial [MTU]byte
 	for {
@@ -89,7 +101,7 @@ func receivePackets(c net.Conn, dev PacketDevice) error {
 			}
 			if len(ready) >= size+2 {
 				p := ready[2 : size+2]
-				if ValidPacket(p, false) {
+				if ValidPacketFor(p, false, addr) {
 					if err := dev.WritePacket(p); err != nil {
 						return err
 					}
@@ -108,7 +120,7 @@ func receivePackets(c net.Conn, dev PacketDevice) error {
 		if err := c.SetReadDeadline(time.Time{}); err != nil {
 			return err
 		}
-		if ValidPacket(p, false) {
+		if ValidPacketFor(p, false, addr) {
 			if err := dev.WritePacket(p); err != nil {
 				return err
 			}

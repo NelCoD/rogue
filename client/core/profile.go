@@ -8,6 +8,9 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 type Settings struct {
@@ -16,6 +19,9 @@ type Settings struct {
 	ServerName string       `json:"server_name"`
 	Subnet     netip.Prefix `json:"test_subnet"`
 	DNS        netip.Addr   `json:"dns"`
+	// Display metadata only. The gateway may be a relay in a different country.
+	ExitLocation string `json:"exit_location,omitempty"`
+	RouteHint    string `json:"route_hint,omitempty"`
 }
 
 type importProfile struct {
@@ -29,12 +35,38 @@ type importProfile struct {
 
 type Identity struct {
 	Settings
-	CA          []byte
-	Certificate []byte
-	PrivateKey  []byte
+	Registration *Enrollment `json:"registration,omitempty"`
+	CA           []byte
+	Certificate  []byte
+	PrivateKey   []byte
+}
+
+// Labels are visible in the profile list and deletion dialog. Keep them short
+// and single-line, without control characters, hostnames or URLs.
+func validProfileLabel(s string) bool {
+	if s == "" {
+		return true
+	}
+	if utf8.RuneCountInString(s) > 48 {
+		return false
+	}
+	hasLetter := false
+	for _, r := range s {
+		if unicode.IsLetter(r) {
+			hasLetter = true
+		} else if !unicode.IsMark(r) && !unicode.IsDigit(r) && !strings.ContainsRune(" -'’(),", r) {
+			return false
+		}
+	}
+	return hasLetter
 }
 
 func (p *Settings) Validate() error {
+	p.ExitLocation = strings.TrimSpace(p.ExitLocation)
+	p.RouteHint = strings.TrimSpace(p.RouteHint)
+	if !validProfileLabel(p.ExitLocation) || !validProfileLabel(p.RouteHint) {
+		return errors.New("invalid exit_location or route_hint")
+	}
 	tun := Device.Masked()
 	if !p.Endpoint.Is4() || !p.Endpoint.IsGlobalUnicast() || tun.Contains(p.Endpoint) {
 		return errors.New("endpoint must be a unicast IPv4 address outside tunnel link")

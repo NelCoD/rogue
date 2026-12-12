@@ -14,7 +14,7 @@ import (
 	"rogue.local/core"
 )
 
-func configure(a *wintun.Adapter, dns netip.Addr, routes []netip.Prefix) error {
+func configure(a *wintun.Adapter, tunnel netip.Prefix, dns netip.Addr, routes []netip.Prefix) error {
 	luid := winipcfg.LUID(a.LUID())
 	iface, err := luid.IPInterface(windows.AF_INET)
 	if err != nil {
@@ -26,7 +26,7 @@ func configure(a *wintun.Adapter, dns netip.Addr, routes []netip.Prefix) error {
 	if err := iface.Set(); err != nil {
 		return err
 	}
-	if err := luid.AddIPAddress(core.Device); err != nil {
+	if err := luid.AddIPAddress(tunnel); err != nil {
 		return err
 	}
 	if dns.IsValid() {
@@ -35,7 +35,7 @@ func configure(a *wintun.Adapter, dns netip.Addr, routes []netip.Prefix) error {
 		}
 	}
 	for _, prefix := range routes {
-		if prefix == core.Device.Masked() {
+		if prefix == tunnel.Masked() {
 			continue
 		} // Installed with the adapter address.
 		if err := luid.AddRoute(prefix, netip.IPv4Unspecified(), 0); err != nil {
@@ -44,6 +44,13 @@ func configure(a *wintun.Adapter, dns netip.Addr, routes []netip.Prefix) error {
 	}
 	return nil
 }
+
+type deviceRing struct {
+	ring
+	addr [4]byte
+}
+
+func (d deviceRing) PacketAddress() [4]byte { return d.addr }
 
 type ring struct {
 	wintun.Session

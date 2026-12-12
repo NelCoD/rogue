@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>betty · Доступ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#272637;color:#fff4e7}
+main{width:min(1060px,94%);margin:3vh auto}header,.row,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{margin-bottom:28px}.row{justify-content:space-between}strong{font-size:26px;letter-spacing:2px;color:#ffd9b2;margin-right:auto}
+header svg{width:37px;fill:#ffa57b}h1{font-size:26px;margin:0 0 18px}h2{font-size:18px;margin:0;overflow-wrap:anywhere}
+button,a,input,textarea{font:inherit;color:inherit;border:0;border-radius:12px}
+button,a{background:#50485c;padding:9px 16px;cursor:pointer;text-decoration:none;font-weight:600}
+button:hover,a:hover{filter:brightness(1.16)}button:disabled{opacity:.5}.primary{color:#37212b;background:#ffab83}
+.danger{color:#ffb1b1;background:transparent}section,article,dialog{background:#383549;border:1px solid #ffffff14;border-radius:22px;padding:22px;margin-bottom:16px}
+#login{max-width:430px;margin:14vh auto}input:not([type=checkbox]),textarea{width:100%;margin:6px 0 16px;background:#282637;border:1px solid #ffffff22;padding:11px}
+input[type=checkbox]{accent-color:#ffa57b;margin-right:10px}label,small{display:block;color:#dbd4de}small{font-size:14px;margin:8px 0}
+.grid{display:grid;grid-template-columns:minmax(290px, .75fr) minmax(0,1.3fr);gap:22px;align-items:start}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}fieldset{margin:0 0 18px;border:0;padding:0}
+fieldset label{padding:7px 0}article .row:not(:first-child){border-top:1px solid #ffffff12;padding-top:10px;margin-top:12px}
+dialog{margin:auto;color:inherit;width:min(460px,94%)}dialog::backdrop{background:#13121ed9}
+img{display:block;width:min(270px,100%);margin:16px auto}textarea{resize:none;overflow-wrap:anywhere}
+#notice{color:#ffb5a2;position:sticky;top:8px;background:#272637;z-index:1}
+[hidden]{display:none!important}@media(max-width:730px){.grid{grid-template-columns:1fr}.row{gap:6px}section,article{padding:16px}}
+</style>
+<main>
+<header><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="8" cy="21" rx="5" ry="7"/><ellipse cx="18" cy="11" rx="5" ry="8"/><ellipse cx="31" cy="11" rx="5" ry="8"/><ellipse cx="41" cy="21" rx="5" ry="7"/><path d="M24 21C17 21 5 35 12 41C16 45 21 41 24 41S32 45 36 41C43 35 31 21 24 21"/></svg><strong>betty</strong>
+<button id="reload" hidden>Обновить</button><button id="leave" hidden>Выйти</button></header>
+<p id="notice" role="alert"></p>
+<section id="login"><form id="auth"><h1>Управление доступом</h1><label>Ключ администратора<input id="secret" type="password" autocomplete="off" required></label><button class="primary">Войти</button></form></section>
+<div class="grid" id="app" hidden>
+<section><form id="create"><h1 id="heading">Новый доступ</h1>
+<label>Имя<input required id="name" maxlength="64" placeholder="Например, Иван"></label>
+<fieldset id="routes"></fieldset>
+<div class="pair"><label>Устройств<input id="limit" type="number" min="1" max="255" value="3" required></label>
+<label>Мбит/с<input type="number" id="mbps" min="0" max="10000" value="0" required></label></div>
+<label>Доступ в днях<input type="number" id="days" min="0" max="3650" value="0" required></label>
+<label>Ссылка в часах<input type="number" id="hours" min="1" max="168" value="24" required></label>
+<small id="hint">0 для срока или скорости снимает ограничение.</small>
+<div class="actions"><button type="submit" id="saveAccess" class="primary">Создать приглашение</button><button type="button" id="cancelEdit" hidden>Отмена</button></div>
+</form></section>
+<div><div class="row"><h1 id="count">Пользователи</h1></div><div id="people"></div></div></div>
+<dialog id="share"><div class="row"><h2>Приглашение для устройств</h2><button id="close" aria-label="Закрыть">×</button></div>
+<img id="image" alt="QR-код приглашения"><textarea id="link" rows="3" readonly aria-label="Ссылка"></textarea>
+<div class="actions"><button class="primary" id="copy">Скопировать</button><a id="download" download="betty-invite.png">Скачать QR</a></div>
+<small>Одна ссылка или QR-код для всех устройств пользователя в пределах лимита. Сохраните ссылку до закрытия окна.</small></dialog>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+let token='',editing='',data
+function el(tag,text,cls=''){let e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
+function button(label,fn,cls){let b=el('button',label,cls);b.onclick=fn;return b}
+function date(s){return new Date(s).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})}
+function fresh(){
+ editing='';$('create').reset();$('heading').textContent='Новый доступ';$('cancelEdit').hidden=true
+ $('saveAccess').textContent='Создать приглашение';$('hint').textContent='0 для срока или скорости снимает ограничение.'
+}
+function edit(id,u){
+ editing=id;$('heading').textContent='Изменить доступ';$('cancelEdit').hidden=false;$('saveAccess').textContent='Сохранить'
+ $('hint').textContent='0 дней сохраняет текущий срок. Новый срок отсчитывается с сегодняшнего дня.'
+ $('name').value=u.Name;$('mbps').value=u.Mbps;$('limit').value=u.Limit;$('days').value=0
+ for(const box of $('routes').querySelectorAll('input'))box.checked=u.Routes.includes(box.value)
+ $('name').focus()
+}
+async function request(q){
+ let r=await fetch('/manage',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(q)})
+ if(!r.ok)throw Error(r.status===403?'Проверьте ключ администратора.':'Сервис недоступен.')
+ const v=await r.json();if(v.error)throw Error(v.error);return v
+}
+let busy=false
+async function act(q){
+ if(busy)return
+ busy=true;$('notice').textContent=''
+ try{
+  if(q.Op!=='list'){
+   let v=await request(q)
+   if(v.Link){
+    $('image').hidden=$('download').hidden=!v.QR
+    $('image').src=$('download').href='data:image/png;base64,'+v.QR
+    $('link').value=v.Link;$('copy').textContent='Скопировать';$('share').showModal()
+   }
+   if(q.Op==='create'||q.Op==='edit'||q.ID===editing)fresh()
+  }
+  data=await request({Op:'list'})
+  $('secret').value='';$('login').hidden=true;$('app').hidden=$('reload').hidden=$('leave').hidden=false
+  render()
+ }catch(e){$('notice').textContent=e.message}
+ finally{busy=false}
+}
+function revoke(op,id){
+ const message=op==='remove'?'Отозвать это устройство и отключить ссылки для регистрации? Остальные устройства продолжат работать.':'Отозвать доступ пользователя на всех устройствах?'
+ if(confirm(message))act({Op:op,ID:id})
+}
+function invite(id,replace){
+ if(replace&&!confirm('Заменить все действующие ссылки пользователя? Уже подключённые устройства сохранят доступ.'))return
+ act({Op:'invite',ID:id,Hours:Number($('hours').value)})
+}
+function render(){
+ const routes=$('routes')
+ if(!editing){
+  routes.replaceChildren(el('legend','Маршруты'))
+  for(let [id,name] of Object.entries(data.routes)){
+   const box=el('input','');box.type='checkbox';box.value=id;box.defaultChecked=true
+   const label=el('label',name);label.prepend(box);routes.append(label)
+  }
+ }
+ $('people').replaceChildren()
+ $('count').textContent='Пользователи · '+Object.keys(data.users).length
+ if(!Object.keys(data.users).length)$('people').append(el('small','Создайте первое приглашение.'))
+ for(let [id,u] of Object.entries(data.users)){
+  let card=el('article',''),row=el('div','','row')
+  let dev=Object.entries(data.devices).filter(([,d])=>d.User===id),pending=Object.entries(data.pending).filter(([,d])=>d.User===id)
+  const forever=u.Until.startsWith('0001'),expired=!forever&&new Date(u.Until)<=new Date()
+  row.append(el('h2',u.Name),el('span',dev.length+' из '+u.Limit+' устр.'))
+  card.append(row,el('small',u.Routes.map(k=>data.routes[k]||k).join(' · ')),
+   el('small',(forever?'Бессрочно':(expired?'Истёк ':'До ')+date(u.Until))+' · '+(u.Mbps?u.Mbps+' Мбит/с':'Без лимита скорости')))
+  for(let [key,d] of dev){
+   let r=el('div','','row');r.append(el('span','Устройство '+key.slice(0,8)+' · '+date(d.Created)),button('Отозвать',()=>revoke('remove',key),'danger'));card.append(r)
+  }
+  for(let [key,d] of pending){
+   let r=el('div','','row');r.append(el('span',(d.Shared?'Общая ссылка до ':'Одноразовая ссылка до ')+date(d.Until)),button('Отключить ссылку',()=>act({Op:'cancel',ID:key}),'danger'));card.append(r)
+  }
+  let buttons=el('div','','row')
+  if(!expired){
+   if(dev.length<u.Limit)buttons.append(button(pending.length?'Заменить ссылку':'Новая ссылка',()=>invite(id,pending.length>0),'primary'))
+   buttons.append(button('Изменить',()=>edit(id,u)))
+  }
+  buttons.append(button('Отозвать всё',()=>revoke('revoke',id),'danger'));card.append(buttons);$('people').append(card)
+ }
+}
+$('auth').onsubmit=e=>{e.preventDefault();token=$('secret').value.trim();act({Op:'list'})}
+$('create').onsubmit=e=>{
+ e.preventDefault()
+ act({Op:editing?'edit':'create',ID:editing,Name:$('name').value,Limit:Number($('limit').value),Mbps:Number($('mbps').value),
+ Hours:Number($('hours').value),Days:Number($('days').value),Routes:Array.from($('routes').querySelectorAll(':checked'),b=>b.value)})
+}
+$('cancelEdit').onclick=fresh;$('reload').onclick=()=>act({Op:'list'});$('leave').onclick=()=>location.reload()
+$('close').onclick=()=>$('share').close()
+$('share').onclose=()=>{$('link').value='';$('image').removeAttribute('src');$('download').removeAttribute('href')}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);$('copy').textContent='Скопировано'}catch{$('link').select()}}
+</script></html>

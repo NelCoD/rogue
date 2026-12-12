@@ -44,6 +44,7 @@ func newFlowDevice(parent context.Context, dev PacketDevice, primary *webTunnel,
 	return d, nil
 }
 
+func (d *flowDevice) PacketAddress() [4]byte { return PacketAddress(d.dev) }
 func (d *flowDevice) close() {
 	d.mu.Lock()
 	d.cancel()
@@ -63,7 +64,7 @@ func (d *flowDevice) ReadPacket(ctx context.Context, p []byte, wait bool) (int, 
 		if err != nil || n < 20 || p[9] != 6 {
 			return n, err
 		}
-		if ValidPacket(p[:n], true) {
+		if ValidPacketFor(p[:n], true, d.PacketAddress()) {
 			d.Inject(p[:n])
 		}
 		if !wait {
@@ -113,7 +114,7 @@ func (d *flowDevice) responses(ctx context.Context) error {
 		}
 		pkt.DecRef()
 		p := scratch[:n]
-		if ValidPacket(p, false) && p[9] == 6 {
+		if ValidPacketFor(p, false, d.PacketAddress()) && p[9] == 6 {
 			if err := d.writePacket(p); err != nil {
 				return err
 			}
@@ -159,7 +160,7 @@ func (d *flowDevice) release(lane *webTunnel) {
 
 func (d *flowDevice) accept(r *tcp.ForwarderRequest) {
 	id := r.ID()
-	if id.LocalPort == 0 || id.RemotePort == 0 || id.RemoteAddress.As4() != Device.Addr().As4() {
+	if id.LocalPort == 0 || id.RemotePort == 0 || id.RemoteAddress.As4() != d.PacketAddress() {
 		r.Complete(true)
 		return
 	}

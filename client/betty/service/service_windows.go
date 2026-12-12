@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -113,7 +114,12 @@ func (c *controller) act(req request) error {
 			return err
 		}
 		c.direct = req.Value == "ru-direct"
+	case "refresh":
+		return c.refreshRoutes(req.Value)
 	case "add":
+		if strings.HasPrefix(strings.TrimSpace(req.Value), core.InvitePrefix) {
+			return c.enroll(req.Value)
+		}
 		id, err := core.ParseProfile(req.Value)
 		if err != nil {
 			return errors.New("Проверьте строку профиля Betty")

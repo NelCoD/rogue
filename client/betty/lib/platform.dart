@@ -15,6 +15,20 @@ abstract interface class VpnPlatform {
 }
 
 class WindowsVpn implements VpnPlatform {
+  static Future<String?> chooseQR() => Isolate.run(() {
+    final choose = DynamicLibrary.executable()
+        .lookupFunction<Pointer<Utf16> Function(), Pointer<Utf16> Function()>(
+          'BettyChooseQR',
+        );
+    final name = choose();
+    if (name == nullptr) return null;
+    try {
+      return name.toDartString();
+    } finally {
+      malloc.free(name);
+    }
+  });
+
   @override
   bool get supportsDirect => Platform.isWindows;
 

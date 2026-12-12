@@ -27,7 +27,8 @@ const (
 
 var invalid = errors.New("invalid tunnel frame")
 
-func validPacket(p []byte, incoming bool) bool {
+func validPacket(p []byte, incoming bool) bool { return validFor(p, incoming, 0) }
+func validFor(p []byte, incoming bool, slot uint8) bool {
 	if len(p) < 20 || len(p) > mtu || p[0] != 0x45 || int(binary.BigEndian.Uint16(p[2:])) != len(p) {
 		return false
 	}
@@ -38,7 +39,7 @@ func validPacket(p []byte, incoming bool) bool {
 	if incoming {
 		i = 12
 	}
-	return binary.BigEndian.Uint32(p[i:]) == 0x0afdf002
+	return binary.BigEndian.Uint32(p[i:]) == 0x0afdf002+4*uint32(slot)
 }
 
 type batch struct {
@@ -57,6 +58,7 @@ type udpCandidate struct {
 }
 
 type session struct {
+	slot                uint8
 	id                  string
 	diag                *journal.Logger
 	metrics             metrics
@@ -178,7 +180,7 @@ func (s *session) receive(c net.Conn, lane int) error {
 			return err
 		}
 		c.SetReadDeadline(time.Time{})
-		if !validPacket(p[:n], true) {
+		if !validFor(p[:n], true, s.slot) {
 			continue
 		}
 		udp := p[9] == 17
@@ -252,7 +254,7 @@ func (s *session) dispatch() error {
 			if err != nil {
 				return err
 			}
-			if !validPacket(packet[:n], false) || packet[9] == 6 {
+			if !validFor(packet[:n], false, s.slot) || packet[9] == 6 {
 				continue
 			}
 			lane := 0

@@ -125,8 +125,9 @@ func (b *directBridge) ReadPacket(ctx context.Context, dst []byte, wait bool) (i
 	return 0, ctx.Err()
 }
 
+func (b *directBridge) PacketAddress() [4]byte { return core.PacketAddress(b.dev) }
 func (b *directBridge) directPacket(p []byte, outbound bool) bool {
-	if !core.ValidPacket(p, outbound) {
+	if !core.ValidPacketFor(p, outbound, b.PacketAddress()) {
 		return false
 	}
 	offset := 12

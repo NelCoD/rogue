@@ -64,7 +64,7 @@ func runBettyQA(t *testing.T, path string) {
 		return r
 	}
 	r := call("add", strings.TrimSpace(string(text)))
-	if !r.Direct || len(r.Profiles) != 1 || !strings.HasPrefix(r.Profiles[0].Name, "betty-") {
+	if !r.Direct || len(r.Profiles) != 1 || r.Profiles[0].Name != "Germany" {
 		t.Fatal("initial preferences")
 	}
 	connect := func() {

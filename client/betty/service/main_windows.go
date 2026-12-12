@@ -131,11 +131,11 @@ func (s *installation) connect(ctx context.Context, mode string) (result error) 
 		return fmt.Errorf("start Wintun session: %w", err)
 	}
 	defer session.End()
-	if err := configure(a, id.DNS, protectedRoutes(id.Settings)); err != nil {
+	if err := configure(a, id.Tunnel(), id.DNS, protectedRoutes(id.Settings)); err != nil {
 		return fmt.Errorf("configure tunnel adapter: %w", err)
 	}
 	diag.startup.AdapterUS += time.Since(phase).Microseconds()
-	tun := ring{session, &diag.metrics}
+	tun := deviceRing{ring{session, &diag.metrics}, id.Tunnel().Addr().As4()}
 	var direct *directSession
 	if plan != nil {
 		direct = &directSession{owner: s, plan: plan, tun: winipcfg.LUID(a.LUID()), dev: tun, metrics: &diag.metrics}

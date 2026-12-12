@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:betty/qr.dart';
 import 'package:betty/main.dart';
 import 'package:betty/platform.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,12 +18,16 @@ class FakeVpn implements VpnPlatform {
   String state = 'off';
   bool stoppedAfterError = false;
   int exports = 0;
+  String? refreshed;
 
   @override
   Future<Map<String, dynamic>> call(String action, [String value = '']) async {
     switch (action) {
       case 'add':
-        profiles.insert(0, {'id': value, 'name': 'betty-' + value});
+        profiles.insert(0, {
+          'id': value,
+          'name': value == 'alpha' ? 'Germany' : 'Poland',
+        });
       case 'select':
         final index = profiles.indexWhere((item) => item['id'] == value);
         profiles.insert(0, profiles.removeAt(index));
@@ -35,6 +41,8 @@ class FakeVpn implements VpnPlatform {
         direct = value == 'ru-direct';
       case 'export':
         exports++;
+      case 'refresh':
+        refreshed = value;
     }
     return {
       'state': state,
@@ -47,6 +55,14 @@ class FakeVpn implements VpnPlatform {
 }
 
 void main() {
+  test('Decode a panel-sized QR image locally', () async {
+    final png = await File('test/invite-qr.png').readAsBytes();
+    expect(
+      await decodeInvite(png),
+      'betty://invite/v1/203.0.113.42:8443/' + 'ABcdEFgh123-' * 56 + '/example',
+    );
+  });
+
   testWidgets('Profiles, mode, connect, recovery and export', (tester) async {
     tester.view.physicalSize = const Size(440, 660);
     tester.view.devicePixelRatio = 1;
@@ -72,11 +88,12 @@ void main() {
       await tester.enterText(find.byType(TextField), key);
       await tap(find.widgetWithText(FilledButton, 'Добавить'));
     }
-    await tap(find.text('betty-alpha'));
+    expect(find.text('Poland'), findsOneWidget);
+    await tap(find.text('Germany'));
     expect(vpn.profiles.first['id'], 'alpha');
     await tap(find.byTooltip('Удалить профиль').first);
     await tap(find.text('Удалить'));
-    expect(find.text('betty-alpha'), findsNothing);
+    expect(find.text('Germany'), findsNothing);
     await tap(find.text('Выгрузить логи'));
     expect(vpn.exports, 1);
     await tap(find.byTooltip('Назад'));
@@ -108,6 +125,47 @@ void main() {
     await tester.tapAt(const Offset(220, 300));
     await tester.pump();
     expect(vpn.state, 'loading');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Routes with the same exit are selected and deleted by ID', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(440, 660);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final vpn = FakeVpn();
+    vpn.profiles.addAll([
+      {'id': 'relay', 'name': 'Germany', 'routeHint': 'через Санкт-Петербург'},
+      {'id': 'warsaw', 'name': 'Poland', 'managed': true},
+      {'id': 'direct', 'name': 'Germany', 'routeHint': 'напрямую'},
+    ]);
+    await tester.pumpWidget(Betty(platform: vpn));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Меню'));
+    await tester.pumpAndSettle();
+    expect(find.text('Germany'), findsNWidgets(2));
+    expect(find.text('Poland'), findsOneWidget);
+    expect(find.text('через Санкт-Петербург'), findsOneWidget);
+    await tester.tap(find.byTooltip('Обновить маршруты'));
+    await tester.pumpAndSettle();
+    expect(vpn.refreshed, 'warsaw');
+    await tester.tap(find.text('напрямую'));
+    await tester.pumpAndSettle();
+    expect(vpn.profiles.first['id'], 'direct');
+    await tester.tap(find.byTooltip('Удалить профиль').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Удалить Germany?'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('напрямую'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Удалить'));
+    await tester.pumpAndSettle();
+    expect(vpn.profiles.map((p) => p['id']), ['relay', 'warsaw']);
     await tester.pumpWidget(const SizedBox());
   });
 

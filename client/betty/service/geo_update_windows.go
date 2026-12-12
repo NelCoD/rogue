@@ -173,6 +173,7 @@ func (s *installation) updateGeo(ctx context.Context, g geoSnapshot, get func(co
 func (s *installation) maintenance(ctx context.Context) {
 	for ctx.Err() == nil {
 		journal.PruneClient(s.path("logs"))
+		s.prunePending()
 		g := s.snapshot()
 		delay := time.Hour
 		if due := time.Until(g.Checked.Add(geoInterval)); due <= 0 || due > geoInterval {

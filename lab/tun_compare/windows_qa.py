@@ -82,7 +82,7 @@ def trial(args,work,report):
         probe.mkdir()
         for f in ('peer.key','peer.crt','ca.crt'):
             (probe/f).write_bytes((peer/f).read_bytes())
-        profile=dict(endpoint='10.245.3.2',server_name='rogue-server',test_subnet='10.245.3.8/29',
+        profile=dict(endpoint='10.245.3.2',server_name='rogue-server',test_subnet='10.245.3.8/29',exit_location='Germany',
                      dns='10.245.3.10',ca='ca.crt',key='peer.key',certificate='peer.crt')
         (probe/'profile.json').write_text(json.dumps(profile))
         with zipfile.ZipFile(driver) as archive:

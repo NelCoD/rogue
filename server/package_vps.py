@@ -8,6 +8,7 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
+    'server/control/README.md', 'server/control/routes.example.json',
     'server/.env.example', 'server/compose.yaml', 'server/Dockerfile.vps',
     'server/Dockerfile.vps.dockerignore', 'server/export-logs.sh', 'server/README.md',
     'server/provision.py', 'server/go/README.md', 'server/go/go.mod', 'server/go/go.sum',
@@ -18,7 +19,7 @@ FILES = (
 
 def package(output):
     files = [ROOT / name for name in FILES]
-    for directory in (ROOT / 'server/go', ROOT / 'journal'):
+    for directory in (ROOT / 'server/go', ROOT / 'server/go/access', ROOT / 'journal'):
         files.extend(p for p in directory.glob('*.go') if not p.name.endswith('_test.go'))
     bundle = io.BytesIO()
     with gzip.GzipFile(fileobj=bundle, mode='wb', mtime=0) as compressed:

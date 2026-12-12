@@ -22,6 +22,7 @@ type splitSink struct {
 	udp bool
 }
 
+func (s splitSink) PacketAddress() [4]byte { return PacketAddress(s.PacketDevice) }
 func (s splitSink) WritePacket(p []byte) error {
 	if p[9] == 6 || (p[9] == 17) != s.udp {
 		return errors.New("packet on wrong gateway channel")
@@ -75,6 +76,7 @@ func newSplitQueues() *splitQueues {
 func (q *splitQueues) read(ctx context.Context, dev PacketDevice) error {
 	var packet [MTU]byte
 	requested := false
+	addr := PacketAddress(dev)
 	for ctx.Err() == nil {
 		var batches [2][]byte
 		for i := 0; i < 8; i++ {
@@ -85,7 +87,7 @@ func (q *splitQueues) read(ctx context.Context, dev PacketDevice) error {
 			if n == 0 {
 				break
 			}
-			if !ValidPacket(packet[:n], true) || packet[9] == 6 {
+			if !ValidPacketFor(packet[:n], true, addr) || packet[9] == 6 {
 				continue
 			}
 			lane := 0

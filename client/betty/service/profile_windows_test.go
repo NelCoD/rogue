@@ -36,7 +36,7 @@ func TestReopenDPAPIProfileWithoutPEM(t *testing.T) {
 	_, ca, _ := testutil.Identity(t, "gateway.test")
 	_, cert, key := testutil.Identity(t, "peer.test")
 	files := map[string][]byte{
-		"profile.json": []byte(`{"endpoint":"192.0.2.1","server_name":"gateway.test","test_subnet":"10.77.0.10/32","dns":"10.77.0.53","ca":"ca.crt","certificate":"peer.crt","key":"peer.key"}`),
+		"profile.json": []byte(`{"exit_location":"Poland","route_hint":"через Санкт-Петербург","endpoint":"192.0.2.1","server_name":"gateway.test","test_subnet":"10.77.0.10/32","dns":"10.77.0.53","ca":"ca.crt","certificate":"peer.crt","key":"peer.key"}`),
 		"ca.crt":       ca, "peer.crt": cert, "peer.key": key,
 	}
 	for name, data := range files {
@@ -60,6 +60,9 @@ func TestReopenDPAPIProfileWithoutPEM(t *testing.T) {
 	}
 	if !bytes.Equal(id.CA, ca) || !bytes.Equal(id.Certificate, cert) || !bytes.Equal(id.PrivateKey, key) {
 		t.Fatal("stored identity differs from imported identity")
+	}
+	if id.DisplayName() != "Poland" || id.RouteHint != "через Санкт-Петербург" {
+		t.Fatal("display metadata missing after reopening")
 	}
 	if _, err := core.ClientTLS(id.ServerName, id.CA, id.Certificate, id.PrivateKey); err != nil {
 		t.Fatal(err)

@@ -99,7 +99,7 @@ func TestFlowWintunQA(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer session.End()
-	if err = configure(dev, netip.Addr{}, []netip.Prefix{id.Subnet}); err != nil {
+	if err = configure(dev, core.Device, netip.Addr{}, []netip.Prefix{id.Subnet}); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)

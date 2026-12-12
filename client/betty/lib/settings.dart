@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'dart:io';
+import 'platform.dart';
+import 'qr.dart';
 
 const cream = Color(0xffffdfbc);
 const peach = Color(0xffffa47b);
@@ -27,6 +30,7 @@ class Settings extends StatelessWidget {
     BuildContext context,
     Map<String, dynamic> profile,
   ) async {
+    final routeHint = profile['routeHint'] as String?;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -34,6 +38,7 @@ class Settings extends StatelessWidget {
           'Удалить ' + profile['name'] + '?',
           style: const TextStyle(fontSize: 19),
         ),
+        content: routeHint == null ? null : Text(routeHint),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -52,6 +57,7 @@ class Settings extends StatelessWidget {
 
   Widget profileCard(BuildContext context, int index) {
     final p = profiles[index];
+    final routeHint = p['routeHint'] as String?;
     final active = index == 0;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -79,15 +85,36 @@ class Settings extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    p['name'],
-                    style: const TextStyle(
-                      color: cream,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        p['name'],
+                        style: const TextStyle(
+                          color: cream,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 16,
+                        ),
+                      ),
+                      if (routeHint != null)
+                        Text(
+                          routeHint,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
+                if (p['managed'] == true)
+                  IconButton(
+                    tooltip: 'Обновить маршруты',
+                    onPressed: editable
+                        ? () => command('refresh', p['id'])
+                        : null,
+                    icon: const Icon(Icons.sync_rounded, size: 21),
+                  ),
                 IconButton(
                   tooltip: 'Удалить профиль',
                   onPressed: editable ? () => remove(context, p) : null,
@@ -214,6 +241,25 @@ class _AddProfileState extends State<AddProfile> {
   String? error;
   bool pending = false;
 
+  Future<void> readQR() async {
+    setState(() {
+      pending = true;
+      error = null;
+    });
+    try {
+      final path = await WindowsVpn.chooseQR();
+      if (path == null) return;
+      final file = File(path);
+      if (await file.length() > 8 * 1024 * 1024) throw const FormatException();
+      final text = await decodeInvite(await file.readAsBytes());
+      if (mounted) input.text = text;
+    } catch (_) {
+      if (mounted) error = 'Не удалось прочитать QR-код приглашения';
+    } finally {
+      if (mounted) setState(() => pending = false);
+    }
+  }
+
   @override
   void dispose() {
     input.dispose();
@@ -257,7 +303,7 @@ class _AddProfileState extends State<AddProfile> {
               enableSuggestions: false,
               onSubmitted: (_) => submit(),
               decoration: InputDecoration(
-                hintText: 'betty://v1/…',
+                hintText: 'Профиль или приглашение',
                 errorText: error,
                 errorMaxLines: 2,
                 border: OutlineInputBorder(
@@ -265,6 +311,7 @@ class _AddProfileState extends State<AddProfile> {
                 ),
               ),
             ),
+            if (pending) const LinearProgressIndicator(),
             TextButton.icon(
               icon: const Icon(Icons.content_paste_rounded, size: 18),
               label: const Text('Вставить из буфера'),
@@ -277,12 +324,18 @@ class _AddProfileState extends State<AddProfile> {
                       if (mounted) input.text = text?.text?.trim() ?? '';
                     },
             ),
+            if (Platform.isWindows)
+              TextButton.icon(
+                icon: const Icon(Icons.qr_code_rounded, size: 19),
+                label: const Text('Открыть QR-код'),
+                onPressed: pending ? null : readQR,
+              ),
           ],
         ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: pending ? null : () => Navigator.pop(context),
           child: const Text('Отмена'),
         ),
         FilledButton(

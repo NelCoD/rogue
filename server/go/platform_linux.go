@@ -26,8 +26,11 @@ func command(input, program string, args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
-func clearFlows() error {
-	args := []string{"-D", "-f", "ipv4", "--orig-src", peerIP}
+func slotAddress(slot uint8, host uint8) string {
+	return netip.AddrFrom4([4]byte{10, 253, 240 + slot/64, host + 4*(slot%64)}).String()
+}
+func clearFlows(slot uint8) error {
+	args := []string{"-D", "-f", "ipv4", "--orig-src", slotAddress(slot, 2)}
 	_, err := command("", "conntrack", args...)
 	var status *exec.ExitError
 	if err != nil && (!errors.As(err, &status) || status.ExitCode() != 1) {
@@ -44,8 +47,9 @@ func clearFlows() error {
 // The same immutable policy gates local TCP dials, packets before the TUN
 // write, and nftables forwarding. A lab network narrows access to that prefix.
 type addressPolicy struct {
-	deny []netip.Prefix
-	lab  netip.Prefix
+	multi bool
+	deny  []netip.Prefix
+	lab   netip.Prefix
 }
 
 func newPolicy(allowed, blocked, routes string, local []net.Addr) (*addressPolicy, error) {
@@ -116,6 +120,10 @@ func (p *addressPolicy) permits(ip netip.Addr) bool {
 
 func (p *addressPolicy) rules() string {
 	var protect strings.Builder
+	source := peerIP
+	if p.multi {
+		source = "10.253.240.0/22"
+	}
 	for _, prefix := range p.deny {
 		fmt.Fprintf(&protect, "ip daddr %s drop\n", prefix)
 	}
@@ -127,7 +135,7 @@ delete table ip rogue_gateway
 table ip rogue_gateway {
  chain input {
   type filter hook input priority filter; policy accept;
-  iifname "rogue0" drop
+  iifname "rogue*" drop
  }
  chain from_peer {
   ip saddr != %[1]s drop
@@ -140,17 +148,17 @@ table ip rogue_gateway {
  }
  chain forward {
   type filter hook forward priority filter; policy accept;
-  iifname "rogue0" jump from_peer
-  iifname "eth0" oifname "rogue0" ip daddr %[1]s ct state established,related accept
-  oifname "rogue0" drop
+  iifname "rogue*" jump from_peer
+  iifname "eth0" oifname "rogue*" ip daddr %[1]s ct state established,related accept
+  oifname "rogue*" drop
   ip daddr %[1]s drop
  }
  chain postrouting_v4 {
   type nat hook postrouting priority srcnat; policy accept;
-  iifname "rogue0" oifname "eth0" ip saddr %[1]s masquerade
+  iifname "rogue*" oifname "eth0" ip saddr %[1]s masquerade
  }
 }
-`, peerIP, protect.String())
+`, source, protect.String())
 }
 
 func (g *gateway) firewall() error {
@@ -177,12 +185,17 @@ func (g *gateway) firewall() error {
 	if err != nil {
 		return err
 	}
+	if g.feed != nil {
+		g.policy.multi = true
+		g.policy.deny = append(g.policy.deny, netip.MustParsePrefix("10.253.240.0/22"))
+	}
 	_, err = command(g.policy.rules(), "nft", "-f", "-")
 	return err
 }
 
-func openTun(bounded bool) (int, error) {
-	req, err := unix.NewIfreq("rogue0")
+func openTun(bounded bool, slot uint8) (int, error) {
+	name := fmt.Sprintf("rogue%d", slot)
+	req, err := unix.NewIfreq(name)
 	if err != nil {
 		return -1, err
 	}
@@ -193,10 +206,10 @@ func openTun(bounded bool) (int, error) {
 	}
 	err = unix.IoctlIfreq(fd, unix.TUNSETIFF, req)
 	if err == nil {
-		_, err = command("", "ip", "addr", "add", "10.253.240.1/30", "dev", "rogue0")
+		_, err = command("", "ip", "addr", "add", slotAddress(slot, 1)+"/30", "dev", name)
 	}
 	if err == nil {
-		args := []string{"link", "set", "dev", "rogue0", "mtu", fmt.Sprint(mtu), "up"}
+		args := []string{"link", "set", "dev", name, "mtu", fmt.Sprint(mtu), "up"}
 		if bounded {
 			args = append(args, "txqueuelen", "32")
 		}

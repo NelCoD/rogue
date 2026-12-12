@@ -20,21 +20,27 @@ import (
 	"time"
 
 	"golang.org/x/sys/unix"
+	"golang.org/x/time/rate"
+	"rogue.local/gateway/access"
 	"rogue.local/journal"
 )
 
 type gateway struct {
-	diag        *journal.Logger
-	buildSHA256 string
-	shutdown    <-chan struct{}
-	stopping    bool
-	config      *tls.Config
-	pin         []byte
-	policy      *addressPolicy
-	dial        func(context.Context, string, string) (net.Conn, error)
-	mode        string
-	mu          sync.Mutex
-	active      *session
+	diag            *journal.Logger
+	buildSHA256     string
+	shutdown        <-chan struct{}
+	stopping        bool
+	config          *tls.Config
+	pin             []byte
+	policy          *addressPolicy
+	dial            func(context.Context, string, string) (net.Conn, error)
+	mode            string
+	mu              sync.Mutex
+	active          *session
+	slot            uint8
+	feed            *access.Feed
+	limiter         *rate.Limiter
+	limits, streams chan struct{}
 }
 
 func loadPin(path string) ([]byte, error) {
@@ -70,6 +76,10 @@ func load(dir string) (*gateway, error) {
 	if !pool.AppendCertsFromPEM(ca) {
 		return nil, errors.New("invalid CA")
 	}
+	feed, err := access.Load(files("betty-gateway.json"), pool)
+	if err != nil {
+		return nil, err
+	}
 	pin, err := loadPin(files("peer.sha256"))
 	if err != nil {
 		return nil, err
@@ -83,7 +93,7 @@ func load(dir string) (*gateway, error) {
 	}
 	return &gateway{config: &tls.Config{Certificates: []tls.Certificate{pair}, ClientCAs: pool,
 		ClientAuth: tls.RequireAndVerifyClientCert, MinVersion: tls.VersionTLS13, MaxVersion: tls.VersionTLS13,
-		SessionTicketsDisabled: true}, pin: pin, mode: mode,
+		SessionTicketsDisabled: true}, pin: pin, mode: mode, feed: feed,
 		dial: (&net.Dialer{Timeout: 8 * time.Second}).DialContext}, nil
 }
 
@@ -144,11 +154,11 @@ func serve(log *journal.Logger) (err error) {
 		return fmt.Errorf("firewall: %w", err)
 	}
 	stage = "conntrack"
-	if err = clearFlows(); err != nil {
+	if err = clearFlows(0); err != nil {
 		return err
 	}
 	stage = "tun"
-	fd, err := openTun(g.mode == "bounded")
+	fd, err := openTun(g.mode == "bounded", 0)
 	if err != nil {
 		return err
 	}

@@ -3,7 +3,6 @@ package core
 import (
 	"bytes"
 	"crypto/sha256"
-	"encoding/base32"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -21,6 +20,9 @@ var ErrInvalidProfile = errors.New("invalid Betty profile")
 // A portable profile is a single secret. v1 uses UTF-8 JSON with inline PEM,
 // raw base64url and a truncated SHA-256 checksum for copy/paste mistakes.
 func EncodeProfile(id *Identity) (string, error) {
+	if id.Registration != nil {
+		return "", errors.New("device enrollment cannot be exported")
+	}
 	p := importProfile{Settings: id.Settings, CA: string(id.CA), Certificate: string(id.Certificate), Key: string(id.PrivateKey)}
 	if err := p.Validate(); err != nil {
 		return "", err
@@ -84,6 +86,8 @@ func (id *Identity) ID() string {
 }
 
 func (id *Identity) DisplayName() string {
-	digest := sha256.Sum256([]byte(id.ID()))
-	return "betty-" + strings.ToLower(base32.StdEncoding.EncodeToString(digest[:5]))
+	if id.ExitLocation == "" {
+		return "Без локации"
+	}
+	return id.ExitLocation
 }

@@ -3,7 +3,9 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
+	"sort"
 
 	"rogue.local/core"
 )
@@ -82,6 +84,9 @@ func (s *installation) storeIdentity(id *core.Identity) error {
 		for _, old := range append([]core.Identity{prev.Identity}, prev.Others...) {
 			if old.ID() != key {
 				next.Others = append(next.Others, old)
+			} else if id.ExitLocation == "" && id.RouteHint == "" {
+				// Re-importing a legacy link must not erase a known location.
+				next.ExitLocation, next.RouteHint = old.ExitLocation, old.RouteHint
 			}
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
@@ -115,8 +120,10 @@ func (s *installation) selectProfile(key string) error {
 }
 
 type profileCard struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	RouteHint string `json:"routeHint,omitempty"`
+	Managed   bool   `json:"managed,omitempty"`
 }
 
 func (s *installation) cards() ([]profileCard, error) {
@@ -129,8 +136,33 @@ func (s *installation) cards() ([]profileCard, error) {
 	}
 	defer b.clearKeys()
 	cards := make([]profileCard, 0, len(b.Others)+1)
+	byName := make(map[string][]int)
 	for _, id := range append([]core.Identity{b.Identity}, b.Others...) {
-		cards = append(cards, profileCard{id.ID(), id.DisplayName()})
+		name := id.DisplayName()
+		byName[name] = append(byName[name], len(cards))
+		cards = append(cards, profileCard{ID: id.ID(), Name: name, RouteHint: id.RouteHint, Managed: id.Registration != nil})
+	}
+	for _, group := range byName {
+		if len(group) == 1 {
+			cards[group[0]].RouteHint = ""
+			continue
+		}
+		// Selection moves a card to the front. Number indistinguishable routes
+		// in stable ID order without changing the order of the cards.
+		sort.Slice(group, func(i, j int) bool { return cards[group[i]].ID < cards[group[j]].ID })
+		counts := make(map[string]int)
+		for _, index := range group {
+			counts[cards[index].RouteHint]++
+		}
+		for i, index := range group {
+			card := &cards[index]
+			if counts[card.RouteHint] > 1 {
+				if card.RouteHint == "" {
+					card.RouteHint = "Профиль"
+				}
+				card.RouteHint = fmt.Sprintf("%s %d", card.RouteHint, i+1)
+			}
+		}
 	}
 	return cards, nil
 }
