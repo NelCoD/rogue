@@ -106,6 +106,7 @@ class SensorTest(unittest.TestCase):
             sensor.collect(LOCAL, '', stop, lambda *pair: events.append(pair))
         self.assertEqual([x[0] for x in events], ['ready', 'closed', 'final'])
         self.assertEqual(events[-1][1]['packets'], 1)
+        self.assertEqual(events[-1][1]['boundary'], 'stopped')
 
     def test_bad_windows_quality_prevents_verdict(self):
         w = sensor.Window(LOCAL, start=0)

@@ -13,6 +13,33 @@ SIZE = c.c_size_t
 WINCALL = getattr(c, 'WINFUNCTYPE', c.CFUNCTYPE)
 
 
+class InterfaceRow(c.Structure):
+    """MIB_IF_ROW2 (netioapi.h). Only read the interface type and hardware flag."""
+    _fields_ = [('luid', c.c_uint64), ('index', U32), ('guid', c.c_byte * 16),
+                ('alias', U16 * 257), ('description', U16 * 257),
+                ('address_length', U32), ('addresses', c.c_byte * 64),
+                ('mtu', U32), ('kind', U32), ('tunnel', U32),
+                ('media_access_direction', U32 * 4), ('flags', c.c_ubyte),
+                ('statuses', U32 * 3), ('network_guid', c.c_byte * 16),
+                ('connection_type', U32), ('statistics', c.c_uint64 * 20)]
+
+
+def adapter_kind(name):
+    if not hasattr(c, 'WinDLL'):
+        return 'unknown'
+    try:
+        api = c.WinDLL('iphlpapi.dll', winmode=0x800)
+        row = InterfaceRow()
+        if (api.ConvertInterfaceAliasToLuid(c.c_wchar_p(name), c.byref(row)) or
+                api.GetIfEntry2(c.byref(row)) or not row.kind):
+            return 'unknown'
+        if row.tunnel or row.kind in (24, 53, 131) or not row.flags & 1:
+            return 'virtual'
+        return 'physical'
+    except (AttributeError, OSError):
+        return 'unknown'
+
+
 class Descriptor(c.Structure):
     _fields_ = [('data', PTR), ('size', U32), ('metadata', U32), ('offset', U32),
                 ('length', U32), ('write_miss', U32), ('read_miss', U32)]

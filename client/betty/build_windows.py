@@ -82,7 +82,7 @@ def build_ui(stage, licenses):
         '-ldwmapi','-lole32','-lcomdlg32','-o',stage/'betty.exe')
 
 
-def installer(stage):
+def installer(stage, *, wxs='windows/betty.wxs'):
     include = ET.Element('Include', xmlns='http://wixtoolset.org/schemas/v4/wxs')
     for file in sorted(stage.rglob('*')):
         if not file.is_file():
@@ -97,7 +97,7 @@ def installer(stage):
         ET.SubElement(component,'File',Source=str(file),KeyPath='yes')
     ET.ElementTree(include).write(BUILD/'payload.wxi',encoding='utf-8')
     run(WIX, 'build','-arch','x64','-d','Stage='+str(stage),'-I',BUILD,
-        '-intermediateFolder',BUILD/'wix','windows/betty.wxs','-o',BUILD/'betty-x64.msi')
+        '-intermediateFolder',BUILD/'wix',wxs,'-o',BUILD/'betty-x64.msi')
     os.replace(BUILD/'betty-x64.msi',DIST/'betty-x64.msi')
     shutil.copyfile(stage/'betty-profile.exe',DIST/'betty-profile.exe')
 

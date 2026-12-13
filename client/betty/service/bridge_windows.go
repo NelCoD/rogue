@@ -134,7 +134,8 @@ func (b *directBridge) directPacket(p []byte, outbound bool) bool {
 	if outbound {
 		offset = 16
 	}
-	return b.plan.contains(binary.BigEndian.Uint32(p[offset:]))
+	ip := binary.BigEndian.Uint32(p[offset:])
+	return b.plan.contains(ip) || b.plan.sshPacket(p, ip, outbound)
 }
 
 func (b *directBridge) WritePacket(p []byte) error {
@@ -196,16 +197,18 @@ func (b *directBridge) release(pool chan struct{}) {
 	b.flows.Done()
 }
 
-func (b *directBridge) target(id stack.TransportEndpointID) (string, bool) {
+func (b *directBridge) target(id stack.TransportEndpointID, protocol uint8) (string, bool) {
 	addr := netip.AddrFrom4(id.LocalAddress.As4())
-	if id.LocalPort == 0 || id.LocalPort == 53 || !b.plan.contains(ipv4Number(addr)) {
+	ip := ipv4Number(addr)
+	ssh := protocol == 6 && id.LocalPort == 22 && b.plan.sshHost(ip)
+	if id.LocalPort == 0 || id.LocalPort == 53 || (!ssh && !b.plan.contains(ip)) {
 		return "", false
 	}
 	return netip.AddrPortFrom(addr, id.LocalPort).String(), true
 }
 
 func (b *directBridge) tcp(r *tcp.ForwarderRequest) {
-	target, ok := b.target(r.ID())
+	target, ok := b.target(r.ID(), 6)
 	if !ok || !b.acquire(b.slots) {
 		r.Complete(true)
 		return
@@ -251,7 +254,7 @@ func (b *directBridge) tcp(r *tcp.ForwarderRequest) {
 }
 
 func (b *directBridge) udp(r *udp.ForwarderRequest) bool {
-	target, ok := b.target(r.ID())
+	target, ok := b.target(r.ID(), 17)
 	if !ok || !b.acquire(b.slots) {
 		return false
 	}

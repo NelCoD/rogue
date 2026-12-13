@@ -139,7 +139,7 @@ func (d *flowDevice) acquire() *webTunnel {
 	}
 	d.workers.Add(1)
 	d.active++
-	d.metrics.Stream(1)
+	d.metrics.stream(d.primaryBusy, 1)
 	if d.primaryBusy {
 		return d.primary.parallel
 	}
@@ -153,7 +153,7 @@ func (d *flowDevice) release(lane *webTunnel) {
 		d.primaryBusy = false
 	}
 	d.active--
-	d.metrics.Stream(-1)
+	d.metrics.stream(lane != d.primary, -1)
 	d.mu.Unlock()
 	d.workers.Done()
 }
@@ -225,10 +225,13 @@ func (d *flowDevice) accept(r *tcp.ForwarderRequest) {
 		return
 	}
 	defer resp.Body.Close()
-	if err := receiveFlow(local, resp.Body); err != nil {
-		if d.ctx.Err() == nil {
-			d.metrics.aborted.Add(1)
-		}
+	parallel := lane != d.primary
+	start := time.Now()
+	stage, failure := receiveFlow(local, resp.Body, d.metrics.measurements(parallel))
+	// Capture the original cause before our own cancel/Abort can produce
+	// an endpoint error or a secondary context.Canceled.
+	d.metrics.finishedFlow(parallel, time.Since(start), stage, failure, context.Cause(ctx), d.ctx.Err() != nil)
+	if failure != nil {
 		cancel(nil)
 		abort()
 	}
@@ -239,32 +242,60 @@ type flowSink interface {
 	CloseWrite() error
 }
 
+type flowStage uint8
+
+const (
+	flowComplete flowStage = iota
+	tunnelRead
+	localWrite
+	localCloseWrite
+	invalidEnd
+	oversizedRecord
+)
+
+func recordFailure(err error) (flowStage, error) {
+	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		return invalidEnd, err
+	}
+	return tunnelRead, err
+}
+
 // A zero length delivers FIN without ending the request body. EOF before
 // that marker or any bytes after it indicate a broken stream.
-func receiveFlow(local flowSink, body io.Reader) error {
+func receiveFlow(local flowSink, body io.Reader, measurements *flowMeasurements) (flowStage, error) {
 	buf := make([]byte, flowReadLimit)
 	for {
+		start := time.Now()
 		if _, err := io.ReadFull(body, buf[:2]); err != nil {
-			return err
+			return recordFailure(err)
 		}
 		n := int(binary.BigEndian.Uint16(buf))
 		if n == 0 {
 			if err := local.CloseWrite(); err != nil {
-				return err
+				return localCloseWrite, err
 			}
 			if _, err := io.ReadFull(body, buf[:1]); err != io.EOF {
-				return errors.New("invalid flow termination")
+				if err != nil {
+					return tunnelRead, err
+				}
+				return invalidEnd, errors.New("invalid flow termination")
 			}
-			return nil
+			return flowComplete, nil
 		}
 		if n > len(buf) {
-			return errors.New("oversized flow record")
+			return oversizedRecord, errors.New("oversized flow record")
 		}
 		if _, err := io.ReadFull(body, buf[:n]); err != nil {
-			return err
+			return recordFailure(err)
 		}
-		if _, err := local.Write(buf[:n]); err != nil {
-			return err
+		// Time waiting for a full data record, including sender idle time.
+		// A FIN and a failed read are not data samples.
+		measurements.recordWait.Observe(time.Since(start))
+		start = time.Now()
+		_, err := local.Write(buf[:n])
+		measurements.localWrite.Observe(time.Since(start))
+		if err != nil {
+			return localWrite, err
 		}
 	}
 }

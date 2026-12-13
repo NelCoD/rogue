@@ -21,6 +21,9 @@ type record struct {
 	fields
 	GatewayData
 	ClientData
+	// Keep minute windows out of the legacy summable stats fields.
+	ClientMinute  *ClientWindow `json:"client_minute_stats,omitempty"`
+	GatewayMinute *Window       `json:"minute_stats,omitempty"`
 	// Count includes only occurrences not reported in a previous record.
 	Count uint64 `json:"count,omitempty"`
 	Lost  uint64 `json:"lost,omitempty"`
@@ -48,6 +51,7 @@ func (k repeatKey) summary(count uint64) record {
 type Logger struct {
 	mu       sync.Mutex
 	minLevel int
+	minutes  bool
 	pending  map[repeatKey]*repeat
 	queue    chan record
 	done     chan struct{}
@@ -57,12 +61,17 @@ type Logger struct {
 func NewClient(dir string) *Logger  { return newLogger(dir, "client") }
 func NewGateway(dir string) *Logger { return newLogger(dir, "gateway") }
 
+func (l *Logger) Minutes() bool {
+	return l != nil && l.minutes && l.minLevel <= severity["INFO"]
+}
+
 // Zero is the default for an unset or unrecognized ROGUE_LOG_LEVEL.
 var severity = map[string]int{"DEBUG": -1, "INFO": 0, "WARN": 1, "ERROR": 2}
 
 func newLogger(dir, component string) *Logger {
 	l := &Logger{
 		minLevel: severity[os.Getenv("ROGUE_LOG_LEVEL")],
+		minutes:  os.Getenv("ROGUE_DIAGNOSTICS") == "1",
 		pending:  make(map[repeatKey]*repeat),
 		queue:    make(chan record, 64),
 		done:     make(chan struct{}),
@@ -113,7 +122,16 @@ func (l *Logger) Log(e Event) {
 			r.timer.Reset(repeatInterval)
 		})
 	}
-	l.enqueue(record{fields: f, GatewayData: e.Data, ClientData: e.Client})
+	rec := record{fields: f, GatewayData: e.Data, ClientData: e.Client}
+	switch f.Name {
+	case "client_minute":
+		window := e.Client.Stats
+		rec.ClientMinute, rec.ClientData = &window, ClientData{}
+	case "session_minute":
+		window := e.Data.Stats
+		rec.GatewayMinute, rec.GatewayData = &window, GatewayData{}
+	}
+	l.enqueue(rec)
 }
 
 // FlushRepeats ends an incident. A new outage gets its own first record

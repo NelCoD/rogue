@@ -324,6 +324,13 @@ func (p *addressPolicy) destination(values []string) (string, bool) {
 	return dst.String(), true
 }
 
+// Allocate the journal.Event frame only on a rejected stream.
+//
+//go:noinline
+func (g *gateway) logInvalidStreamProof() {
+	g.diag.Log(journal.Event{Name: "auth_rejected", Stage: "stream_proof", Reason: "invalid_proof"})
+}
+
 func (g *gateway) streamRequest(w http.ResponseWriter, r *http.Request, tlsConn *tls.Conn) {
 	dst, ok := g.policy.destination(r.Header.Values("X-Destination"))
 	if !ok || len(r.Header.Values("Authorization")) > 1 || r.Header.Get("X-Rogue-Flow") != flowVersion {
@@ -334,51 +341,61 @@ func (g *gateway) streamRequest(w http.ResponseWriter, r *http.Request, tlsConn 
 	s := g.active
 	if !boundStream(s, tlsConn, r.Header.Get("Authorization")) {
 		g.mu.Unlock()
-		g.diag.Log(journal.Event{Name: "auth_rejected", Stage: "stream_proof", Reason: "invalid_proof"})
+		g.logInvalidStreamProof()
 		http.NotFound(w, r)
 		return
 	}
 	s.activeStreams.Add(1)
-	s.metrics.enter()
-	g.mu.Unlock()
-	defer s.activeStreams.Done()
-	defer s.metrics.leave()
 	lane := mainLink
 	if s.main != tlsConn {
 		lane = parallelLink
-		s.metrics.track(tlsConn, lane)
+	}
+	s.metrics.slot(lane, 1)
+	g.mu.Unlock()
+	defer s.activeStreams.Done()
+	defer s.metrics.slot(lane, -1)
+	if lane == parallelLink {
+		s.trackParallel(tlsConn)
 	}
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
-	stop := context.AfterFunc(s.ctx, cancel)
+	// Canceling the dial/target does not wake an HTTP/2 response writer
+	// waiting for WINDOW_UPDATE. On loss of the entire session, interrupt
+	// its authenticated parallel connection too. A single request reset
+	// must never close the shared socket. run already interrupts main.
+	stop := context.AfterFunc(s.ctx, func() {
+		cancel()
+		if lane == parallelLink {
+			abort(tlsConn)
+		}
+	})
 	defer stop()
 	started := time.Now()
 	target, err := g.dial(ctx, "tcp4", dst)
-	s.metrics.finishedDial(lane, time.Since(started), err)
+	s.finishedDial(lane, time.Since(started), err)
 	if err != nil {
 		w.WriteHeader(http.StatusBadGateway)
 		return
 	}
-	s.metrics.mu.Lock()
-	s.streams.Add(1)
-	if lane == parallelLink {
-		s.parallelStreams.Add(1)
-	}
-	s.metrics.mu.Unlock()
-	bridgeTCP(ctx, w, r.Body, target.(*net.TCPConn), 15*time.Minute, &s.metrics, lane)
+	bridgeTCP(ctx, s.ctx, w, r.Body, target.(*net.TCPConn), 15*time.Minute, &s.metrics, lane)
 }
 
 // END_STREAM on a Go HTTP response can interrupt an ongoing upload. Send
 // the remote FIN in-band and keep the request open until both halves finish.
 // An aborted stream (including truncation before FIN) means reset.
-func bridgeTCP(ctx context.Context, w http.ResponseWriter, body io.ReadCloser, c *net.TCPConn, idle time.Duration, m *metrics, lane int) {
+func bridgeTCP(ctx, sessionCtx context.Context, w http.ResponseWriter, body io.ReadCloser, c *net.TCPConn, idle time.Duration, m *metrics, lane int) {
 	defer c.Close()
+	result := &bridgeResult{ctx: ctx, session: sessionCtx}
+	timings := m.measurements(lane)
+	opened := time.Now()
+	defer func() { m.finishedBridge(lane, time.Since(opened), bridgeCause(result.first.Load())) }()
 	w.Header().Set("X-Rogue-Flow", flowVersion)
 	w.Header().Set("Content-Type", "application/octet-stream")
 	started := time.Now()
 	flushErr := http.NewResponseController(w).Flush()
 	m.flushedHeaders(lane, time.Since(started), flushErr)
 	if flushErr != nil {
+		result.failed(headerFlush, flushErr)
 		return
 	}
 	abort := func() {
@@ -386,27 +403,42 @@ func bridgeTCP(ctx context.Context, w http.ResponseWriter, body io.ReadCloser, c
 		c.Close()
 		body.Close()
 	}
-	stop := context.AfterFunc(ctx, abort)
+	stop := context.AfterFunc(ctx, func() {
+		result.failed(requestCanceled, ctx.Err())
+		abort()
+	})
 	defer stop()
-	timer := time.AfterFunc(idle, abort)
+	timer := time.AfterFunc(idle, func() {
+		result.record(idleTimeout)
+		abort()
+	})
 	defer timer.Stop()
 	uploaded := make(chan error, 1)
 	go func() {
 		buf := make([]byte, 16<<10)
 		for {
 			n, err := body.Read(buf)
+			if err != nil && err != io.EOF {
+				result.failed(clientRead, err)
+			}
 			if n > 0 {
 				timer.Reset(idle)
 				c.SetWriteDeadline(time.Now().Add(stall))
+				start := time.Now()
 				written, e := c.Write(buf[:n])
+				timings.targetWrite.Observe(time.Since(start))
 				m.received.Add(uint64(written))
 				if e != nil {
+					result.failed(targetWrite, e)
 					err = e
 				}
 			}
 			if err != nil {
 				if err == io.EOF {
 					err = c.CloseWrite()
+					if err != nil {
+						result.failed(targetCloseWrite, err)
+					}
 				}
 				if err != nil {
 					abort()
@@ -420,14 +452,20 @@ func bridgeTCP(ctx context.Context, w http.ResponseWriter, body io.ReadCloser, c
 	buf := make([]byte, 16<<10)
 	for {
 		n, err := c.Read(buf[2:])
+		if err != nil && err != io.EOF {
+			result.failed(targetRead, err)
+		}
 		if n > 0 {
 			timer.Reset(idle)
 			binary.BigEndian.PutUint16(buf, uint16(n))
 			start := time.Now()
 			written, e := writer.Write(buf[:n+2])
-			m.written(lane, time.Since(start).Microseconds())
+			duration := time.Since(start)
+			m.written(lane, duration.Microseconds())
+			timings.clientWrite.Observe(duration)
 			m.sent.Add(uint64(max(0, written-2)))
 			if e != nil {
+				result.failed(clientWrite, e)
 				err = e
 			}
 		}
@@ -435,7 +473,12 @@ func bridgeTCP(ctx context.Context, w http.ResponseWriter, body io.ReadCloser, c
 			continue
 		}
 		if err == io.EOF {
+			start := time.Now()
 			_, err = writer.Write([]byte{0, 0})
+			timings.clientWrite.Observe(time.Since(start))
+			if err != nil {
+				result.failed(clientWrite, err)
+			}
 		}
 		if err != nil {
 			abort()
@@ -443,6 +486,7 @@ func bridgeTCP(ctx context.Context, w http.ResponseWriter, body io.ReadCloser, c
 		if uploadErr := <-uploaded; err != nil || uploadErr != nil {
 			panic(http.ErrAbortHandler)
 		}
+		result.record(bridgeComplete)
 		return
 	}
 }

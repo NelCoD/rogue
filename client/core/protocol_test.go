@@ -131,7 +131,7 @@ func TestImmediateOrderedBatches(t *testing.T) {
 		var got []byte
 		batches := len(lanes.main)
 		for range batches {
-			got = append(got, (<-lanes.main)...)
+			got = append(got, (<-lanes.main).data...)
 		}
 		if batches != (n+7)/8 || !bytes.Equal(wire, got) {
 			t.Fatal("batch or ordering")

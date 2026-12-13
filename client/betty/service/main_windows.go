@@ -63,6 +63,10 @@ func (s *installation) connect(ctx context.Context, mode string) (result error) 
 			mode = "full"
 		}
 	}
+	plan, err = withSSH(plan, sshIPv4Pair, id.DNS)
+	if err != nil {
+		return err
+	}
 	diag.startup.ProfileUS = time.Since(phase).Microseconds()
 	phase = time.Now()
 	stage = "policy"

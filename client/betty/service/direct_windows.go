@@ -53,14 +53,15 @@ func pickUplink(rows []winipcfg.MibIPforwardRow2, tun winipcfg.LUID) (uplink, er
 var errNoUplink = errors.New("no active IPv4 uplink for RU routes")
 
 type directSession struct {
-	owner   *installation
-	plan    *directPlan
-	tun     winipcfg.LUID
-	path    uplink
-	guard   windows.Handle
-	dev     core.PacketDevice
-	bridge  *directBridge
-	metrics *core.Metrics
+	owner    *installation
+	plan     *directPlan
+	tun      winipcfg.LUID
+	path     uplink
+	guard    windows.Handle
+	sshGuard windows.Handle
+	dev      core.PacketDevice
+	bridge   *directBridge
+	metrics  *core.Metrics
 }
 
 func (d *directSession) close() error {
@@ -68,14 +69,18 @@ func (d *directSession) close() error {
 		d.bridge.close()
 		d.bridge = nil
 	}
-	if d.guard != 0 {
-		if err := d.owner.guardCall("GuardClose", uintptr(d.guard)); err != nil {
-			return err
+	var result error
+	for _, h := range []*windows.Handle{&d.sshGuard, &d.guard} {
+		if *h != 0 {
+			if err := d.owner.guardCall("GuardClose", uintptr(*h)); err != nil {
+				result = errors.Join(result, err)
+			} else {
+				*h = 0
+			}
 		}
-		d.guard = 0
 	}
 	d.path = uplink{}
-	return nil
+	return result
 }
 
 func (d *directSession) sync(ctx context.Context) error {
@@ -105,9 +110,17 @@ func (d *directSession) sync(ctx context.Context) error {
 		}
 	}
 	d.path, d.guard = path, h
+	if d.plan.ssh[0] != 0 {
+		var sshGuard windows.Handle
+		if err := d.owner.guardCall("GuardSSH", uintptr(path.LUID), uintptr(d.plan.ssh[0]),
+			uintptr(d.plan.ssh[1]), uintptr(unsafe.Pointer(&sshGuard))); err != nil {
+			return errors.Join(err, d.close())
+		}
+		d.sshGuard = sshGuard
+	}
 	d.bridge, err = newDirectBridge(ctx, d.dev, d.plan, iface.InterfaceIndex, d.metrics)
 	if err != nil {
-		return err
+		return errors.Join(err, d.close())
 	}
 	d.bridge.idle()
 	return nil

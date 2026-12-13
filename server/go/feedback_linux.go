@@ -1,11 +1,47 @@
 package main
 
 import (
+	"crypto/tls"
 	"net"
 	"time"
 
 	"golang.org/x/sys/unix"
+	"rogue.local/journal"
 )
+
+// Keep short HTTP/2 responses from sitting behind megabytes already
+// accepted by TCP but not yet sent. Use the high end of the main lane's
+// budget (16 full records). This is a wakeup threshold, not a byte cap
+// on data in flight, a rate limit or permission to discard any bytes.
+const parallelLowat = 256 << 10
+
+func (s *session) trackParallel(c *tls.Conn) {
+	if !s.metrics.track(c, parallelLink) || !s.adaptive {
+		return
+	}
+	// track succeeded only on a TCP socket. Keep the kernel default on
+	// failure rather than interrupting an otherwise healthy connection.
+	raw, err := c.NetConn().(*net.TCPConn).SyscallConn()
+	if err == nil {
+		var optErr error
+		err = raw.Control(func(fd uintptr) {
+			optErr = unix.SetsockoptInt(int(fd), unix.IPPROTO_TCP, unix.TCP_NOTSENT_LOWAT, parallelLowat)
+		})
+		if err == nil {
+			err = optErr
+		}
+	}
+	if err != nil {
+		s.logParallelFeedbackError(err)
+	}
+}
+
+// Keep the large journal.Event off the stack of every parallel request.
+//
+//go:noinline
+func (s *session) logParallelFeedbackError(err error) {
+	s.diag.Log(journal.Event{Name: "gateway_error", Stage: "feedback", SessionID: s.id, Err: err})
+}
 
 // Limit unsent bytes to roughly 10 ms of delivered data or a quarter
 // congestion window. Allow bursts during slow start. The age limit applies

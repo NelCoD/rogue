@@ -28,20 +28,26 @@ type pathChange struct {
 
 func (p *pathChange) Error() string { return p.reason }
 
+type clientPeriod struct {
+	last     time.Time
+	previous journal.ClientCounters
+}
+
 type clientLog struct {
-	log                         *journal.Logger
-	metrics                     core.Metrics
-	mu                          sync.Mutex
-	timer                       *time.Timer
-	mode                        string
-	build, peerBuild            string
-	sessionID, previousID       string
-	startup                     journal.Startup
-	started, last, online, lost time.Time
-	connected, down             time.Duration
-	attempts, reconnects        int
-	previous                    journal.ClientCounters
-	offlineAtLoss               journal.DirectCounters
+	log                   *journal.Logger
+	metrics               core.Metrics
+	mu                    sync.Mutex
+	timer                 *time.Timer
+	minuteTimer           *time.Timer
+	mode                  string
+	build, peerBuild      string
+	sessionID, previousID string
+	startup               journal.Startup
+	started, online, lost time.Time
+	connected, down       time.Duration
+	attempts, reconnects  int
+	regular, minute       clientPeriod
+	offlineAtLoss         journal.DirectCounters
 }
 
 func executableHash() string {
@@ -63,7 +69,7 @@ func executableHash() string {
 
 func startClientLog(dir, mode string) *clientLog {
 	now := time.Now()
-	d := &clientLog{log: journal.NewClient(dir), started: now, last: now, mode: mode, build: executableHash()}
+	d := &clientLog{log: journal.NewClient(dir), started: now, regular: clientPeriod{last: now}, mode: mode, build: executableHash()}
 	d.log.Log(journal.Event{Name: "connect_requested", Mode: mode, BuildSHA256: d.build, Transport: "http2_flows"})
 	const interval = 15 * time.Minute
 	d.mu.Lock()
@@ -73,7 +79,7 @@ func startClientLog(dir, mode string) *clientLog {
 		if d.timer == nil {
 			return
 		}
-		data := d.sample(time.Now())
+		data := d.sample(time.Now(), false)
 		data.Totals = journal.ClientCounters{}
 		d.log.Log(journal.Event{Name: "client_stats", Mode: d.mode, SessionID: d.sessionID, PreviousSessionID: d.previousID, Client: data})
 		d.timer.Reset(interval)
@@ -140,6 +146,35 @@ func (d *clientLog) ready(admission time.Duration) {
 	d.attempts = 0
 	d.online = now
 	d.log.Log(e)
+	if d.log.Minutes() {
+		// Exclude downtime and any prior session. No relay worker has
+		// started yet. A queued callback must not touch the next session.
+		d.sample(now, true)
+		var timer *time.Timer
+		timer = time.AfterFunc(journal.UntilMinute(now), func() {
+			d.mu.Lock()
+			defer d.mu.Unlock()
+			if d.minuteTimer != timer {
+				return
+			}
+			d.reportMinute(time.Now())
+			timer.Reset(journal.UntilMinute(time.Now()))
+		})
+		d.minuteTimer = timer
+	}
+}
+
+func (d *clientLog) reportMinute(now time.Time) {
+	window := d.sample(now, true).Stats
+	d.log.Log(journal.Event{Name: "client_minute", Mode: d.mode, SessionID: d.sessionID, Client: journal.ClientData{Stats: window}})
+}
+
+func (d *clientLog) endMinutes(now time.Time) {
+	if d.minuteTimer != nil {
+		d.minuteTimer.Stop()
+		d.minuteTimer = nil
+		d.reportMinute(now)
+	}
 }
 
 func (d *clientLog) udpReady(elapsed time.Duration) {
@@ -199,6 +234,7 @@ func (d *clientLog) failed(err error, retry bool) {
 		d.log.Log(adapter)
 	}
 	if !d.online.IsZero() {
+		d.endMinutes(now)
 		duration := now.Sub(d.online)
 		d.connected += duration
 		d.online, d.lost = time.Time{}, now
@@ -208,7 +244,7 @@ func (d *clientLog) failed(err error, retry bool) {
 		e.Data.DurationMS = duration.Milliseconds()
 		// End the partial window on this row, so the next session's
 		// traffic cannot be attributed to the preceding session or vice versa.
-		e.Client.Stats = d.sample(now).Stats
+		e.Client.Stats = d.sample(now, false).Stats
 		d.previousID, d.sessionID, d.peerBuild = d.sessionID, "", ""
 		d.log.Log(e)
 		if retry {
@@ -220,8 +256,12 @@ func (d *clientLog) failed(err error, retry bool) {
 	}
 }
 
-func (d *clientLog) sample(now time.Time) journal.ClientData {
-	totals, peak := d.metrics.Snapshot()
+func (d *clientLog) sample(now time.Time, minute bool) journal.ClientData {
+	p := &d.regular
+	if minute {
+		p = &d.minute
+	}
+	totals, window := d.metrics.WindowSnapshot(minute)
 	connected, down := d.connected, d.down
 	if !d.online.IsZero() {
 		connected += now.Sub(d.online)
@@ -231,10 +271,11 @@ func (d *clientLog) sample(now time.Time) journal.ClientData {
 	}
 	totals.ConnectedMS, totals.DowntimeMS, totals.Reconnects = connected.Milliseconds(), down.Milliseconds(), d.reconnects
 	cpu, rss, high := processUsage()
-	totals.CPUUS = max(cpu, d.previous.CPUUS)
-	window := journal.ClientWindow{IntervalMS: now.Sub(d.last).Milliseconds(),
-		ClientCounters: core.ClientDelta(totals, d.previous, peak), RSSKiB: rss, PeakRSSKiB: high}
-	d.last, d.previous = now, totals
+	totals.CPUUS = max(cpu, p.previous.CPUUS)
+	window.IntervalMS, window.EndUnixMS = now.Sub(p.last).Milliseconds(), now.UnixMilli()
+	window.ClientCounters = core.ClientDelta(totals, p.previous, window.TCPPeak)
+	window.RSSKiB, window.PeakRSSKiB = rss, high
+	p.last, p.previous = now, totals
 	return journal.ClientData{Stats: window, Totals: totals}
 }
 
@@ -243,7 +284,8 @@ func (d *clientLog) finish(ctx context.Context, stage string, failure error) {
 	d.timer.Stop()
 	d.timer = nil
 	now := time.Now()
-	data := d.sample(now)
+	d.endMinutes(now)
+	data := d.sample(now, false)
 	d.log.FlushRepeats()
 	reason := "interrupt"
 	if errors.Is(context.Cause(ctx), errStopRequested) {

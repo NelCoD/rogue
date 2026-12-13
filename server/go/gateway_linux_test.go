@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"golang.org/x/sys/unix"
+	"rogue.local/journal"
 )
 
 func testPolicy(t *testing.T) *addressPolicy {
@@ -94,6 +95,11 @@ func TestExpiredBatchDoesNotBlockFreshPackets(t *testing.T) {
 	}
 	s.cancel()
 	<-done
+	var window journal.ChannelStats
+	s.metrics.batches[mainLink].Snapshot(&window, false)
+	if window.QueueWait.Count != 2 || window.BatchWrite.Count != 1 {
+		t.Fatal(window)
+	}
 }
 
 func TestPin(t *testing.T) {

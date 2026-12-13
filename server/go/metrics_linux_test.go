@@ -20,6 +20,7 @@ import (
 )
 
 type gatewayRecord struct {
+	Minute                        *journal.Window `json:"minute_stats"`
 	Event, Channel, Stage, Reason string
 	SessionID                     string `json:"session_id"`
 	Build                         string `json:"build_sha256"`
@@ -27,6 +28,92 @@ type gatewayRecord struct {
 	Count                         int
 	Lost                          uint64
 	journal.GatewayData
+}
+
+func TestGatewayMinuteWindows(t *testing.T) {
+	t.Setenv("ROGUE_LOG_LEVEL", "INFO")
+	t.Setenv("ROGUE_DIAGNOSTICS", "1")
+	dir := t.TempDir()
+	synctest.Test(t, func(t *testing.T) {
+		log := journal.NewGateway(dir)
+		defer log.Close()
+		s := newSession(-1, nil, nil, "bounded")
+		defer s.cancel()
+		time.Sleep(10 * time.Second)
+		s.begin(&gateway{diag: log}, time.Now(), nil, make(http.Header))
+		go s.monitor()
+		synctest.Wait()
+		m := &s.metrics
+		socket := socketSample{lane: parallelLink, retrans: 2}
+		m.slot(parallelLink, 1)
+		s.finishedDial(parallelLink, 10*time.Millisecond, nil)
+		m.sent.Add(135)
+		m.written(parallelLink, 502)
+		m.mu.Lock()
+		m.observe(&unix.TCPInfo{Rtt: 55, Total_retrans: 4}, &socket)
+		m.mu.Unlock()
+		time.Sleep(50 * time.Second)
+		synctest.Wait()
+		m.mu.Lock()
+		m.observe(&unix.TCPInfo{Rtt: 75, Total_retrans: 7}, &socket)
+		m.mu.Unlock()
+		m.sent.Add(14)
+		m.written(parallelLink, 43)
+		m.finishedBridge(parallelLink, time.Minute, clientRead)
+		m.slot(parallelLink, -1)
+		time.Sleep(14*time.Minute + 10*time.Second)
+		synctest.Wait()
+		m.sent.Add(2)
+		s.stop("", "shutdown", errServerStop)
+		synctest.Wait()
+		s.report(time.Now(), true)
+		log.Close()
+		var minutes []*journal.Window
+		var regular journal.Window
+		var total journal.Counters
+		for _, r := range readJournal(t, dir) {
+			if r.SessionID != s.id || r.Lost != 0 {
+				t.Fatal("session mismatch or missing row")
+			}
+			switch r.Event {
+			case "session_minute":
+				if r.Minute == nil || r.Minute.EndUnixMS == 0 || r.Stats != (journal.Window{}) ||
+					r.Totals != (journal.Counters{}) {
+					t.Fatal("minute shared regular counters")
+				}
+				minutes = append(minutes, r.Minute)
+			case "session_stats":
+				regular = r.Stats
+			case "session_ended":
+				total = r.Totals
+			}
+		}
+		if len(minutes) != 16 || regular.IntervalMS != 900000 || regular.SentBytes != 149 || regular.TCPPeak != 1 ||
+			regular.ParallelMaxWriteUS != 502 || regular.Parallel.Samples != 2 || regular.Parallel.Retrans != 5 ||
+			regular.Parallel.RTTP99US != 75 || regular.Channels.Parallel.Dial.Count != 1 || regular.FlowEnd.Parallel.ClientRead != 1 ||
+			total.SentBytes != 151 || total.FlowEnd.Parallel.ClientRead != 1 {
+			t.Fatal(len(minutes), regular, total)
+		}
+		a, b, tail := minutes[0], minutes[1], minutes[15]
+		if a.IntervalMS != 50000 || a.Channels.Parallel.Active != 1 || a.Channels.Parallel.Dial.Count != 1 || a.SentBytes != 135 ||
+			a.Channels.Parallel.OpenActive != 1 || b.Channels.Parallel.OpenActive != 0 || b.Channels.Parallel.OpenPeak != 1 ||
+			a.Parallel.Retrans != 2 || a.ParallelMaxWriteUS != 502 || a.Parallel.RTTP99US != 55 ||
+			b.IntervalMS != 60000 || b.TCPActive != 0 || b.Channels.Parallel.Peak != 1 || b.Channels.Parallel.Dial.Count != 0 ||
+			b.Parallel.Retrans != 3 || b.ParallelMaxWriteUS != 43 || b.FlowEnd.Parallel.ClientRead != 1 || b.SentBytes != 14 ||
+			tail.IntervalMS != 10000 || tail.SentBytes != 2 {
+			t.Fatal(a, b, tail)
+		}
+	})
+}
+
+func TestBoundedRTTSamples(t *testing.T) {
+	var w linkWindow
+	for range 5000 {
+		w.observe(10, 1)
+	}
+	if got := w.take(); got.Samples != 4096 || got.Skipped != 904 || got.Retrans != 5000 || w.take() != (journal.Link{}) {
+		t.Fatal(got)
+	}
 }
 
 func readJournal(t *testing.T, dir string) []gatewayRecord {
@@ -97,6 +184,7 @@ func TestPrimaryDiagnosticHeaders(t *testing.T) {
 }
 
 func TestSessionIntervals(t *testing.T) {
+	t.Setenv("ROGUE_DIAGNOSTICS", "")
 	t.Setenv("ROGUE_LOG_LEVEL", "INFO")
 	dir := t.TempDir()
 	synctest.Test(t, func(t *testing.T) {
@@ -107,25 +195,25 @@ func TestSessionIntervals(t *testing.T) {
 		s.begin(&gateway{diag: log}, time.Now().Add(-7*time.Millisecond), nil, make(http.Header))
 		go s.monitor()
 		synctest.Wait()
-		s.metrics.enter()
-		s.metrics.enter()
-		s.metrics.leave()
-		s.metrics.finishedDial(mainLink, time.Millisecond, unix.ECONNREFUSED)
-		s.metrics.finishedDial(parallelLink, time.Second, context.Canceled)
-		s.metrics.finishedDial(parallelLink, 2*time.Millisecond, nil)
+		s.metrics.slot(mainLink, 1)
+		s.metrics.slot(parallelLink, 1)
+		s.metrics.slot(parallelLink, -1)
+		s.finishedDial(mainLink, time.Millisecond, unix.ECONNREFUSED)
+		s.finishedDial(parallelLink, time.Second, context.Canceled)
+		s.finishedDial(parallelLink, 2*time.Millisecond, nil)
 		s.metrics.flushedHeaders(parallelLink, 300*time.Millisecond, nil)
 		s.metrics.received.Add(200)
 		s.metrics.sent.Add(300)
-		s.streams.Add(4)
-		s.parallelStreams.Add(2)
+		s.streams.Add(3)
+		s.parallelStreams.Add(1)
 		s.metrics.written(mainLink, 137)
 		s.metrics.written(mainLink, 27)
 		s.drops[1].Add(5)
 		s.expired.Add(3)
 		time.Sleep(15 * time.Minute)
 		synctest.Wait()
-		s.metrics.leave()
-		s.metrics.finishedDial(mainLink, 8*time.Second, context.DeadlineExceeded)
+		s.metrics.slot(mainLink, -1)
+		s.finishedDial(mainLink, 8*time.Second, context.DeadlineExceeded)
 		s.metrics.flushedHeaders(parallelLink, time.Second, context.Canceled)
 		s.metrics.received.Add(11)
 		s.metrics.sent.Add(17)
@@ -169,6 +257,7 @@ func TestSessionIntervals(t *testing.T) {
 }
 
 func TestQuietGatewayDay(t *testing.T) {
+	t.Setenv("ROGUE_DIAGNOSTICS", "")
 	t.Setenv("ROGUE_LOG_LEVEL", "INFO")
 	dir := t.TempDir()
 	synctest.Test(t, func(t *testing.T) {
@@ -215,21 +304,23 @@ func TestQuietGatewayDay(t *testing.T) {
 }
 
 func TestLinkWindow(t *testing.T) {
-	var w linkWindow
+	var m metrics
+	w := &m.regular.links[mainLink]
 	socket := socketSample{retrans: 12}
 	for i := uint32(1); i <= 20; i++ {
-		w.observe(&unix.TCPInfo{Rtt: (21 - i) * 1000, Total_retrans: 12 + i}, &socket)
+		m.observe(&unix.TCPInfo{Rtt: (21 - i) * 1000, Total_retrans: 12 + i}, &socket)
 	}
-	if got := w.take(); got != (journal.Link{Samples: 20, RTTP50US: 10000, RTTP95US: 19000, Retrans: 20}) {
+	if got := w.take(); got != (journal.Link{Samples: 20, RTTP50US: 10000, RTTP95US: 19000, RTTP99US: 20000, Retrans: 20}) {
 		t.Fatal(got)
 	}
-	w.observe(&unix.TCPInfo{Rtt: 333, Total_retrans: 34}, &socket)
-	if got := w.take(); got != (journal.Link{Samples: 1, RTTP50US: 333, RTTP95US: 333, Retrans: 2}) {
+	m.observe(&unix.TCPInfo{Rtt: 333, Total_retrans: 34}, &socket)
+	if got := w.take(); got != (journal.Link{Samples: 1, RTTP50US: 333, RTTP95US: 333, RTTP99US: 333, Retrans: 2}) {
 		t.Fatal(got)
 	}
 }
 
 func TestServerStopWaitsForFinalReport(t *testing.T) {
+	t.Setenv("ROGUE_DIAGNOSTICS", "")
 	t.Setenv("ROGUE_LOG_LEVEL", "INFO")
 	dir := t.TempDir()
 	log := journal.NewGateway(dir)
@@ -270,6 +361,7 @@ func TestServerStopWaitsForFinalReport(t *testing.T) {
 }
 
 func TestFirstFailureStopsBothLanes(t *testing.T) {
+	t.Setenv("ROGUE_DIAGNOSTICS", "")
 	t.Setenv("ROGUE_LOG_LEVEL", "INFO")
 	for _, lane := range []string{"main", "udp"} {
 		t.Run(lane, func(t *testing.T) {

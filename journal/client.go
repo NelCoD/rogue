@@ -45,6 +45,7 @@ type ClientCounters struct {
 	OpenErrorReasons   OpenErrorReasons          `json:"open_error_reasons,omitzero"`
 	FlowOpen           FlowLanes[ClientFlowOpen] `json:"flow_open,omitzero"`
 	Aborted            uint64                    `json:"aborted_streams"`
+	FlowEnd            FlowLanes[ClientFlowEnd]  `json:"flow_end,omitzero"`
 	WintunDrops        uint64                    `json:"wintun_dropped_packets"`
 	MainDrops          uint64                    `json:"main_dropped_batches"`
 	UDPDrops           uint64                    `json:"udp_dropped_batches"`
@@ -95,8 +96,47 @@ func (c ClientFlowOpen) Delta(p ClientFlowOpen) ClientFlowOpen {
 }
 
 type ClientWindow struct {
-	IntervalMS int64 `json:"interval_ms"`
+	IntervalMS      int64           `json:"interval_ms"`
+	EndUnixMS       int64           `json:"end_unix_ms,omitempty"`
+	TCPActive       int             `json:"tcp_active"`
+	Channels        Channels        `json:"channels,omitzero"`
+	TimingPrecision TimingPrecision `json:"timing_precision,omitzero"`
 	ClientCounters
 	RSSKiB     uint64 `json:"rss_kib,omitempty"`
 	PeakRSSKiB uint64 `json:"process_peak_rss_kib,omitempty"`
+}
+
+// Each successful open has one outcome. Session teardown was never
+// counted in aborted_streams and stays separate from those reasons.
+type ClientFlowEnd struct {
+	Completed       uint64             `json:"completed,omitempty"`
+	SessionCanceled uint64             `json:"session_canceled,omitempty"`
+	Aborted         ClientAbortReasons `json:"aborted_reasons,omitzero"`
+}
+
+type ClientAbortReasons struct {
+	LocalCancel     uint64 `json:"local_cancel,omitempty"`
+	Canceled        uint64 `json:"canceled,omitempty"`
+	TunnelRead      uint64 `json:"tunnel_read,omitempty"`
+	LocalWrite      uint64 `json:"local_write,omitempty"`
+	LocalCloseWrite uint64 `json:"local_close_write,omitempty"`
+	InvalidEnd      uint64 `json:"invalid_end,omitempty"`
+	Oversized       uint64 `json:"oversized_record,omitempty"`
+	Timeout         uint64 `json:"timeout,omitempty"`
+	Other           uint64 `json:"other,omitempty"`
+}
+
+func (r ClientAbortReasons) Total() uint64 {
+	return r.LocalCancel + r.Canceled + r.TunnelRead + r.LocalWrite + r.LocalCloseWrite + r.InvalidEnd + r.Oversized + r.Timeout + r.Other
+}
+
+func (c ClientFlowEnd) Delta(p ClientFlowEnd) ClientFlowEnd {
+	a, b := c.Aborted, p.Aborted
+	return ClientFlowEnd{Completed: c.Completed - p.Completed, SessionCanceled: c.SessionCanceled - p.SessionCanceled,
+		Aborted: ClientAbortReasons{
+			LocalCancel: a.LocalCancel - b.LocalCancel, Canceled: a.Canceled - b.Canceled,
+			TunnelRead: a.TunnelRead - b.TunnelRead, LocalWrite: a.LocalWrite - b.LocalWrite,
+			LocalCloseWrite: a.LocalCloseWrite - b.LocalCloseWrite, InvalidEnd: a.InvalidEnd - b.InvalidEnd,
+			Oversized: a.Oversized - b.Oversized, Timeout: a.Timeout - b.Timeout, Other: a.Other - b.Other,
+		}}
 }

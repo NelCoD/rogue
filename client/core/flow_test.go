@@ -104,12 +104,12 @@ func (s *testSink) CloseWrite() error { s.fin = true; return nil }
 
 func TestFlowFIN(t *testing.T) {
 	for _, bad := range [][]byte{nil, {0}, {0, 1}, {0, 1, 42}, {0, 0, 1}, {0x40, 1}, {0, 0, 0, 0}} {
-		if receiveFlow(new(testSink), bytes.NewReader(bad)) == nil {
+		if _, err := receiveFlow(new(testSink), bytes.NewReader(bad), new(flowMeasurements)); err == nil {
 			t.Fatalf("accepted %x", bad)
 		}
 	}
 	s := new(testSink)
-	if err := receiveFlow(s, bytes.NewReader([]byte{0, 1, 42, 0, 2, 1, 2, 0, 0})); err != nil || !s.fin || !bytes.Equal(s.Bytes(), []byte{42, 1, 2}) {
+	if _, err := receiveFlow(s, bytes.NewReader([]byte{0, 1, 42, 0, 2, 1, 2, 0, 0}), new(flowMeasurements)); err != nil || !s.fin || !bytes.Equal(s.Bytes(), []byte{42, 1, 2}) {
 		t.Fatal(err, s)
 	}
 }

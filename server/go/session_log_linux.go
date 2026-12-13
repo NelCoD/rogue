@@ -24,7 +24,10 @@ func (s *session) begin(g *gateway, requested time.Time, request, response http.
 		response.Set(journal.BuildHeader, g.buildSHA256)
 	}
 	now := time.Now()
-	s.metrics.start, s.metrics.since = now, now
+	s.metrics.start, s.metrics.regular.since = now, now
+	if s.diag.Minutes() {
+		s.metrics.minute = &metricPeriod{since: now}
+	}
 	s.metrics.cpuStart = cpuTimeUS()
 	s.metrics.sockets = make(map[*tls.Conn]*socketSample)
 	s.metrics.track(s.main, mainLink)
@@ -55,14 +58,22 @@ func (s *session) stop(channel, stage string, err error) {
 	})
 }
 
+func (s *session) reportMinute(now time.Time) {
+	stats, _ := s.window(now, s.metrics.minute)
+	s.diag.Log(journal.Event{Name: "session_minute", SessionID: s.id, Data: journal.GatewayData{Stats: stats}})
+}
+
 func (s *session) report(now time.Time, final bool) {
 	if final {
 		now = s.endedAt
+		if s.metrics.minute != nil {
+			s.reportMinute(now)
+		}
 	} else if s.ctx.Err() != nil {
 		return
 	}
 	e := journal.Event{Name: "session_stats", SessionID: s.id}
-	stats, totals := s.window(now)
+	stats, totals := s.window(now, &s.metrics.regular)
 	if final {
 		e = s.end
 		// All relay workers have joined. A concurrently completed UDP

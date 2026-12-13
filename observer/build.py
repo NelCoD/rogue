@@ -38,13 +38,13 @@ def icon(path):
     path.write_bytes(directory + pixels)
 
 
-def build():
+def build(dist=DIST, *, guest=False):
     if sys.platform != 'win32':
         raise SystemExit('Build Observer on Windows x64')
     deps = WORK / 'deps'
     env = dict(os.environ, PYTHONPATH=str(deps), PYTHONDONTWRITEBYTECODE='1')
     WORK.mkdir(parents=True, exist_ok=True)
-    if sys.argv[1:] == ['--guest']:
+    if guest:
         subprocess.run([sys.executable, '-m', 'PyInstaller', '--onefile', '--noconfirm',
                         '--log-level', 'WARN', '--paths', str(HERE),
                         '--specpath', str(WORK), '--workpath', str(WORK / 'obj'),
@@ -57,16 +57,21 @@ def build():
                     '--log-level', 'WARN', '--windowed', '--name', 'Observer',
                     '--icon', str(WORK / 'Observer.ico'),
                     '--add-data', f'{WORK / "Observer.ico"}:.',
-                    '--specpath', str(WORK), '--workpath', str(WORK / 'obj'), '--distpath', str(DIST),
+                    '--specpath', str(WORK), '--workpath', str(WORK / 'obj'), '--distpath', str(dist),
                     '--add-data', f'{HERE / "traffic_detection/references.json"}:traffic_detection',
                     '--add-data', f'{HERE / "tests/validation.json.gz"}:tests', str(HERE / 'main.py')],
                    cwd=HERE, env=env, check=True)
-    exe = DIST / 'Observer/Observer.exe'
-    subprocess.run([exe, '--self-test'], cwd=DIST, check=True, timeout=45,
+    exe = dist / 'Observer/Observer.exe'
+    subprocess.run([exe, '--self-test'], cwd=dist, check=True, timeout=45,
                    creationflags=subprocess.CREATE_NO_WINDOW)
-    shutil.make_archive(str(DIST / 'Observer-windows-x64'), 'zip', DIST, 'Observer')
+    shutil.make_archive(str(dist / 'Observer-windows-x64'), 'zip', dist, 'Observer')
     print(exe)
 
 
 if __name__ == '__main__':
-    build()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--guest', action='store_true')
+    parser.add_argument('--distpath', type=Path, default=DIST)
+    args = parser.parse_args()
+    build(args.distpath.resolve(), guest=args.guest)

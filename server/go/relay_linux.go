@@ -218,9 +218,7 @@ func (s *session) receive(c net.Conn, lane int) error {
 }
 
 func (s *session) enqueue(lane int, b *batch) {
-	if s.adaptive && lane == 0 {
-		b.queued = time.Now()
-	}
+	b.queued = time.Now()
 	select {
 	case s.q[lane] <- b:
 	default:
@@ -290,6 +288,7 @@ func (s *session) flush(c net.Conn, lane int) error {
 			return s.ctx.Err()
 		case b := <-s.q[lane]:
 			start := time.Now()
+			s.metrics.batches[lane].Wait.Observe(start.Sub(b.queued))
 			if s.adaptive && lane == 0 && start.Sub(b.queued) > time.Duration(s.maxAge.Load()) {
 				s.expired.Add(1)
 				batches.Put(b)
@@ -301,8 +300,10 @@ func (s *session) flush(c net.Conn, lane int) error {
 				s.metrics.sent.Add(uint64(b.payload))
 			}
 			batches.Put(b)
-			elapsed := time.Since(start).Microseconds()
+			duration := time.Since(start)
+			elapsed := duration.Microseconds()
 			s.metrics.written(lane, elapsed)
+			s.metrics.batches[lane].Write.Observe(duration)
 			if elapsed > s.maxWrite[lane].Load() {
 				s.maxWrite[lane].Store(elapsed)
 			}

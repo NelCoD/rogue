@@ -18,6 +18,7 @@ services:
     pids_limit: 64
     environment:
       ROGUE_LOG_LEVEL: "${ROGUE_LOG_LEVEL:-INFO}"
+      ROGUE_DIAGNOSTICS: "${ROGUE_DIAGNOSTICS:-0}"
       ROGUE_BLOCKED_NETWORKS: "${ROGUE_BLOCKED_NETWORKS:?Set this to all public VPS IPv4 addresses and provider service networks in CIDR notation}"
     volumes:
       - type: bind

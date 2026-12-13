@@ -216,8 +216,9 @@ func TestHTTP2AuthAndScope(t *testing.T) {
 				}
 			}
 			g.active.activeStreams.Wait()
-			if !overloaded || !denied || g.active.metrics.peak != maxFlows {
-				t.Fatalf("capacity=%v certificate rejection=%v peak=%d", overloaded, denied, g.active.metrics.peak)
+			_, peak := g.active.metrics.activity.Snapshot(false)
+			if !overloaded || !denied || peak != maxFlows {
+				t.Fatalf("capacity=%v certificate rejection=%v peak=%d", overloaded, denied, peak)
 			}
 		}()
 	}
@@ -323,6 +324,9 @@ func TestFlowHeaderFlushFailure(t *testing.T) {
 	if open.Dial.Count != 1 || open.DialFailed != 0 || open.HeaderFlush.Count != 1 || open.HeaderFlushFailed != 1 {
 		t.Fatal("expected a successful dial followed by a failed header flush", open)
 	}
+	if g.active.metrics.flowEnd.Main != (journal.GatewayFlowEnd{HeaderFlush: 1}) {
+		t.Fatal("header flush counted incorrectly")
+	}
 }
 
 func TestFlowIdleAndCancellation(t *testing.T) {
@@ -347,6 +351,7 @@ func TestFlowIdleAndCancellation(t *testing.T) {
 			defer cancel()
 			done := make(chan struct{})
 			m := new(metrics)
+			m.parallel.opened.Add(1)
 			ts := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				defer close(done)
 				ctx, stop := context.WithCancel(r.Context())
@@ -357,7 +362,7 @@ func TestFlowIdleAndCancellation(t *testing.T) {
 				if side == "idle" {
 					idle = 150 * time.Millisecond
 				}
-				bridgeTCP(ctx, w, r.Body, target, idle, m, parallelLink)
+				bridgeTCP(ctx, session, w, r.Body, target, idle, m, parallelLink)
 			}))
 			ts.EnableHTTP2 = true
 			ts.StartTLS()
@@ -387,6 +392,12 @@ func TestFlowIdleAndCancellation(t *testing.T) {
 			}
 			if open := m.flowOpen.Parallel; open.HeaderFlush.Count != 1 || open.HeaderFlushFailed != 0 {
 				t.Fatal("missing initial header flush", open)
+			}
+			want := map[string]journal.GatewayFlowEnd{
+				"idle": {IdleTimeout: 1}, "request": {RequestCanceled: 1}, "session": {SessionCanceled: 1},
+			}[side]
+			if got := m.flowEnd.Parallel; got != want {
+				t.Fatalf("secondary close counted or wrong reason: %+v", got)
 			}
 			if _, err = io.ReadAll(resp.Body); err == nil {
 				t.Fatal("aborted stream ended as FIN")

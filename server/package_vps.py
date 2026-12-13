@@ -13,7 +13,8 @@ FILES = (
     'server/Dockerfile.vps.dockerignore', 'server/export-logs.sh', 'server/README.md',
     'server/provision.py', 'server/go/README.md', 'server/go/go.mod', 'server/go/go.sum',
     'server/relay/rogue-relay.socket', 'server/relay/rogue-relay.service',
-    'server/relay/rogue-relay@.socket', 'server/relay/rogue-relay@.service', 'journal/go.mod',
+    'server/relay/rogue-relay@.socket', 'server/relay/rogue-relay@.service',
+    'server/relay/50-bbr.conf', 'journal/go.mod',
 )
 
 

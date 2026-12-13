@@ -56,8 +56,13 @@ func runChannels(parent context.Context, shutdown func(), jobs ...func(context.C
 	return err
 }
 
+type queuedBatch struct {
+	data   []byte
+	queued time.Time
+}
+
 type splitQueues struct {
-	main, udp chan []byte
+	main, udp chan queuedBatch
 	offered   chan struct{}
 	token     [32]byte
 	dropped   [2]bool
@@ -65,7 +70,7 @@ type splitQueues struct {
 }
 
 func newSplitQueues() *splitQueues {
-	q := &splitQueues{main: make(chan []byte, splitQueueDepth), udp: make(chan []byte, splitQueueDepth), offered: make(chan struct{})}
+	q := &splitQueues{main: make(chan queuedBatch, splitQueueDepth), udp: make(chan queuedBatch, splitQueueDepth), offered: make(chan struct{})}
 	rand.Read(q.token[:])
 	return q
 }
@@ -95,7 +100,7 @@ func (q *splitQueues) read(ctx context.Context, dev PacketDevice) error {
 				lane = 1
 				if !requested {
 					select {
-					case q.main <- nil:
+					case q.main <- queuedBatch{}:
 						requested = true
 					case <-ctx.Done():
 						return ctx.Err()
@@ -105,10 +110,10 @@ func (q *splitQueues) read(ctx context.Context, dev PacketDevice) error {
 			batches[lane] = binary.BigEndian.AppendUint16(batches[lane], uint16(n))
 			batches[lane] = append(batches[lane], packet[:n]...)
 		}
-		for i, out := range [2]chan []byte{q.main, q.udp} {
+		for i, out := range [2]chan queuedBatch{q.main, q.udp} {
 			if len(batches[i]) != 0 {
 				select {
-				case out <- batches[i]:
+				case out <- queuedBatch{batches[i], time.Now()}:
 				default:
 					if q.metrics != nil {
 						q.metrics.Dropped[i].Add(1)
@@ -124,20 +129,31 @@ func (q *splitQueues) read(ctx context.Context, dev PacketDevice) error {
 	return ctx.Err()
 }
 
-func (q *splitQueues) write(ctx context.Context, c net.Conn, in <-chan []byte) error {
+func (q *splitQueues) write(ctx context.Context, c net.Conn, in <-chan queuedBatch) error {
+	lane := 0
+	if in == q.udp {
+		lane = 1
+	}
 	for {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case b := <-in:
+		case batch := <-in:
+			b := batch.data
 			control := b == nil
 			if control {
 				b = append([]byte{0, 0}, q.token[:]...)
+			} else if q.metrics != nil {
+				q.metrics.batches[lane].Wait.Observe(time.Since(batch.queued))
 			}
 			if err := c.SetWriteDeadline(time.Now().Add(30 * time.Second)); err != nil {
 				return err
 			}
+			start := time.Now()
 			n, err := c.Write(b)
+			if !control && q.metrics != nil {
+				q.metrics.batches[lane].Write.Observe(time.Since(start))
+			}
 			if err != nil {
 				return err
 			}

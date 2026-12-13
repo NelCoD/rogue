@@ -20,6 +20,7 @@ type ipSpan struct{ First, Last uint32 }
 
 type directPlan struct {
 	ranges []ipSpan
+	ssh    [2]uint32 // Separate from the all-port RU intervals.
 }
 
 func ipv4Number(addr netip.Addr) uint32 {

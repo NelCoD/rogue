@@ -21,6 +21,7 @@ import (
 )
 
 type clientRow struct {
+	Minute                              *journal.ClientWindow `json:"client_minute_stats"`
 	Event, Mode, Reason, Stage, Channel string
 	Hash                                string `json:"build_sha256"`
 	PeerBuild                           string `json:"peer_build_sha256"`
@@ -30,6 +31,69 @@ type clientRow struct {
 	Lost                                uint64
 	journal.GatewayData
 	journal.ClientData
+}
+
+func TestClientMinuteWindowsAndReconnect(t *testing.T) {
+	t.Setenv("ROGUE_LOG_LEVEL", "INFO")
+	t.Setenv("ROGUE_DIAGNOSTICS", "1")
+	const first = "11111111111111111111111111111111"
+	const next = "22222222222222222222222222222222"
+	dir := t.TempDir()
+	synctest.Test(t, func(t *testing.T) {
+		d := startClientLog(dir, "full")
+		d.attempt()
+		time.Sleep(5 * time.Second)
+		d.observer().Admitted(first, "")
+		d.ready(time.Millisecond)
+		d.metrics.Stream(1)
+		d.metrics.Sent.Add(10)
+		time.Sleep(55 * time.Second)
+		synctest.Wait()
+		d.metrics.Sent.Add(17)
+		d.metrics.Stream(-1)
+		time.Sleep(14 * time.Minute)
+		synctest.Wait()
+		time.Sleep(2 * time.Second)
+		d.metrics.Sent.Add(4)
+		d.failed(io.EOF, true)
+		time.Sleep(time.Minute)
+		d.attempt()
+		d.observer().Admitted(next, "")
+		d.ready(time.Millisecond)
+		time.Sleep(3 * time.Second)
+		d.metrics.Sent.Add(8)
+		d.finish(t.Context(), "connect", nil)
+		time.Sleep(time.Minute)
+	})
+	var minutes []clientRow
+	var regular, total uint64
+	for _, r := range clientRows(t, dir) {
+		switch r.Event {
+		case "client_minute":
+			if r.Minute == nil || r.Minute.EndUnixMS == 0 || r.ClientData.Stats != (journal.ClientWindow{}) ||
+				r.ClientData.Totals != (journal.ClientCounters{}) || r.Lost != 0 {
+				t.Fatal("minute mixed with regular data")
+			}
+			minutes = append(minutes, r)
+		case "client_stats":
+			regular += r.ClientData.Stats.SentBytes
+			if r.ClientData.Stats.TCPPeak != 1 || r.ClientData.Stats.IntervalMS != 900000 {
+				t.Fatal("regular peak reset")
+			}
+		case "disconnected":
+			total = r.ClientData.Totals.SentBytes
+		}
+	}
+	if len(minutes) != 17 || regular != 27 || total != 39 {
+		t.Fatal(len(minutes), regular, total)
+	}
+	if minutes[0].Minute.IntervalMS != 55000 || minutes[0].Minute.TCPActive != 1 || minutes[0].Minute.SentBytes != 10 ||
+		minutes[1].Minute.IntervalMS != 60000 || minutes[1].Minute.SentBytes != 17 || minutes[1].Minute.TCPPeak != 1 ||
+		minutes[15].SessionID != first || minutes[15].Minute.IntervalMS != 2000 || minutes[15].Minute.SentBytes != 4 ||
+		minutes[16].SessionID != next || minutes[16].Minute.IntervalMS != 3000 || minutes[16].Minute.SentBytes != 8 ||
+		minutes[16].Minute.DowntimeMS != 0 {
+		t.Fatal("incorrect session boundary")
+	}
 }
 
 func clientRows(t *testing.T, dir string) []clientRow {
@@ -53,6 +117,7 @@ func clientRows(t *testing.T, dir string) []clientRow {
 }
 
 func TestClientIntervalsAndRecovery(t *testing.T) {
+	t.Setenv("ROGUE_DIAGNOSTICS", "")
 	const first = "11111111111111111111111111111111"
 	const next = "22222222222222222222222222222222"
 	const peer = first + next
@@ -163,6 +228,7 @@ func TestClientIntervalsAndRecovery(t *testing.T) {
 }
 
 func TestQuietClientDay(t *testing.T) {
+	t.Setenv("ROGUE_DIAGNOSTICS", "")
 	t.Setenv("ROGUE_LOG_LEVEL", "")
 	const id = "0123456789abcdef0123456789abcdef"
 	dir := t.TempDir()
@@ -211,6 +277,7 @@ func TestQuietClientDay(t *testing.T) {
 }
 
 func TestClientRecoveryWithUnavailableJournal(t *testing.T) {
+	t.Setenv("ROGUE_DIAGNOSTICS", "")
 	t.Setenv("ROGUE_LOG_LEVEL", "INFO")
 	dir := filepath.Join(t.TempDir(), "logs")
 	if err := os.WriteFile(dir, []byte("occupied"), 0600); err != nil {

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"sync"
 	"testing"
@@ -18,13 +19,13 @@ func TestSeparatePacketRouting(t *testing.T) {
 	if err := q.read(context.Background(), &queued{packets: [][]byte{tcp, icmp}}); !errors.Is(err, io.EOF) {
 		t.Fatal(err)
 	}
-	if len(q.udp) != 0 || len(q.main) != 1 || !bytes.Equal(<-q.main, frame(icmp)) {
+	if len(q.udp) != 0 || len(q.main) != 1 || !bytes.Equal((<-q.main).data, frame(icmp)) {
 		t.Fatal("unexpected offer for non-UDP")
 	}
 	if err := q.read(context.Background(), &queued{packets: [][]byte{udp, tcp, frag, packet(80, false)}}); !errors.Is(err, io.EOF) {
 		t.Fatal(err)
 	}
-	if len(q.main) != 1 || <-q.main != nil || len(q.udp) != 1 || !bytes.Equal(<-q.udp, append(frame(udp), frame(frag)...)) {
+	if len(q.main) != 1 || (<-q.main).data != nil || len(q.udp) != 1 || !bytes.Equal((<-q.udp).data, append(frame(udp), frame(frag)...)) {
 		t.Fatal("split routing, invitation or fragment order")
 	}
 }
@@ -33,16 +34,45 @@ func TestBlockedChannelCannotStarveOther(t *testing.T) {
 	q := newSplitQueues()
 	q.metrics = new(Metrics)
 	for i := 0; i < cap(q.udp); i++ {
-		q.udp <- []byte{1}
+		q.udp <- queuedBatch{data: []byte{1}}
 	}
 	icmp := packet(20, true)
 	icmp[9] = 1
 	err := q.read(context.Background(), &queued{packets: [][]byte{packet(20, true), icmp}})
-	if !errors.Is(err, io.EOF) || !q.dropped[1] || q.dropped[0] || len(q.main) != 2 || <-q.main != nil || !bytes.Equal(<-q.main, frame(icmp)) {
+	if !errors.Is(err, io.EOF) || !q.dropped[1] || q.dropped[0] || len(q.main) != 2 || (<-q.main).data != nil || !bytes.Equal((<-q.main).data, frame(icmp)) {
 		t.Fatal("blocked UDP stalled ICMP", err)
 	}
 	if got, _ := q.metrics.Snapshot(); got.UDPDrops != 1 || got.MainDrops != 0 {
 		t.Fatal(got)
+	}
+}
+
+func TestPacketBatchTimings(t *testing.T) {
+	q := newSplitQueues()
+	q.metrics = new(Metrics)
+	packet := packet(40, true)
+	if err := q.read(t.Context(), &queued{packets: [][]byte{packet}}); err != io.EOF {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	a, b := net.Pipe()
+	defer a.Close()
+	defer b.Close()
+	b.SetReadDeadline(time.Now().Add(time.Second))
+	done := make(chan error, 1)
+	go func() { done <- q.write(ctx, a, q.udp) }()
+	wire := make([]byte, len(packet)+2)
+	if _, err := io.ReadFull(b, wire); err != nil || !bytes.Equal(wire, frame(packet)) {
+		t.Fatal("UDP framing", err)
+	}
+	cancel()
+	if err := <-done; err != context.Canceled {
+		t.Fatal(err)
+	}
+	_, w := q.metrics.WindowSnapshot(false)
+	if w.Channels.UDP.BatchWrite.Count != 1 || w.Channels.UDP.QueueWait.Count != 1 || w.Channels.Main.BatchWrite.Count != 0 {
+		t.Fatal(w.Channels)
 	}
 }
 

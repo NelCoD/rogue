@@ -179,6 +179,39 @@ cleanup:
 
 __declspec(dllexport) DWORD WINAPI GuardClose(HANDLE engine) { return FwpmEngineClose0(engine); }
 
+#ifdef BETTY_SSH
+// Only the private SSH build exports this entry point. The packet layer
+// has no port fields. Both port-aware layers independently require TCP/22.
+static DWORD addSSHHost(HANDLE engine, UINT64 luid, UINT32 address) {
+    FWPM_FILTER_CONDITION0 conditions[] = {
+        number(luidField, FWP_UINT64, 0), number(remoteIP, FWP_UINT32, address),
+        number(protocol, FWP_UINT8, IPPROTO_TCP), number(remotePort, FWP_UINT16, 22)
+    };
+    conditions[0].conditionValue.uint64 = &luid;
+    DWORD err = addRule(engine, PACKET4, conditions, 2);
+    if (!err) err = addRule(engine, TRANSPORT4, conditions, 4);
+    if (!err) err = addRule(engine, CONNECT4, conditions, 4);
+    return err;
+}
+
+__declspec(dllexport) DWORD WINAPI GuardSSH(UINT64 luid, UINT32 first, UINT32 second, HANDLE *result) {
+    if (!luid || !first || !second || first == second || !result) return ERROR_INVALID_PARAMETER;
+    HANDLE engine = NULL;
+    DWORD err = openEngine(TRUE, &engine);
+    if (err) return err;
+    err = FwpmTransactionBegin0(engine, 0);
+    if (!err) {
+        err = addSSHHost(engine, luid, first);
+        if (!err) err = addSSHHost(engine, luid, second);
+        if (!err) err = FwpmTransactionCommit0(engine);
+        else FwpmTransactionAbort0(engine);
+    }
+    if (err) FwpmEngineClose0(engine);
+    else *result = engine;
+    return err;
+}
+#endif
+
 // One dynamic session per uplink. Existing permits (12) for the tunnel,
 // gateway process and DHCP precede the port-53 deny (10), RU permits (8)
 // and default deny (0), in this order within our sublayer.

@@ -55,7 +55,7 @@ func TestRUBridge(t *testing.T) {
 		{"77.88.8.9", 443, false}, {"77.88.8.10", 443, false}, {"2.16.22.1", 80, false},
 	} {
 		target := tcpip.AddrFrom4(netip.MustParseAddr(c.ip).As4())
-		_, ok := b.target(stack.TransportEndpointID{LocalAddress: target, LocalPort: c.port})
+		_, ok := b.target(stack.TransportEndpointID{LocalAddress: target, LocalPort: c.port}, 6)
 		if ok != c.ok {
 			t.Fatalf("incorrect decision for %v", c)
 		}
