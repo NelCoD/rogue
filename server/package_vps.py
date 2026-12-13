@@ -14,13 +14,14 @@ FILES = (
     'server/provision.py', 'server/go/README.md', 'server/go/go.mod', 'server/go/go.sum',
     'server/relay/rogue-relay.socket', 'server/relay/rogue-relay.service',
     'server/relay/rogue-relay@.socket', 'server/relay/rogue-relay@.service',
-    'server/relay/50-bbr.conf', 'journal/go.mod',
+    'server/relay/50-bbr.conf', 'server/relay/60-tcp-profile.conf', 'journal/go.mod',
 )
 
 
 def package(output):
     files = [ROOT / name for name in FILES]
-    for directory in (ROOT / 'server/go', ROOT / 'server/go/access', ROOT / 'journal'):
+    for directory in (ROOT / 'server/go', ROOT / 'server/go/access',
+                      ROOT / 'server/go/cmd/rogue-relay', ROOT / 'journal'):
         files.extend(p for p in directory.glob('*.go') if not p.name.endswith('_test.go'))
     bundle = io.BytesIO()
     with gzip.GzipFile(fileobj=bundle, mode='wb', mtime=0) as compressed:

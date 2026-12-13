@@ -33,7 +33,42 @@ systemctl show rogue-relay@4434.socket -p TCPCongestion
 
 Проверьте наличие `bbr` в списке ядра. Для уже работающего экземпляра перечитывание конфигурации само по себе не заменяет открытый сокет. При плановой остановке без клиентов перезапустите `rogue-relay@4434.socket`, затем проверьте `ss -tin 'sport = :4434'` после нового подключения. Для возврата к системному алгоритму уберите только этот файл из каталога дополнений, повторите `daemon-reload` и перезапустите сокет в период простоя.
 
-В экспериментах отдельно меняли BBR на исходящем соединении к шлюзу, TCP_NOTSENT_LOWAT (32 КиБ), TCP_NODELAY и начальный TCP_WINDOW_CLAMP (256–768 КиБ). Ядро меняло окно в процессе работы. Эти параметры в дополнение не входят.
+#### Полный профиль TCP для одного порта
+
+Дополнение [60-tcp-profile.conf](relay/60-tcp-profile.conf) заменяет только обработчик выбранного экземпляра `systemd-socket-proxyd` на [relay-v1](go/cmd/rogue-relay/main_linux.go). Сокет systemd, адрес назначения из `ROGUE_UPSTREAM`, `DynamicUser=yes` и сквозной TLS сохраняются. У процесса нет дополнительных привилегий. Каждый новый входящий поток получает свой исходящий TCP к числовому адресу шлюза. Лимит составляет 256 одновременных пар, тайм-аут подключения к шлюзу — 15 секунд.
+
+| Параметр | Сторона клиента | Сторона шлюза |
+|---|---|---|
+| TCP_CONGESTION | bbr | bbr |
+| TCP_NODELAY | 1 | 1 |
+| TCP_NOTSENT_LOWAT | 32 КиБ | 32 КиБ |
+| TCP_WINDOW_CLAMP | Однократно 512 КиБ при достижении 384 КиБ | Управляет ядро |
+
+Проверка окна запускается при подключении к шлюзу и повторяется каждые 250 мс до первого достижения порога. Малые окна сохраняются. После установки 512 КиБ Linux может изменить значение. Ошибки настройки сокетов попадают в журнал службы, передача при этом продолжается.
+
+Сборка из `server/` для Linux amd64 на машине с Go из [go.mod](go/go.mod). Комплект исходников VPS включает код обработчика. Тесты доступны в репозитории и требуют Linux с BBR для непривилегированных процессов.
+
+```sh
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go -C go build -mod=readonly -trimpath -buildvcs=false -ldflags="-s -w" -o ../relay-v1 ./cmd/rogue-relay
+sha256sum relay-v1
+# На Linux с исходниками тестов
+go -C go test -count=1 ./cmd/rogue-relay
+```
+
+Для установки на Debian 13 сначала настройте сокет и `50-bbr.conf` выше. В списке `tcp_allowed_congestion_control` должен быть `bbr`. Передайте проверенный бинарный файл и дополнение на ретранслятор. Следующий пример рассчитан на первую установку обработчика на порт 4434 при отключённых клиентах. Если проверка `ss` показывает соединения, отложите переключение до освобождения порта.
+
+```sh
+cat /proc/sys/net/ipv4/tcp_allowed_congestion_control
+ss -Hnt state established 'sport = :4434'
+install -D -m 0555 relay-v1 /usr/local/lib/rogue-relay/relay-v1
+install -D -m 0644 relay/60-tcp-profile.conf /etc/systemd/system/rogue-relay@4434.service.d/60-tcp-profile.conf
+systemctl daemon-reload
+systemd-analyze verify rogue-relay@4434.service
+systemctl restart rogue-relay@4434.service
+systemctl show rogue-relay@4434.service -p ActiveState -p ExecStart -p DynamicUser -p NRestarts
+```
+
+После подключения проверьте `ss -tinp '( sport = :4434 or dport = :4433 )'` и `journalctl -u rogue-relay@4434.service -n 20`. Убедитесь в наличии BBR на обоих участках и отсутствии ошибок профиля. При включённом `rogue-relay@4434.socket` профиль действует и после перезагрузки. Чтобы вернуться к штатному обработчику при отключённых клиентах, уберите только `60-tcp-profile.conf` из каталога дополнений, повторите `systemctl daemon-reload` и `systemctl restart rogue-relay@4434.service`. Настройка BBR в `50-bbr.conf` при этом сохранится.
 
 #### Существующая установка с одним IPv6-шлюзом
 
