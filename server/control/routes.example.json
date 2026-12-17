@@ -14,9 +14,24 @@
       "test_subnet": "1.1.1.1/32", "dns": "1.1.1.1"
     },
     {
-      "id": "de-direct", "gateway": "de", "ca_file": "de-ca.crt",
-      "exit_location": "Germany", "route_hint": "напрямую",
-      "endpoint": "203.0.113.2", "port": 4433, "server_name": "203.0.113.2",
+      "id": "ssh-de", "gateway": "ssh-de", "ca_file": "ssh-de-ca.crt",
+      "exit_location": "Germany", "route_hint": "напрямую SSH",
+      "endpoint": "203.0.113.2", "port": 22, "server_name": "203.0.113.2",
+      "ssh": {"user": "betty-tunnel", "gateway_port": 14433, "host_key": "REPLACE_WITH_DE_ED25519_RAW_BASE64"},
+      "test_subnet": "1.1.1.1/32", "dns": "1.1.1.1"
+    },
+    {
+      "id": "ssh-rs", "gateway": "ssh-rs", "ca_file": "ssh-rs-ca.crt",
+      "exit_location": "Serbia", "route_hint": "напрямую SSH",
+      "endpoint": "203.0.113.4", "port": 22, "server_name": "203.0.113.4",
+      "ssh": {"user": "betty-tunnel", "gateway_port": 14433, "host_key": "REPLACE_WITH_RS_ED25519_RAW_BASE64"},
+      "test_subnet": "1.1.1.1/32", "dns": "1.1.1.1"
+    },
+    {
+      "id": "ssh-pl", "gateway": "ssh-pl", "ca_file": "ssh-pl-ca.crt",
+      "exit_location": "Poland", "route_hint": "напрямую SSH",
+      "endpoint": "203.0.113.3", "port": 22, "server_name": "203.0.113.3",
+      "ssh": {"user": "betty-tunnel", "gateway_port": 14433, "host_key": "REPLACE_WITH_PL_ED25519_RAW_BASE64"},
       "test_subnet": "1.1.1.1/32", "dns": "1.1.1.1"
     }
   ]

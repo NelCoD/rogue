@@ -41,6 +41,7 @@ type gateway struct {
 	feed            *access.Feed
 	limiter         *rate.Limiter
 	download        *rate.Limiter
+	sshGateway      bool
 	limits, streams chan struct{}
 }
 
@@ -99,7 +100,12 @@ func load(dir string) (*gateway, error) {
 		}
 		download = rate.NewLimiter(50*125000, 64<<10)
 	}
-	return &gateway{download: download, config: &tls.Config{Certificates: []tls.Certificate{pair}, ClientCAs: pool,
+	sshFlag := os.Getenv("BETTY_SSH_GATEWAY")
+	if err := feed.CheckMode(sshFlag, len(pin) != 0); err != nil {
+		return nil, err
+	}
+	sshGateway := sshFlag == "1"
+	return &gateway{download: download, sshGateway: sshGateway, config: &tls.Config{Certificates: []tls.Certificate{pair}, ClientCAs: pool,
 		ClientAuth: tls.RequireAndVerifyClientCert, MinVersion: tls.VersionTLS13, MaxVersion: tls.VersionTLS13,
 		SessionTicketsDisabled: true}, pin: pin, mode: mode, feed: feed,
 		dial: (&net.Dialer{Timeout: 8 * time.Second}).DialContext}, nil

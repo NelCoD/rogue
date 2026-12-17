@@ -59,7 +59,7 @@ class _ClientState extends State<Client> {
       running = false,
       direct = true;
   int revision = 0;
-  String? vpnError, actionError;
+  String? vpnError, actionError, routeWarning;
   Map<String, dynamic>? wifi;
   Phase phase = Phase.loading;
   List<Map<String, dynamic>> profiles = [];
@@ -81,6 +81,7 @@ class _ClientState extends State<Client> {
     wifi = data['wifi'] as Map<String, dynamic>?;
     running = data['running'] == true;
     direct = data['direct'] == true;
+    routeWarning = data['warning'] as String?;
     phase = Phase.values.byName(data['state']);
     if (phase == Phase.error && !running) phase = Phase.disconnected;
     vpnError = data['error'];
@@ -92,6 +93,8 @@ class _ClientState extends State<Client> {
 
   void unavailable() {
     loaded = false;
+    wifi = null;
+    routeWarning = null;
     phase = Phase.error;
     vpnError = 'Служба Betty недоступна';
   }
@@ -228,6 +231,8 @@ class _ClientState extends State<Client> {
                               direct: direct,
                               supportsDirect: widget.platform.supportsDirect,
                               wifi: wifi,
+                              running: running,
+                              routeWarning: routeWarning,
                               connected: loaded && running && phase == Phase.on,
                               error: actionError ?? vpnError,
                               command: command,
@@ -236,6 +241,9 @@ class _ClientState extends State<Client> {
                             )
                           : Scene(
                               phase: actionError != null ? Phase.error : phase,
+                              warning: !running && wifi?['problem'] != null
+                                  ? wifi!['problem'] as String
+                                  : routeWarning,
                               onTap: toggle,
                             ),
                     ),

@@ -46,7 +46,8 @@ def mapping(value):
 LANES = ('main', 'parallel', 'udp')
 TIMINGS = dict(headers_to_first_byte='первый байт', dial='dial', header_flush='отправка заголовков',
                lifetime='время жизни', record_wait='ожидание кадра', local_write='запись приложению',
-               client_write='запись клиенту', target_write='запись ресурсу', queue_wait='очередь',
+               rate_wait='ожидание лимита скорости', client_write='запись клиенту',
+               target_write='запись ресурсу', queue_wait='очередь',
                batch_write='запись группы')
 
 

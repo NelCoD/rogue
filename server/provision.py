@@ -3,7 +3,6 @@
 
 import argparse
 import contextlib
-import fcntl
 import hashlib
 import ipaddress
 import os
@@ -64,6 +63,8 @@ def issue(authority, output, name, usage, san=None):
 
 @contextlib.contextmanager
 def locked(directory):
+    import fcntl
+
     with (directory / ".lock").open("a") as lockfile:
         fcntl.flock(lockfile, fcntl.LOCK_EX)
         yield
@@ -71,9 +72,14 @@ def locked(directory):
 
 def set_pin(directory, contents):
     runtime = directory / "runtime"
-    with tempfile.NamedTemporaryFile(mode="w", dir=runtime, delete=False) as pin:
-        pin.write(contents)
-    os.replace(pin.name, runtime / "peer.sha256")
+    pin = tempfile.NamedTemporaryFile(mode="w", dir=runtime, delete=False)
+    try:
+        with pin:
+            pin.write(contents)
+        os.replace(pin.name, runtime / "peer.sha256")
+    except BaseException:
+        Path(pin.name).unlink(missing_ok=True)
+        raise
 
 
 def new_peer(directory):
@@ -87,11 +93,35 @@ def new_peer(directory):
         der = ssl.PEM_cert_to_DER_cert((bundle / "peer.crt").read_text())
         fingerprint = hashlib.sha256(der).hexdigest()
         relative = Path("issued") / fingerprint
-        bundle.rename(directory / relative)
         link = work / "link"
         link.symlink_to(relative)
-        os.replace(link, directory / "peer")
-        set_pin(directory, fingerprint + "\n")
+        # Stage a rollback link before switching. The two replacements are
+        # serialized by locked(), but a crash between them still needs recovery.
+        peer = directory / "peer"
+        previous = work / "previous"
+        try:
+            target = os.readlink(peer)
+        except FileNotFoundError:
+            previous = None
+        else:
+            previous.symlink_to(target)
+
+        issued = directory / relative
+        switched = False
+        bundle.rename(issued)
+        try:
+            os.replace(link, peer)
+            switched = True
+            set_pin(directory, fingerprint + "\n")
+        except BaseException:
+            if switched:
+                if previous is None:
+                    peer.unlink()
+                else:
+                    os.replace(previous, peer)
+            # Only discard the unpublished identity once the link is restored.
+            issued.rename(bundle)
+            raise
 
 
 def initialize(directory, host):
@@ -126,6 +156,8 @@ def main():
         if action in ("init", "renew-server"):
             command.add_argument("host", help="DNS name or IPv4 address clients will verify")
     args = parser.parse_args()
+    if os.name != "posix":
+        parser.error("provisioning requires Unix file locking and OpenSSL")
     os.umask(0o077)
     try:
         if args.action == "init":

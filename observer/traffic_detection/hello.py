@@ -147,12 +147,12 @@ def parse(data, groups=None, *, server=False):
     return dict(state='limit')
 
 
-class ClientHello:
-    server = False
+class StreamPrefix:
+    """Bounded reassembly from a known TCP origin, with no arbitrary-offset search."""
 
-    def __init__(self, origin, groups=None):
+    def __init__(self, origin, limit):
         self.origin = origin
-        self.groups = groups
+        self.limit = limit
         self.result = None
         self.buf = bytearray()
         self.seen = bytearray()
@@ -171,9 +171,11 @@ class ClientHello:
         self.attempts += 1
         if self.attempts > 32:
             return self.finish(dict(state='limit'))
-        if start >= LIMIT:
+        if start >= self.limit:
             return
-        chunk = memoryview(frame)[offset:offset+min(size, LIMIT-start)]
+        chunk = memoryview(frame)[offset:offset+min(size, self.limit-start)]
+        if not chunk:
+            return
         if start == 0 and chunk and self.at is None:
             self.at = elapsed
         end = start + len(chunk)
@@ -188,16 +190,30 @@ class ClientHello:
         self.seen[start:end] = b'\x01' * len(chunk)
         stop = self.seen.find(0)
         try:
-            result = parse(self.buf if stop == -1 else self.buf[:stop], self.groups, server=self.server)
+            result = self.parse(self.buf if stop == -1 else self.buf[:stop], elapsed)
         except ValueError:
             result = dict(state='invalid')
         if result:
             self.finish(result)
-        elif stop == -1 and end == LIMIT:
+        elif stop == -1 and len(self.buf) == self.limit:
             self.finish(dict(state='limit'))
 
     def report(self):
-        row = self.result.copy() if self.result else dict(state='partial' if self.attempts else 'empty')
+        return self.result.copy() if self.result else dict(state='partial' if self.attempts else 'empty')
+
+
+class ClientHello(StreamPrefix):
+    server = False
+
+    def __init__(self, origin, groups=None):
+        super().__init__(origin, LIMIT)
+        self.groups = groups
+
+    def parse(self, data, elapsed):
+        return parse(data, self.groups, server=self.server)
+
+    def report(self):
+        row = super().report()
         if row['state'] in ('parsed', 'retry') and self.at is not None:
             row['at_ms'] = round(self.at / 1e6, 3)
         return row

@@ -11,10 +11,70 @@ import (
 	"sync"
 	"testing"
 	"testing/iotest"
+	"testing/synctest"
 	"time"
 
+	"golang.org/x/time/rate"
+	"rogue.local/gateway/access"
 	"rogue.local/journal"
 )
+
+type deadlineResponse struct {
+	*httptest.ResponseRecorder
+	deadline time.Time
+	blocked  bool
+}
+
+func (w *deadlineResponse) SetWriteDeadline(deadline time.Time) error {
+	w.deadline = deadline
+	return nil
+}
+
+func (w *deadlineResponse) Write(b []byte) (int, error) {
+	if time.Until(w.deadline) != stall {
+		return 0, errors.New("write deadline consumed by rate limiter")
+	}
+	if w.blocked {
+		time.Sleep(stall)
+		return 0, context.DeadlineExceeded
+	}
+	time.Sleep(time.Millisecond)
+	return w.ResponseRecorder.Write(b)
+}
+
+func TestWriteDeadlineStartsAfterPacing(t *testing.T) {
+	for _, blocked := range []bool{false, true} {
+		synctest.Test(t, func(t *testing.T) {
+			r := httptest.NewRequest("POST", "/streams", nil)
+			raw := &deadlineResponse{ResponseRecorder: httptest.NewRecorder(), blocked: blocked}
+			lim := rate.NewLimiter(125000, 64<<10)
+			for range maxFlows - 1 {
+				lim.ReserveN(time.Now(), 16<<10)
+			}
+			w := access.Pace(raw, r, lim)
+			w = access.PaceDownload(w, r, rate.NewLimiter(50*125000, 64<<10))
+			m := new(metrics)
+			n, err := m.writeClient(w, make([]byte, 16<<10), mainLink)
+			if !raw.deadline.IsZero() {
+				t.Fatal("deadline retained")
+			}
+			want := time.Millisecond
+			if blocked {
+				want = stall
+				if n != 0 || !errors.Is(err, context.DeadlineExceeded) {
+					t.Fatal("blocked write not interrupted", n, err)
+				}
+			} else if err != nil || n != 16<<10 || !raw.Flushed {
+				t.Fatal("healthy write timed out", n, err)
+			}
+			metrics := m.main.snapshot(false)
+			if metrics.RateWait.Count != 1 || metrics.RateWait.P50US <= uint64(stall.Microseconds()) ||
+				metrics.ClientWrite.Count != 1 || m.regular.maxWrite[mainLink].Load() != want.Microseconds() {
+				t.Fatalf("wrong pacing or write timing: %+v", metrics)
+			}
+		})
+	}
+}
 
 type blockedResponse struct{ *httptest.ResponseRecorder }
 

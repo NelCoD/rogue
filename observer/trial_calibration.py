@@ -12,7 +12,8 @@ from traffic_detection.calibration import (Example, TUNNEL, WEB, classify, ensur
                                            qualified, scores, signature)
 from traffic_detection.classify import DIRECTIONS, decision
 from traffic_detection.runtime import published_references
-from trial_markdown import CALIBRATION_HEADER, write_report, value, table
+from trial_markdown import value, table
+from trial_store import CALIBRATION_HEADER
 from trial_opening import ROLE, opening
 from trial_shapes import decisions
 
@@ -143,11 +144,12 @@ def tunnel_samples(run, skipped, trace=None, *, prefixes=None):
         if role not in ROLE:
             role = None
         row = decision(c, invalid, 'outside_opening' if number not in first else None,
+                       'ssh' if role == 'ssh' else None,
                        'unmatched' if not role else None,
                        'no_opening' if not invalid and number not in complete else None, role=role)
         if trace is not None:
             trace.append(row)
-        if prefixes is not None and role and number in first:
+        if prefixes is not None and role and role != 'ssh' and number in first:
             prefixes.append((role, {n: c.windows[n][0] for n in row['widths']}))
         if row['accepted']:
             samples.append(Example(project, project, role, TUNNEL, c.shape))
@@ -220,7 +222,7 @@ def windows(store):
 
 def publish(store):
     report = dict(version=1, lab=lab(), windows=windows(store))
-    write_report(store.calibration_path, CALIBRATION_HEADER, markdown(report))
+    store.publish_report(store.calibration_path, CALIBRATION_HEADER, markdown(report))
     return report
 
 

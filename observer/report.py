@@ -51,6 +51,9 @@ def tcp_stage(row):
     if not row['paired']:
         return 'SYN без пары'
     up, down = row['payload']
+    ssh = row.get('ssh') or {}
+    if ssh.get('identified'):
+        return 'SSH · KEXINIT в обе стороны' if ssh['kexinit'] else 'SSH · обмен версиями'
     if up and down:
         return 'Данные в обе стороны'
     if up:
@@ -261,7 +264,13 @@ def flow_lines(fid, r):
             jitter = f"{probe['variation_ns']/probe['pairs']/1e6:.2f} мс" if probe['pairs'] else '—'
             lines.append(f"        Данные ↑ → ACK · RTT {probe['sum_ns']/probe['count']/1e6:.2f} мс"
                          f" · n {probe['count']} · джиттер {jitter} · пар {probe['pairs']}")
-    if r.get('tls') and (line := opening_line(r['tls'], r.get('hello_features'), r.get('server_features'))):
+    if ssh := r.get('ssh'):
+        for key, label in (('client', 'клиент'), ('server', 'сервер')):
+            end = ssh[key]
+            if end.get('version'):
+                lines.append(f"        SSH {end['version']} · {label} · строка {end['identification_bytes']} Б"
+                             f" · заголовок KEXINIT от SYN, мс {end.get('kexinit_ms', '—')}")
+    elif r.get('tls') and (line := opening_line(r['tls'], r.get('hello_features'), r.get('server_features'))):
         lines.append('        ' + line)
     flags = []
     for name in ('fin', 'rst'):

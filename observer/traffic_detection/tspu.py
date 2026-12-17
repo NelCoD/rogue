@@ -6,7 +6,7 @@ of application requests are deliberately not inputs to a DPI decision.
 from collections import Counter, defaultdict
 from statistics import median
 
-VERSION = 4
+VERSION = 5
 CEILING = 16 * 1024
 RATES = (130, 150)  # decimal kbit/s, historical Twitter measurement, not a global setting
 
@@ -48,6 +48,9 @@ def stage(row):
     elif not row['payload'][0]:
         return 'no_request'
     elif row['payload'][1]:
+        ssh = row.get('ssh') or {}
+        if ssh.get('identified'):
+            return 'ssh_kexinit' if ssh['kexinit'] else 'ssh_identification'
         if hello and tls.get('server') == 'alert':
             return 'tls_alert'
         server = (row.get('server_features') or {}).get('state')
@@ -140,6 +143,9 @@ def inspect(windows, *, interrupted=False):
         if key in invalid:
             continue
         state = stage(row)
+        if state in ('ssh_identification', 'ssh_kexinit'):
+            counts['ssh_identified'] += 1
+            counts['ssh_kexinit'] += int(state == 'ssh_kexinit')
         ack.update(samples[key])
         stages[state] += 1
         counts['connections'] += 1
@@ -169,7 +175,7 @@ def inspect(windows, *, interrupted=False):
             counts['selected_tls13'] += int(server.get('version') == '1.3')
         item = dict(connection=key[1], stage=state, age_ms=row['age_ms'], origin_utc=origin,
                     syns=row['syns'], paired=row['paired'], tls=tls or None, server_hello=server or None,
-                    syn_rtt_ms=row['syn_rtt_ms'], hello=profile or None, resets=row['resets'],
+                    syn_rtt_ms=row['syn_rtt_ms'], hello=profile or None, ssh=row.get('ssh'), resets=row['resets'],
                     zero=row['zero'], payload=row['payload'], directions=[], ack=ack_summary(samples[key]))
         for side, progress in enumerate(row['progress']):
             if not progress:

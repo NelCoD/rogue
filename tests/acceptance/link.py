@@ -8,7 +8,6 @@ import time
 from workload import CLIENT, SERVER, RESOURCE, LEFT, RIGHT
 
 TUN = '10.253.240.2'
-IFACES = {'rogue': 'vpntest0'}
 
 
 def cmd(*args, **kw):
@@ -24,7 +23,9 @@ def off(address):
     return result
 
 
-def setup(role, name):
+def setup(role):
+    if role not in ('client', 'server', 'router'):
+        raise ValueError('unknown lab role')
     if cmd('ip','-4','route','show','default'):
         raise RuntimeError('unexpected default route')
     if role == 'router':
@@ -82,21 +83,24 @@ def shape(delay, loss, seed):
     return result
 
 
-def ready(name):
-    dev = IFACES[name]
-    for _ in range(150):
-        if Path('/sys/class/net', dev).exists() and TUN+'/30' in cmd('ip','-4','addr','show','dev',dev):
-            break
+def ready():
+    dev = 'vpntest0'
+    mtu_file = Path('/sys/class/net', dev, 'mtu')
+    deadline = time.monotonic() + 15
+    # The fixture adds the address, raises the interface and installs the
+    # resource route in separate commands. An address alone is not readiness.
+    while time.monotonic() < deadline:
+        try:
+            mtu = int(mtu_file.read_text())
+            if mtu == 1400 and TUN + '/30' in cmd('ip', '-4', 'addr', 'show', 'dev', dev).split():
+                route = cmd('ip', 'route', 'get', RESOURCE).split()
+                fields = dict(zip(route, route[1:]))
+                if fields.get('dev') == dev and fields.get('src') == TUN:
+                    return {'interface': dev, 'mtu': mtu, 'route': ' '.join(route)}
+        except (FileNotFoundError, subprocess.CalledProcessError):
+            pass
         time.sleep(.1)
-    if name != 'rogue':
-        cmd('ip','route','add',RESOURCE+'/32','dev',dev,'src',TUN)
-    route = cmd('ip','route','get',RESOURCE).split()
-    if route[route.index('dev')+1]!=dev or route[route.index('src')+1]!=TUN:
-        raise RuntimeError('application route bypasses TUN')
-    mtu = int(Path('/sys/class/net',dev,'mtu').read_text())
-    if mtu != 1400:
-        raise RuntimeError(f'wrong TUN MTU: {mtu}')
-    return {'interface':dev, 'mtu':mtu, 'route':' '.join(route)}
+    raise RuntimeError('timed out waiting for TUN address, MTU 1400 and application route')
 
 
 def main(args):
@@ -107,7 +111,7 @@ def main(args):
     if args[0]=='stats':
         return shape(None,None,None)
     if args[0]=='route':
-        return ready(args[1])
+        return ready()
     if args[0]=='rogue':
         import fixture
         with fixture.test_tun(RESOURCE, '10.246.3.11') as fd:

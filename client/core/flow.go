@@ -25,6 +25,12 @@ const (
 	flowGreeting    = "ROGUE-FLOWS-1\n"
 	legacyFlowLimit = 128
 	MaxFlows        = 256
+
+	// About one bandwidth-delay product at 50 Mbit/s and 85 ms. Give
+	// other streams room to make progress while one uses its full window.
+	sharedStreamWindow = 512 << 10
+	sharedConnWindow   = 768 << 10
+	h2InitialWindow    = 65535
 )
 
 var ErrIncompatibleGateway = errors.New("incompatible gateway: Rogue HTTP/2 flows v1 required")
@@ -88,6 +94,9 @@ type Gateway struct {
 	Address     string
 	TLS         *tls.Config
 	DialContext func(ctx context.Context, role, network, address string) (net.Conn, error)
+	// SharedCarrier multiplexes the logical transports over one ordered
+	// connection. Use the admitted HTTP/2 session for all TCP streams.
+	SharedCarrier bool
 }
 
 type webTunnel struct {
@@ -187,13 +196,25 @@ func (g Gateway) tunnel(role string, observer Observer) *webTunnel {
 		HTTP2: &http.HTTP2Config{SendPingTimeout: 30 * time.Second, PingTimeout: 15 * time.Second, WriteByteTimeout: 30 * time.Second,
 			MaxReceiveBufferPerConnection: 4<<20 - 1, MaxReceiveBufferPerStream: 4<<20 - 1}},
 		url: "https://" + g.Address, flowLimit: legacyFlowLimit, gateway: g, observer: observer}
+	if g.SharedCarrier && role == "main" {
+		// Go 1.27 sends the configured connection increment in addition
+		// to the initial HTTP/2 window. The per-stream setting is absolute.
+		h.transport.HTTP2.MaxReceiveBufferPerStream = sharedStreamWindow
+		h.transport.HTTP2.MaxReceiveBufferPerConnection = sharedConnWindow - h2InitialWindow
+	}
 	g.setDialer(h.transport, role, observer)
 	return h
 }
 
-// Only a concurrent application connection needs a second HTTP/2 channel.
-// Never send the binding to a different server, even under the same CA.
+// Direct TCP can use a second HTTP/2 connection for concurrent streams.
+// Never send its binding to a different server, even under the same CA.
 func (h *webTunnel) enableParallel(state *tls.ConnectionState) error {
+	// Opening another channel inside the same SSH socket would queue the
+	// channel open, TLS handshake and stream request behind the same data.
+	// Existing streams on the admitted connection need no exporter proof.
+	if h.gateway.SharedCarrier {
+		return nil
+	}
 	key, err := state.ExportKeyingMaterial("EXPORTER-Rogue-flow-v1", nil, 32)
 	if err != nil {
 		return err
@@ -392,7 +413,9 @@ func (g Gateway) Relay(ctx context.Context, dev PacketDevice, ready func() error
 		return RelayFailure("main", "connect", err)
 	}
 	defer main.Close()
-	defer primary.parallel.transport.CloseIdleConnections()
+	if primary.parallel != nil {
+		defer primary.parallel.transport.CloseIdleConnections()
+	}
 	flows, err := newFlowDevice(ctx, dev, primary, observer.Metrics)
 	if err != nil {
 		return RelayFailure("tun", "bridge", err)

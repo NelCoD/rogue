@@ -17,7 +17,7 @@ import (
 
 func TestBettyProfiles(t *testing.T) {
 	s := &installation{data: t.TempDir(), ownerSID: "S-1-5-21-1-2-3-1001"}
-	c := controller{installation: s, direct: true}
+	c := controller{installation: s, preference: ruDirectMode}
 	_, ca, _ := testutil.Identity(t, "gateway.test")
 	_, cert, key := testutil.Identity(t, "client.test")
 	id := core.Identity{Settings: core.Settings{Endpoint: netip.MustParseAddr("203.0.113.42"), Port: 4433,
@@ -64,7 +64,7 @@ func TestBettyProfiles(t *testing.T) {
 	if err != nil || active.ServerName != "gateway.test" || !bytes.Equal(active.PrivateKey, key) {
 		t.Fatal("profile round trip", err)
 	}
-	if err = c.act(request{"direct", "full"}); err != nil || c.direct {
+	if err = c.act(request{"direct", "full"}); err != nil || c.preference != fullMode {
 		t.Fatal(err)
 	}
 	for _, card := range cards {

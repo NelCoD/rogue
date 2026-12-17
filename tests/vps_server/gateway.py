@@ -18,19 +18,23 @@ from vps_server import run as lab
 import gateway_image
 
 
+def require_pass(output, test_name):
+    # A Go test binary also exits successfully when -test.run matches nothing
+    # or the selected test calls t.Skip.
+    if not any(line.startswith(f'--- PASS: {test_name} ') for line in output.splitlines()):
+        raise ValueError(f'{test_name} did not run to completion')
+
+
 def verify(image, subnet, pki_image=None, separate_udp=False):
+    lab.local_docker()
     if os.name == 'nt':
-        from vps_server.desktop_fixture import credentials, gateway_port, require_local_pipe
-        require_local_pipe(lab.command)
+        from vps_server.desktop_fixture import credentials, gateway_port
         if not pki_image:
             raise ValueError('Windows needs --pki-image with python3 and openssl')
-    else:
-        lab.local_docker()
     project = 'rogue-win-transport-' + secrets.token_hex(5)
     lab.ensure_project_unused(project)
+    image = lab.command(['docker', 'image', 'inspect', '--format', '{{.Id}}', image])
     native = gateway_image.identify(lab.command, image)
-    if not native:
-        raise ValueError('a verified Go gateway is required')
     arch = lab.command(['docker', 'image', 'inspect', '--format', '{{.Architecture}}', image])
     with ExitStack() as stack:
         root = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='rogue-client-test-')))
@@ -73,7 +77,8 @@ def verify(image, subnet, pki_image=None, separate_udp=False):
         compose = ['docker','compose','-p',project,'-f',str(file)]
         wrapper = """import fixture, os, subprocess
 with fixture.test_tun(os.environ['ECHO'], os.environ['TRAP']) as fd:
-    assert fd == 3
+    if fd != 3:
+        raise RuntimeError('unexpected TUN descriptor')
     subprocess.run(['/client-test','-test.run=^TestGatewayLinux$', '-test.v'], pass_fds=(fd,), check=True)
 """
         def probe_args(case):
@@ -89,11 +94,14 @@ with fixture.test_tun(os.environ['ECHO'], os.environ['TRAP']) as fd:
             with gateway_port(compose, addr['gateway']) as port:
                 env = dict(os.environ, ROGUE_FIXTURE_PROFILE=str(profile), ROGUE_FIXTURE_STATE=str(state),
                            ROGUE_FIXTURE_PORT=str(port), ROGUE_TEST_CASE=case)
-                print('windows', case, lab.command([str(win_test), '-test.run=^TestWindowsGatewayAdmission$',
-                                                   '-test.v'], env=env, timeout=20), flush=True)
+                result = lab.command([str(win_test), '-test.run=^TestWindowsGatewayAdmission$',
+                                      '-test.v'], env=env, timeout=20)
+                require_pass(result, 'TestWindowsGatewayAdmission')
+                print('windows', case, result, flush=True)
 
         def test(case):
             result = lab.command(probe_args(case), timeout=45)
+            require_pass(result, 'TestGatewayLinux')
             if case in ('traffic','ip-san') and 'dual relay ready' not in result:
                 raise ValueError('separate UDP path unused')
             print(case, result, flush=True)
@@ -128,7 +136,9 @@ with fixture.test_tun(os.environ['ECHO'], os.environ['TRAP']) as fd:
                     if proc.poll() is None:
                         proc.kill()
                     proc.wait()
-            print(log.read_text(), flush=True)
+            result = log.read_text()
+            require_pass(result, 'TestGatewayLinux')
+            print(result, flush=True)
             change('renew-server', addr['gateway'])
             lab.readable_in_fixture(deployed/'runtime')
             lab.command([*compose, 'up', '-d', '--wait', 'gateway'], timeout=90)
@@ -136,7 +146,7 @@ with fixture.test_tun(os.environ['ECHO'], os.environ['TRAP']) as fd:
         try:
             lab.command([*compose,'up','-d','--wait','--wait-timeout','60','--pull','never'],timeout=90)
             actual = gateway_image.verify(
-                lambda *args: lab.command([*compose,'exec','-T','gateway',*args]), native, None)
+                lambda *args: lab.command([*compose,'exec','-T','gateway',*args]), native)
             print('test gateway Go sha256:', actual, flush=True)
             test('traffic')
             for case in ('wrong-name','untrusted','unenrolled'):
@@ -163,9 +173,7 @@ with fixture.test_tun(os.environ['ECHO'], os.environ['TRAP']) as fd:
             test('ip-san')
         finally:
             lab.command([*compose,'down','--timeout','2','--remove-orphans'],timeout=45)
-            for resource in ('container','network','volume'):
-                if lab.command(['docker',resource,'ls','-q','--filter','label=com.docker.compose.project='+project]):
-                    raise RuntimeError('fixture cleanup incomplete')
+            lab.ensure_no_project_resources(project)
             print('fixture cleanup: no project containers, networks or volumes', flush=True)
 
 if __name__ == '__main__':

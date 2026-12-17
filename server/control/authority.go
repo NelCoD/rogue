@@ -21,6 +21,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -30,14 +31,18 @@ import (
 )
 
 type routeSpec struct {
-	ID      string `json:"id"`
-	Gateway string `json:"gateway"`
-	CAFile  string `json:"ca_file"`
+	ID      string         `json:"id"`
+	Gateway string         `json:"gateway"`
+	CAFile  string         `json:"ca_file"`
+	SSH     *core.SSHRoute `json:"ssh,omitempty"`
 	core.Settings
 }
 type config struct {
 	Address string      `json:"address"`
 	Routes  []routeSpec `json:"routes"`
+}
+type gatewayInfo struct {
+	name, transport string
 }
 type authority struct {
 	dir      string
@@ -47,10 +52,14 @@ type authority struct {
 	signer   *ecdsa.PrivateKey
 	roots    []byte
 	routes   map[string]core.Route
-	gateways map[string]string
+	gateways map[string]gatewayInfo
 	admin    string
 	mu       sync.Mutex
 	db       database
+	// Protected by mu. After rename the new state is visible, but it must
+	// be verified and synced before we can acknowledge another operation.
+	lastConfirmed *database // only retained during a failed directory sync
+	syncDir       func(string) error
 }
 
 func token() string {
@@ -65,7 +74,27 @@ func serial() *big.Int {
 	n[0] |= 1
 	return new(big.Int).SetBytes(n[:])
 }
+
+var errUnconfirmed = errors.New("state replacement not confirmed durable")
+
+func syncDirectory(path string) error {
+	// The production service runs on Linux. Windows file handles used by
+	// the local test harness do not support directory fsync.
+	if runtime.GOOS == "windows" {
+		return nil
+	}
+	dir, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	return errors.Join(dir.Sync(), dir.Close())
+}
+
 func save(path string, data []byte) error {
+	return replaceFile(path, data, syncDirectory)
+}
+
+func replaceFile(path string, data []byte, syncDir func(string) error) error {
 	f, err := os.CreateTemp(filepath.Dir(path), ".new-")
 	if err != nil {
 		return err
@@ -85,9 +114,8 @@ func save(path string, data []byte) error {
 		return err
 	}
 	// The Linux service must survive a reboot immediately after consuming a token.
-	if dir, err := os.Open(filepath.Dir(path)); err == nil {
-		dir.Sync()
-		dir.Close()
+	if err = syncDir(filepath.Dir(path)); err != nil {
+		return fmt.Errorf("%w: %w", errUnconfirmed, err)
 	}
 	return nil
 }
@@ -112,6 +140,7 @@ func readConfig(file string) (config, map[string]core.Route, error) {
 	}
 	routes := map[string]core.Route{}
 	seen := map[string]bool{}
+	transports := map[string]bool{}
 	network := netip.MustParsePrefix("10.253.240.0/22")
 	for i := range c.Routes {
 		r := &c.Routes[i]
@@ -120,6 +149,20 @@ func readConfig(file string) (config, map[string]core.Route, error) {
 		}
 		if _, ok := routes[r.ID]; ok {
 			return c, nil, errors.New("duplicate route ID")
+		}
+		// Different transports must never share the authorization feed.
+		if ssh, exists := transports[r.Gateway]; exists && ssh != (r.SSH != nil) {
+			return c, nil, errors.New("SSH requires a separate gateway")
+		}
+		transports[r.Gateway] = r.SSH != nil
+		if r.SSH != nil {
+			if r.SSH.User != access.SSHUser || r.SSH.GatewayPort != access.SSHGatewayPort {
+				return c, nil, fmt.Errorf("route %s requires SSH user %s and gateway port %d", r.ID, access.SSHUser, access.SSHGatewayPort)
+			}
+			test := core.Identity{Settings: r.Settings, SSH: r.SSH.Profile(make([]byte, 32))}
+			if test.Validate() != nil || r.Endpoint == hp.Addr() {
+				return c, nil, errors.New("invalid or indirect SSH route")
+			}
 		}
 		key := fmt.Sprint(r.Endpoint, ":", r.Port, "/", r.ServerName)
 		if seen[key] {
@@ -138,7 +181,7 @@ func readConfig(file string) (config, map[string]core.Route, error) {
 		if err != nil || !ca.IsCA {
 			return c, nil, errors.New("invalid gateway CA")
 		}
-		routes[r.ID] = core.Route{Settings: r.Settings, CA: string(pemText("CERTIFICATE", ca.Raw))}
+		routes[r.ID] = core.Route{Settings: r.Settings, CA: string(pemText("CERTIFICATE", ca.Raw)), SSH: r.SSH}
 	}
 	return c, routes, nil
 }
@@ -206,7 +249,7 @@ func openAuthority(dir string, c config, routes map[string]core.Route) (*authori
 	}
 	pool := x509.NewCertPool()
 	pool.AddCert(issuer.Leaf)
-	a := &authority{dir: dir, cfg: c, signer: key, ca: issuer.Leaf, roots: server.Leaf.Raw, routes: routes, gateways: map[string]string{},
+	a := &authority{dir: dir, cfg: c, signer: key, ca: issuer.Leaf, roots: server.Leaf.Raw, routes: routes, gateways: map[string]gatewayInfo{}, syncDir: syncDirectory,
 		tls: &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{server}, ClientAuth: tls.VerifyClientCertIfGiven, ClientCAs: pool, SessionTicketsDisabled: true}}
 	secret, err := os.ReadFile(filepath.Join(dir, "admin.token"))
 	if err != nil {
@@ -228,8 +271,12 @@ func openAuthority(dir string, c config, routes map[string]core.Route) (*authori
 		if _, ok := a.gateways[secret]; ok {
 			continue
 		}
-		a.gateways[secret] = r.Gateway
-		data, err = json.Marshal(access.Config{Address: c.Address, Root: a.roots, ClientCA: a.ca.Raw, Token: secret})
+		transport := access.TransportTLS
+		if r.SSH != nil {
+			transport = access.TransportSSH
+		}
+		a.gateways[secret] = gatewayInfo{r.Gateway, transport}
+		data, err = json.Marshal(access.Config{Gateway: r.Gateway, Transport: transport, Address: c.Address, Root: a.roots, ClientCA: a.ca.Raw, Token: secret})
 		if err != nil {
 			return nil, err
 		}

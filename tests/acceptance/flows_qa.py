@@ -176,8 +176,6 @@ def run(args, root, report):
         report['vps_image'] = image
     else:
         native = gateway_image.identify(cmd, image)
-    if not native:
-        raise ValueError('expected a verified Go gateway')
     exe = root/'bench'
     cmd(['go', 'test', '-c', '-trimpath', '-mod=readonly', '-buildvcs=false', '-o', str(exe), '.'],
         env=env, cwd=BENCH, timeout=180)
@@ -207,7 +205,7 @@ def run(args, root, report):
             network = cmd(['docker', 'network', 'ls', '-q', '--filter', 'label=com.docker.compose.project='+project])
             if cmd(['docker','network','inspect','--format','{{.Internal}}',network]) != 'true':
                 raise RuntimeError('unexpected external network')
-            gateway_image.verify(lambda *argv: cmd([*compose,'exec','-T','gateway',*argv]), native, None)
+            gateway_image.verify(lambda *argv: cmd([*compose,'exec','-T','gateway',*argv]), native)
             vps.wait_for(lambda: 'listening http2 flows' in logs('gateway'))
             for name in ('resource','second','trap'):
                 vps.wait_for(lambda: 'ready' in logs(name))
@@ -248,10 +246,7 @@ def run(args, root, report):
         finally:
             cleanup = ['--volumes'] if args.vps_probe_image else []
             cmd([*compose, 'down', '--timeout', '5', *cleanup], timeout=90)
-            for kind in ('container','network','volume'):
-                if cmd(['docker', kind, 'ls', '-aq' if kind=='container' else '-q',
-                        '--filter','label=com.docker.compose.project='+project]):
-                    raise RuntimeError('retained '+kind)
+            vps.ensure_no_project_resources(project)
             report['cleanup'] = True
 
 

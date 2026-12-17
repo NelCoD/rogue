@@ -54,6 +54,23 @@ func budgets(info *unix.TCPInfo) (int64, time.Duration) {
 	return lowat, age
 }
 
+func (s *session) applyFeedback(fd int, info *unix.TCPInfo) error {
+	target, age := budgets(info)
+	old := s.lowat.Load()
+	// Zero means the socket has not yet been configured. Apply hysteresis
+	// only relative to the last successful setsockopt on this connection.
+	if old == 0 || target <= old-old/4 || target >= old+old/4 {
+		if err := unix.SetsockoptInt(fd, unix.IPPROTO_TCP, unix.TCP_NOTSENT_LOWAT, int(target)); err != nil {
+			return err
+		}
+		s.lowat.Store(target)
+		s.peak.Store(max(s.peak.Load(), target))
+	}
+	s.maxAge.Store(int64(age))
+	s.samples.Add(1)
+	return nil
+}
+
 func (s *session) feedback() error {
 	raw, err := s.main.NetConn().(*net.TCPConn).SyscallConn()
 	if err != nil {
@@ -73,19 +90,7 @@ func (s *session) feedback() error {
 				if result != nil {
 					return
 				}
-				target, age := budgets(info)
-				s.samples.Add(1)
-				s.maxAge.Store(int64(age))
-				old := s.lowat.Load()
-				// Hysteresis avoids a setsockopt on every small cwnd change.
-				if target > old-old/4 && target < old+old/4 {
-					return
-				}
-				result = unix.SetsockoptInt(int(fd), unix.IPPROTO_TCP, unix.TCP_NOTSENT_LOWAT, int(target))
-				if result == nil {
-					s.lowat.Store(target)
-					s.peak.Store(max(s.peak.Load(), target))
-				}
+				result = s.applyFeedback(int(fd), info)
 			})
 			if err != nil {
 				return err

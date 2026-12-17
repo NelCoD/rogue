@@ -11,14 +11,18 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"net/netip"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	qr "github.com/skip2/go-qrcode"
 	"golang.org/x/time/rate"
+	"rogue.local/core"
+	"rogue.local/gateway/access"
 )
 
 //go:embed panel.html
@@ -57,7 +61,7 @@ func (a *authority) public() http.Handler {
 			respond(w, nil, denied)
 			return
 		}
-		data, err := a.redeem(bearer(r), csr)
+		data, err := a.redeem(bearer(r), csr, r.Header.Get(core.SSHKeyHeader))
 		respond(w, data, err)
 	})
 	mux.HandleFunc("POST /v1/routes", func(w http.ResponseWriter, r *http.Request) {
@@ -65,7 +69,7 @@ func (a *authority) public() http.Handler {
 			respond(w, nil, denied)
 			return
 		}
-		data, err := a.refresh(hash(r.TLS.PeerCertificates[0].Raw))
+		data, err := a.refresh(hash(r.TLS.PeerCertificates[0].Raw), r.Header.Get(core.SSHKeyHeader))
 		respond(w, data, err)
 	})
 	mux.HandleFunc("POST /v1/peers", func(w http.ResponseWriter, r *http.Request) {
@@ -74,7 +78,9 @@ func (a *authority) public() http.Handler {
 			respond(w, nil, denied)
 			return
 		}
-		respond(w, a.grants(gateway), nil)
+		w.Header().Set(access.GatewayHeader, gateway.name)
+		w.Header().Set(access.TransportHeader, gateway.transport)
+		respond(w, a.grants(gateway.name), nil)
 	})
 	return mux
 }
@@ -82,6 +88,9 @@ func (a *authority) public() http.Handler {
 func (a *authority) view() any {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if a.confirmLocked() != nil {
+		return map[string]string{"error": unconfirmedMessage}
+	}
 	routes := map[string]string{}
 	for _, r := range a.cfg.Routes {
 		routes[r.ID] = strings.TrimSpace(r.ExitLocation + " " + r.RouteHint)
@@ -98,6 +107,8 @@ func (a *authority) view() any {
 	}
 	return map[string]any{"routes": routes, "users": a.db.Users, "devices": devices, "pending": pending}
 }
+
+const unconfirmedMessage = "Запись реестра не подтверждена. Проверьте диск и обновите список перед повтором действия."
 
 func (a *authority) local() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -132,6 +143,9 @@ func (a *authority) local() http.Handler {
 			if !errors.Is(err, denied) && !strings.HasPrefix(err.Error(), "Лимит устройств") {
 				message = "Не удалось сохранить изменения."
 			}
+			if errors.Is(err, errUnconfirmed) {
+				message = unconfirmedMessage
+			}
 			respond(w, map[string]string{"error": message}, nil)
 			return
 		}
@@ -145,12 +159,34 @@ func (a *authority) local() http.Handler {
 	})
 }
 
+// The service owns this runtime directory. Never remove an existing socket
+// here: a second process must not take over a running instance's endpoint.
+func listenAdminSocket(path string) (*net.UnixListener, error) {
+	dir, err := os.Lstat(filepath.Dir(path))
+	if err != nil {
+		return nil, err
+	}
+	if !filepath.IsAbs(path) || !dir.IsDir() || dir.Mode().Perm()&0027 != 0 {
+		return nil, errors.New("expected a protected admin socket directory")
+	}
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
+	if err != nil {
+		return nil, err
+	}
+	if err := os.Chmod(path, 0660); err != nil {
+		listener.Close()
+		return nil, err
+	}
+	return listener, nil
+}
+
 func run() error {
 	dir := flag.String("dir", "betty-state", "private state directory")
 	file := flag.String("config", "routes.json", "public route configuration")
 	initMode := flag.Bool("init", false, "initialize a new directory and exit")
 	checkOnly := flag.Bool("check", false, "validate routes without creating keys or opening ports")
 	local := flag.String("admin", "127.0.0.1:8787", "local administration endpoint")
+	socket := flag.String("admin-socket", "", "optional private Unix socket for Betty Admin")
 	flag.Parse()
 	admin, err := netip.ParseAddrPort(*local)
 	if err != nil || !admin.Addr().IsLoopback() {
@@ -183,7 +219,15 @@ func run() error {
 	}
 	pub := server(fmt.Sprintf("0.0.0.0:%d", addr.Port()), a.public())
 	pub.TLSConfig = a.tls
-	done := make(chan error, 2)
+	done := make(chan error, 3)
+	if *socket != "" {
+		listener, err := listenAdminSocket(*socket)
+		if err != nil {
+			return err
+		}
+		defer listener.Close()
+		go func() { done <- server("", a.local()).Serve(listener) }()
+	}
 	go func() { done <- server(*local, a.local()).ListenAndServe() }()
 	go func() { done <- pub.ListenAndServeTLS("", "") }()
 	fmt.Println("Betty admin: http://" + *local)

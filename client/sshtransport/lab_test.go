@@ -57,6 +57,11 @@ type lab struct {
 
 func newLab(t *testing.T, handler http.HandlerFunc) *lab {
 	t.Helper()
+	return newLabWithLink(t, handler, nil)
+}
+
+func newLabWithLink(t *testing.T, handler http.HandlerFunc, wrap func(net.Conn) net.Conn) *lab {
+	t.Helper()
 	trap := loopback(t)
 	logical := trap.Addr().String()
 	trapDone := make(chan struct{})
@@ -120,6 +125,9 @@ func newLab(t *testing.T, handler http.HandlerFunc) *lab {
 			raw, err := ln.Accept()
 			if err != nil {
 				return
+			}
+			if wrap != nil {
+				raw = wrap(raw)
 			}
 			l.accepted.Add(1)
 			workers.Go(func() {

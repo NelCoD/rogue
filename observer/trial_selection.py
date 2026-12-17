@@ -12,6 +12,7 @@ REASONS = dict(
     incomplete='неполный захват', continued='начало до окна', no_syn='нет исходящего SYN',
     unpaired='нет подтверждённой пары SYN и SYN-ACK', opening='нет пары SYN и SYN-ACK в начале',
     client_hello='нет полного ClientHello', server_hello='нет полного ServerHello',
+    ssh='SSH вне выборки TLS',
     version_conflict='выбор TLS 1.3 без предложения клиента',
     short='менее 32 пакетов', slow_window='первые 32 пакета заняли больше пяти секунд',
     oversize='длина IP свыше 1500 байт', no_link='нет сопоставления с сокетом',

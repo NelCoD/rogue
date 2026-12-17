@@ -133,6 +133,7 @@ type ChannelStats struct {
 	LocalWrite  TimingStats `json:"local_write,omitzero"`
 	Dial        TimingStats `json:"dial,omitzero"`
 	HeaderFlush TimingStats `json:"header_flush,omitzero"`
+	RateWait    TimingStats `json:"rate_wait,omitzero"`
 	ClientWrite TimingStats `json:"client_write,omitzero"`
 	TargetWrite TimingStats `json:"target_write,omitzero"`
 	QueueWait   TimingStats `json:"queue_wait,omitzero"`

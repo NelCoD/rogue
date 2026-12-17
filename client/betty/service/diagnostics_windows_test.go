@@ -33,6 +33,44 @@ type clientRow struct {
 	journal.ClientData
 }
 
+func TestCPUStartsAtConnectAndSharesMinuteBaseline(t *testing.T) {
+	t.Setenv("ROGUE_LOG_LEVEL", "INFO")
+	t.Setenv("ROGUE_DIAGNOSTICS", "1")
+	var cpu int64
+	read := func() (int64, uint64, uint64) { return cpu, 0, 0 }
+	for _, baseline := range []int64{1000, 8000, -1} {
+		dir := t.TempDir()
+		synctest.Test(t, func(t *testing.T) {
+			cpu = baseline
+			d := startClientLogWithUsage(dir, "full", read)
+			if baseline < 0 {
+				// A later successful sample must not count previous connections.
+				cpu = 12000
+				d.sample(time.Now(), false)
+			}
+			cpu += 5
+			d.ready(time.Millisecond)
+			cpu += 7
+			first := d.sample(time.Now(), false)
+			minute := d.sample(time.Now(), true)
+			if first.Stats.CPUUS != 12 || first.Totals.CPUUS != 12 || minute.Stats.CPUUS != 7 {
+				t.Fatal("prior process CPU or pre-admission CPU leaked", baseline, first.Stats.CPUUS, minute.Stats.CPUUS)
+			}
+			cpu += 4
+			if got := d.sample(time.Now(), true).Stats.CPUUS; got != 4 {
+				t.Fatal("minute cursor changed", got)
+			}
+			cpu = -1
+			d.finish(t.Context(), "connect", nil)
+		})
+		rows := clientRows(t, dir)
+		last := rows[len(rows)-1]
+		if last.ClientData.Totals.CPUUS != 16 || last.ClientData.Stats.CPUUS != 4 {
+			t.Fatal("unavailable CPU counter lost observed work", last.ClientData.Totals.CPUUS)
+		}
+	}
+}
+
 func TestClientMinuteWindowsAndReconnect(t *testing.T) {
 	t.Setenv("ROGUE_LOG_LEVEL", "INFO")
 	t.Setenv("ROGUE_DIAGNOSTICS", "1")

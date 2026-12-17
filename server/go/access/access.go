@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -20,22 +21,56 @@ import (
 	"golang.org/x/time/rate"
 )
 
+// The v1 grants array is also read by older gateways. Bind the response to
+// the expected route using authenticated HTTP headers, even for an empty list.
+const (
+	TransportTLS    = "tls"
+	TransportSSH    = "ssh"
+	GatewayHeader   = "Betty-Gateway"
+	TransportHeader = "Betty-Transport"
+	SSHUser         = "betty-tunnel"
+	SSHGatewayPort  = 14433
+)
+
+var errWrongFeed = errors.New("gateway identity or transport mismatch")
+
 type Config struct {
-	Address  string
-	Root     []byte
-	ClientCA []byte
-	Token    string
+	Gateway   string
+	Transport string
+	Address   string
+	Root      []byte
+	ClientCA  []byte
+	Token     string
 }
 type Grant struct {
-	Pin   string
-	Slot  uint8
-	User  string
-	Mbps  int
-	Until time.Time
+	Pin    string
+	SSHKey string `json:",omitempty"`
+	Slot   uint8
+	User   string
+	Mbps   int
+	Until  time.Time
 }
 type Feed struct {
-	url, token string
-	http       *http.Client
+	url, token         string
+	gateway, transport string
+	http               *http.Client
+}
+
+// CheckMode also handles installations with only the original owner pin.
+func (f *Feed) CheckMode(flag string, owner bool) error {
+	switch flag {
+	case "", "0":
+		if f != nil && f.transport != TransportTLS {
+			return errWrongFeed
+		}
+	case "1":
+		if f == nil || f.transport != TransportSSH || owner {
+			return errors.New("managed SSH requires a dedicated SSH registry and no owner pin")
+		}
+	default:
+		return errors.New("invalid BETTY_SSH_GATEWAY setting")
+	}
+	return nil
 }
 
 func Load(path string, pool *x509.CertPool) (*Feed, error) {
@@ -53,6 +88,9 @@ func Load(path string, pool *x509.CertPool) (*Feed, error) {
 	return NewFeed(c, pool)
 }
 func NewFeed(c Config, pool *x509.CertPool) (*Feed, error) {
+	if c.Gateway == "" || (c.Transport != TransportTLS && c.Transport != TransportSSH) {
+		return nil, errors.New("missing or invalid gateway identity, refresh the registration file")
+	}
 	root, err := x509.ParseCertificate(c.Root)
 	if err != nil {
 		return nil, err
@@ -69,7 +107,9 @@ func NewFeed(c Config, pool *x509.CertPool) (*Feed, error) {
 	roots.AddCert(root)
 	pool.AddCert(ca)
 	tr := &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS13}, DisableCompression: true, MaxResponseHeaderBytes: 8192}
-	return &Feed{"https://" + c.Address + "/v1/peers", c.Token, &http.Client{Transport: tr, Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
+	client := &http.Client{Transport: tr, Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	return &Feed{url: "https://" + c.Address + "/v1/peers", token: c.Token,
+		gateway: c.Gateway, transport: c.Transport, http: client}, nil
 }
 func (f *Feed) Fetch(ctx context.Context) ([]Grant, error) {
 	req, err := http.NewRequestWithContext(ctx, "POST", f.url, nil)
@@ -82,10 +122,24 @@ func (f *Feed) Fetch(ctx context.Context) ([]Grant, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusOK && (resp.Header.Get(GatewayHeader) != f.gateway ||
+		resp.Header.Get(TransportHeader) != f.transport) {
+		return nil, errWrongFeed
+	}
 	var grants []Grant
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20+1))
 	if resp.StatusCode != 200 || err != nil || len(data) > 1<<20 || json.Unmarshal(data, &grants) != nil {
 		return nil, errors.New("device list unavailable")
+	}
+	for _, grant := range grants {
+		if f.transport == TransportSSH {
+			key, err := base64.StdEncoding.Strict().DecodeString(grant.SSHKey)
+			if err != nil || len(key) != 32 || base64.StdEncoding.EncodeToString(key) != grant.SSHKey {
+				return nil, errWrongFeed
+			}
+		} else if grant.SSHKey != "" {
+			return nil, errWrongFeed
+		}
 	}
 	return grants, nil
 }
@@ -95,28 +149,36 @@ type entry[T Owner] struct {
 	value   T
 	grant   Grant
 	limiter *rate.Limiter
+	start   func() T // delayed while this slot's previous owner drains
 }
 type Registry[T Owner] struct {
-	update   sync.Mutex
 	mu       sync.RWMutex
 	entries  map[[32]byte]entry[T]
 	deadline time.Time
+	draining map[uint8]chan struct{}
+	timer    *time.Timer
 }
 
 func (r *Registry[T]) Lookup(hash [32]byte, now time.Time) (T, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	v, ok := r.entries[hash]
-	return v.value, ok && now.Before(r.deadline) && now.Before(v.grant.Until)
+	return v.value, ok && v.start == nil && now.Before(r.deadline) && now.Before(v.grant.Until)
 }
 
-// Each device owns its own transport, request counters, TUN and conntrack
-// prefix. Never reassign a slot before its previous owner's cleanup finishes.
+// Synchronous one-shot update. The continuous polling loop does not wait for
+// the OS to release retired slots between two snapshots.
 func (r *Registry[T]) Replace(grants []Grant, now time.Time, create func(uint8, *rate.Limiter) T) error {
-	r.update.Lock()
-	defer r.update.Unlock()
-	// Only Replace/Expire mutate maps. Lookups continue for unrelated peers
-	// while the kernel drains a retired slot's TUN and conntrack entries.
+	if err := r.replace(grants, now, create); err != nil {
+		return err
+	}
+	r.waitDrains()
+	return nil
+}
+
+func (r *Registry[T]) replace(grants []Grant, now time.Time, create func(uint8, *rate.Limiter) T) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	next := map[[32]byte]entry[T]{}
 	used := map[uint8]bool{}
 	rates := map[string]int{}
@@ -139,14 +201,19 @@ func (r *Registry[T]) Replace(grants []Grant, now time.Time, create func(uint8, 
 			continue
 		}
 		v := entry[T]{grant: g}
-		if old, ok := r.entries[h]; ok && old.grant.Slot == g.Slot && old.grant.User == g.User && old.grant.Mbps == g.Mbps {
-			v.value, v.limiter = old.value, old.limiter
+		if old, ok := r.entries[h]; ok && now.Before(r.deadline) && now.Before(old.grant.Until) &&
+			old.grant.Slot == g.Slot && old.grant.User == g.User && old.grant.Mbps == g.Mbps {
+			v.value, v.limiter, v.start = old.value, old.limiter, old.start
 			limits[g.User] = old.limiter
 			reuse[h] = true
 		}
 		next[h] = v
 	}
-	r.retire(func(h [32]byte, v entry[T]) bool { return !reuse[h] })
+	for h, old := range r.entries {
+		if !reuse[h] {
+			r.retireLocked(old)
+		}
+	}
 	for h, v := range next {
 		g := v.grant
 		if reuse[h] {
@@ -156,62 +223,123 @@ func (r *Registry[T]) Replace(grants []Grant, now time.Time, create func(uint8, 
 			limits[g.User] = rate.NewLimiter(rate.Limit(g.Mbps*125000), 64<<10)
 		}
 		v.limiter = limits[g.User]
-		v.value = create(g.Slot, v.limiter)
+		if r.draining[g.Slot] == nil {
+			v.value = create(g.Slot, v.limiter)
+		} else {
+			limiter := v.limiter
+			v.start = func() T { return create(g.Slot, limiter) }
+		}
 		next[h] = v
 	}
-	r.mu.Lock()
 	r.entries, r.deadline = next, now.Add(time.Minute)
-	r.mu.Unlock()
+	r.scheduleLocked()
 	return nil
 }
-func (r *Registry[T]) retire(remove func([32]byte, entry[T]) bool) {
-	var retired []T
+
+// Only the draining slot is unavailable. A newer snapshot can change or
+// revoke its proposed successor before conntrack and TUN cleanup completes.
+func (r *Registry[T]) retireLocked(old entry[T]) {
+	if old.start != nil {
+		return
+	}
+	if r.draining == nil {
+		r.draining = make(map[uint8]chan struct{})
+	}
+	slot := old.grant.Slot
+	done := make(chan struct{})
+	r.draining[slot] = done
+	go func() {
+		old.value.Retire()
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		delete(r.draining, slot)
+		defer close(done)
+		for h, v := range r.entries {
+			if v.grant.Slot == slot && v.start != nil {
+				now := time.Now()
+				if now.Before(r.deadline) && now.Before(v.grant.Until) {
+					v.value, v.start = v.start(), nil
+					r.entries[h] = v
+				} else {
+					delete(r.entries, h)
+				}
+				return
+			}
+		}
+	}()
+}
+
+func (r *Registry[T]) waitDrains() {
+	r.mu.RLock()
+	var pending []chan struct{}
+	for _, done := range r.draining {
+		pending = append(pending, done)
+	}
+	r.mu.RUnlock()
+	for _, done := range pending {
+		<-done
+	}
+}
+
+func (r *Registry[T]) Expire(now time.Time) {
+	r.expire(now)
+	r.waitDrains()
+}
+
+func (r *Registry[T]) expire(now time.Time) {
 	r.mu.Lock()
+	defer r.mu.Unlock()
 	for h, v := range r.entries {
-		if remove(h, v) {
+		if !now.Before(r.deadline) || !now.Before(v.grant.Until) {
 			delete(r.entries, h)
-			retired = append(retired, v.value)
+			r.retireLocked(v)
 		}
 	}
-	r.mu.Unlock()
-	var wg sync.WaitGroup
-	for _, v := range retired {
-		wg.Go(v.Retire)
-	}
-	wg.Wait()
+	r.scheduleLocked()
 }
-func (r *Registry[T]) Expire(now time.Time) {
-	r.update.Lock()
-	defer r.update.Unlock()
-	r.retire(func(h [32]byte, v entry[T]) bool { return !now.Before(r.deadline) || !now.Before(v.grant.Until) })
+
+// One timer covers both the snapshot TTL and the nearest device deadline.
+// All callbacks recheck the current snapshot, including after a timer reset.
+func (r *Registry[T]) scheduleLocked() {
+	if r.timer != nil {
+		r.timer.Stop()
+		r.timer = nil
+	}
+	if len(r.entries) == 0 {
+		return
+	}
+	next := r.deadline
+	for _, v := range r.entries {
+		if v.grant.Until.Before(next) {
+			next = v.grant.Until
+		}
+	}
+	r.timer = time.AfterFunc(time.Until(next), func() { r.expire(time.Now()) })
 }
 
 func (r *Registry[T]) Run(ctx context.Context, feed *Feed, create func(uint8, *rate.Limiter) T) {
 	defer feed.http.CloseIdleConnections()
-	defer r.Replace(nil, time.Now(), create)
+	defer func() { r.Replace(nil, time.Now(), create) }()
 	poll := time.NewTicker(5 * time.Second)
 	defer poll.Stop()
-	expire := time.NewTicker(time.Second)
-	defer expire.Stop()
 	for {
 		rows, err := feed.Fetch(ctx)
+		if ctx.Err() != nil {
+			return
+		}
 		if err == nil {
-			err = r.Replace(rows, time.Now(), create)
+			err = r.replace(rows, time.Now(), create)
+		} else if errors.Is(err, errWrongFeed) {
+			// A positive identity mismatch is not a transient network outage.
+			r.replace(nil, time.Now(), create)
 		}
 		if err != nil && ctx.Err() == nil {
 			println("device registry unavailable")
 		}
-		r.Expire(time.Now())
-	wait:
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-poll.C:
-				break wait
-			case <-expire.C:
-				r.Expire(time.Now())
-			}
+		select {
+		case <-ctx.Done():
+			return
+		case <-poll.C:
 		}
 	}
 }
@@ -240,24 +368,47 @@ type pacedWriter struct {
 }
 
 func (p pacedWriter) Unwrap() http.ResponseWriter { return p.ResponseWriter }
+
 func (p pacedWriter) Write(b []byte) (int, error) {
-	n := 0
+	n, _, err := WritePaced(p, b, http.ResponseWriter.Write)
+	return n, err
+}
+
+// WritePaced charges every configured bucket before handing a chunk to send.
+// The final writer can arm a deadline for the actual I/O, even when both the
+// per-user and per-device limits apply. Keep all writes on the caller's goroutine.
+func WritePaced(w http.ResponseWriter, b []byte, send func(http.ResponseWriter, []byte) (int, error)) (int, time.Duration, error) {
+	p, paced := w.(pacedWriter)
+	if !paced {
+		n, err := send(w, b)
+		return n, 0, err
+	}
+	var n int
+	var waited time.Duration
 	for n < len(b) {
 		size := min(len(b)-n, p.limit.Burst())
-		if err := p.limit.WaitN(p.ctx, size); err != nil {
-			return n, err
+		if size == 0 {
+			return n, waited, errors.New("empty rate limiter burst")
 		}
-		sent, err := p.ResponseWriter.Write(b[n : n+size])
+		start := time.Now()
+		err := p.limit.WaitN(p.ctx, size)
+		waited += time.Since(start)
+		if err != nil {
+			return n, waited, err
+		}
+		sent, inner, err := WritePaced(p.ResponseWriter, b[n:n+size], send)
+		waited += inner
 		n += sent
 		if err != nil {
-			return n, err
+			return n, waited, err
 		}
 		if sent != size {
-			return n, io.ErrShortWrite
+			return n, waited, io.ErrShortWrite
 		}
 	}
-	return n, nil
+	return n, waited, nil
 }
+
 func Pace(w http.ResponseWriter, r *http.Request, lim *rate.Limiter) http.ResponseWriter {
 	if lim == nil {
 		return w

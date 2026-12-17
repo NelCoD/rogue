@@ -141,7 +141,7 @@ def summarize_source(rows, total, skipped, uncertain):
         channels = [r['stats'].get('channels',{}).get(lane,{}) for r in used]
         links = [r['stats'].get(lane,{}) for r in used]
         p95 = {k:max(c[k]['p95_us'] for c in channels if 'p95_us' in c.get(k,{}))/1000
-               for k in ('headers_to_first_byte','dial','local_write','client_write','target_write','batch_write','queue_wait')
+               for k in ('headers_to_first_byte','dial','local_write','rate_wait','client_write','target_write','batch_write','queue_wait')
                if any('p95_us' in c.get(k,{}) for c in channels)}
         if any('rtt_p95_us' in l and l.get('samples') for l in links):
             p95['rtt'] = max(l['rtt_p95_us'] for l in links if 'rtt_p95_us' in l and l.get('samples'))/1000

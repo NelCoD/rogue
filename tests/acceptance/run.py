@@ -1,7 +1,6 @@
 """Go gateway and client acceptance with a bidirectional Linux netem router."""
 import argparse
 from datetime import datetime, timezone
-import hashlib
 import ipaddress
 import json
 import os
@@ -11,8 +10,7 @@ from statistics import median
 import sys
 import tempfile
 
-from link import LEFT, RIGHT
-from workload import CLIENT, SERVER, RESOURCE, HZ, NS, SIZE
+from workload import CLIENT, LEFT, RIGHT, SERVER, RESOURCE, HZ, NS, SIZE, MIN_SECONDS, MAX_SECONDS
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -23,16 +21,13 @@ from vps_server.run import ensure_subnets, ensure_project_unused, local_docker
 from vps_server.desktop_fixture import credentials
 from vps_server import run as vps
 import gateway_image
+from gateway_image import digest as sha
 
 PROFILES = {'clean': (0,0), 'delay': (20,0), 'loss': (20,1)}
 PREFIX = '10.246'
 LINK = '/work/acceptance/link.py'
 LOAD = '/work/acceptance/workload.py'
 cmd = vps.command
-
-
-def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def topology(images, root, deploy, peer):
@@ -63,7 +58,6 @@ def topology(images, root, deploy, peer):
         test_subnet=RESOURCE+'/32',dns=RESOURCE,certificate='peer.crt',key='peer.key',ca='ca.crt')))
     nodes['entry'] = node()
     nodes['entry']['environment']['ROGUE_SPLIT_BENCH'] = '1'
-    exit_node['environment']['ROGUE_ALLOW_SEPARATE_UDP'] = '1'
     nodes['entry']['command'] = [LINK,'rogue']
     nodes['entry']['volumes'].append(str(peer)+':/peer:ro')
     for key,role in [('entry','client'),('exit','server')]:
@@ -94,22 +88,23 @@ def check_shape(stats, profile, seed):
 
 def metrics(row, seconds):
     app = row['app']
-    extra = {}
-    if 'upload' in app:
-        ack = app['upload']
-        counts = ack['bytes_by_second']
-        if (len(counts)!=seconds or any(type(n)!=int or n<0 or n%SIZE for n in counts)
-                or ack['start_ns']!=app['start_ns'] or ack['verified_blocks']!=app['upload_sent_blocks']
-                or not 0<sum(counts)<=ack['verified_blocks']*SIZE
-                or not 0<ack['max_block_gap_ns']<=seconds*NS
-                or len(app['tcp_samples'])!=seconds or any(s['at_ns']//NS!=i
-                     for i,s in enumerate(app['tcp_samples']))):
-            raise ValueError('incomplete or unverified upload')
-        extra = dict(upload_mbps=sum(counts)*8/seconds/1e6,upload_bytes=sum(counts),
-                     upload_block_gap_ms=ack['max_block_gap_ns']/1e6)
+    ack = app.get('upload')
+    if not ack:
+        raise ValueError('missing upload acknowledgement')
+    counts = ack['bytes_by_second']
+    if (len(counts)!=seconds or any(type(n) is not int or n<0 or n%SIZE for n in counts)
+            or ack['start_ns']!=app['start_ns'] or ack['verified_blocks']!=app['upload_sent_blocks']
+            or not 0<sum(counts)<=ack['verified_blocks']*SIZE
+            or not 0<ack['max_block_gap_ns']<=seconds*NS
+            or len(app['tcp_samples'])!=seconds or any(s['at_ns']//NS!=i
+                 for i,s in enumerate(app['tcp_samples']))):
+        raise ValueError('incomplete or unverified upload')
+    uploaded = sum(counts)
     if (app['seconds']!=seconds or len(app['tcp_bytes_by_second'])!=seconds
             or any(type(n)!=int or n<0 for n in app['tcp_bytes_by_second'])
-            or not sum(app['tcp_bytes_by_second']) or app['nat_source']!=SERVER or app['tcp_first_verified_ns']<=0):
+            or not sum(app['tcp_bytes_by_second']) or app['nat_source']!=SERVER
+            or not 0 < app['tcp_first_verified_ns'] <= app['tcp_first_block_ns']
+            or not 0 < app['max_read_gap_ns'] <= seconds*NS):
         raise ValueError('invalid TCP measurement')
     rtts = app['udp_rtt_ns']
     offsets = app['udp_send_offset_ns']
@@ -143,13 +138,18 @@ def metrics(row, seconds):
     cpu = {k:row['cpu_end'][k]-row['cpu_start'][k] for k in ('entry','exit')}
     if min(cpu.values())<=0:
         raise ValueError('invalid peer CPU counters')
-    return {**extra,'tcp_mbps':total*8/seconds/1e6, 'verified_bytes':total, 'max_tcp_gap_ms':app['max_read_gap_ns']/1e6,
-            'tcp_first_ms':app['tcp_first_verified_ns']/1e6, 'outer_rtt_ms':calibration,
+    cpu_ms = sum(cpu.values())/1000
+    return {'upload_mbps':uploaded*8/seconds/1e6, 'upload_bytes':uploaded,
+            'upload_block_gap_ms':ack['max_block_gap_ns']/1e6,
+            'tcp_mbps':total*8/seconds/1e6, 'verified_bytes':total, 'max_tcp_gap_ms':app['max_read_gap_ns']/1e6,
+            'tcp_first_ms':app['tcp_first_verified_ns']/1e6, 'tcp_first_block_ms':app['tcp_first_block_ns']/1e6,
+            'outer_rtt_ms':calibration,
             'idle_udp_ms':idle('idle_ns'), 'loaded_udp_p50_ms':median(good)/1e6 if good else None,
             'loaded_udp_p95_ms':good[(95*len(good)-1)//100]/1e6 if good else None,
             'udp_missed_1s':len(rtts)-len(good), 'udp_sent':len(rtts),
             'max_send_lag_ms':max(t-i*NS//HZ for i,t in enumerate(offsets))/1e6,
-            'peer_cpu_us':cpu, 'cpu_ms_mib':sum(cpu.values())/1000/(total/2**20),
+            'peer_cpu_us':cpu, 'cpu_ms_mib':cpu_ms/(total/2**20),
+            'duplex_cpu_ms_mib':cpu_ms/((total+uploaded)/2**20),
             'qdisc_drops':dropped, 'qdisc_drop_pct':100*dropped/(packets+dropped)}
 
 
@@ -193,15 +193,15 @@ def measure(root, deploy, peer, report):
         nets = cmd(['docker','network','ls','-q','--filter','label=com.docker.compose.project='+ident]).splitlines()
         if len(nets)!=2 or not all(n['Internal'] for n in json.loads(cmd(['docker','network','inspect',*nets]))):
             raise ValueError('expected two internal networks')
-        block['network'] = {r:link(r,'setup',r,'rogue') for r in ('router','client','server')}
+        block['network'] = {r:link(r,'setup',r) for r in ('router','client','server')}
 
         profile, seed = block['profile'], block['seed']
         check_shape(link('router','shape',*PROFILES[profile],seed),profile,seed)
         up('exit')
-        gateway_image.verify(lambda *args: execute('exit', *args), native, None)
+        gateway_image.verify(lambda *args: execute('exit', *args), native)
         vps.wait_for(lambda: 'listening http2 flows' in cmd(['docker','logs',ids['exit']]))
         up('entry')
-        block['route'] = link('client','route','rogue')
+        block['route'] = link('client','route')
         block['outer_ns'] = app('calibrate')
         block['idle_ns'] = app('warm')
         logs = cmd(['docker','logs',ids['entry']])
@@ -223,10 +223,7 @@ def measure(root, deploy, peer, report):
             raise ValueError('resource failed')
     finally:
         cmd([*compose,'down','--remove-orphans','--timeout','1'],timeout=60)
-        for kind in ('container','network','volume'):
-            if cmd(['docker',kind,'ls','-aq' if kind=='container' else '-q',
-                    '--filter','label=com.docker.compose.project='+ident]):
-                raise RuntimeError('retained '+kind)
+        vps.ensure_no_project_resources(ident)
         block['cleanup'] = True
 
 
@@ -237,14 +234,12 @@ def main():
     parser.add_argument('--seconds', default=60, type=int)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    if not 5 <= args.seconds <= 600:
-        parser.error('expected 5 to 600 seconds')
+    if not MIN_SECONDS <= args.seconds <= MAX_SECONDS:
+        parser.error(f'expected {MIN_SECONDS} to {MAX_SECONDS} seconds')
     local_docker()
     images = {k: cmd(['docker', 'image', 'inspect', '--format', '{{.Id}}', name])
               for k, name in [('gateway', args.gateway), ('pki', 'rogue-win-pki:c64665a')]}
     native = gateway_image.identify(cmd, images['gateway'])
-    if not native:
-        raise ValueError('verified Go gateway required')
     report = dict(images=images, gateway=native, seconds=args.seconds, profile=args.network,
                   status='incomplete', seed=20261206 + list(PROFILES).index(args.network)*2)
     with args.output.open('x', encoding='utf-8') as out:

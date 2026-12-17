@@ -410,6 +410,10 @@ def main():
     parser.add_argument('--brief', action='store_true', help='Краткий JSON для validate или replay.')
     parser.add_argument('--details', action='store_true', help='События нагрузки и счётчики')
     args = parser.parse_args()
+    if args.id is not None and (not args.id.strip() or args.action not in ('show','replay','compare','browser-status')):
+        parser.error('Для сохранённой записи укажите --id ID с show, replay, compare или browser-status.')
+    if args.against is not None and (not args.against.strip() or args.action != 'compare'):
+        parser.error('Для сравнения с другим запуском укажите compare --against ID.')
     if args.brief and (args.action not in ('validate','replay') or args.details):
         parser.error('--brief применяется только с validate или replay, без --details.')
     if args.with_opening and args.action not in ('browser-cycle', 'browser-check'):
@@ -422,8 +426,7 @@ def main():
         parser.error('Для прямого контроля с паузой нужны оба флага --pause-betty и --allow-direct.')
     if args.action in ('browser-cycle', 'browser-check', 'browser-status'):
         if (args.reconnect or args.show_sni or args.vpn != 'auto' or args.peer or args.interface
-                or args.process or args.capture != 'auto' or args.against or args.label
-                or (args.id is not None and args.action != 'browser-status')):
+                or args.process or args.capture != 'auto' or args.label):
             parser.error('Отдельный браузерный цикл не совмещается с замером VPN. Для проверки ID есть browser-status.')
         if args.action == 'browser-status':
             with closing(Trials()) as store:
@@ -468,8 +471,6 @@ def main():
         if (args.action not in ('connect', 'run', 'check') or args.vpn == 'other'
                 or args.peer or args.process or args.interface):
             parser.error('Переподключение предназначено для Betty в командах connect, run или check.')
-        if args.id or args.against:
-            parser.error('Для уже начатого замера используйте replay --id ID без переподключения.')
         if args.capture == 'counters':
             parser.error('Для переподключения необходим Packet Monitor. Замер без пакетов отменён.')
         args.vpn, args.capture = 'betty', 'required'

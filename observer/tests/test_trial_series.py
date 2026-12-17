@@ -13,6 +13,8 @@ import trial
 from test_trial_timing import probes
 from test_trial import run_data
 from test_reconnect import capture
+from test_ssh import sample as ssh_capture
+from trial_opening import protocol
 from trial_store import Trials
 from trial_report import summarize, compare, previous_for, brief
 from trial_series import row, aggregate, repeatability, view, ledger
@@ -25,6 +27,32 @@ def sample(key='now'):
 
 
 class SeriesTests(unittest.TestCase):
+    def test_external_protocol_separates_series_reports_and_automatic_baselines(self):
+        with tempfile.TemporaryDirectory() as tmp, closing(Trials(Path(tmp)/'trial.db')) as db:
+            now = run_data()['utc']
+            for i, (name, data) in enumerate((('ssh-old', ssh_capture()), ('tls', capture()),
+                                              ('unknown', capture(ready=5)), ('ssh-new', ssh_capture()))):
+                data.update(id=name, profile='short', utc=now+i, events=probes(), planned=4)
+                if i == 0:
+                    data['label'] = 'another label'
+                db.put(data, summarize(data))
+            self.assertEqual(previous_for(summarize(data), db.list())['id'], 'ssh-old')
+            old = db.get('ssh-old')[0]
+            old['label'] = data['label']
+            db.put(old, summarize(old))
+            groups = repeatability(db)['groups']
+            self.assertEqual({g['opening_protocol']: g['sessions'] for g in groups},
+                             {'ssh': 2, 'tls': 1, 'unknown': 1})
+            front = publish(db).read_text('utf8').split('TTFB здесь')[0]
+            for name in ('ssh-new', 'tls', 'unknown'):
+                self.assertIn(f'`{name}`', front)
+            self.assertNotIn('`ssh-old`', front)
+            self.assertIn('· SSH', front)
+            self.assertIn('· TLS', front)
+            self.assertEqual(protocol(dict(coverage='observed', observed=1)), 'tls')
+            self.assertEqual(protocol(dict(coverage='observed', tls_observed=1, ssh_observed=1)), 'mixed')
+            self.assertIsNone(protocol(None))
+
     def test_brief_preserves_uncertainty_and_exact_matches(self):
         run = capture()
         run['reconnect']['diagnostics'] = dict(state='not_recorded',events=[])

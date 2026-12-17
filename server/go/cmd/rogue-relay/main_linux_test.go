@@ -55,6 +55,27 @@ func localPair(t *testing.T, ln *net.TCPListener) (*net.TCPConn, *net.TCPConn) {
 	return c, a
 }
 
+func TestProfileWithoutCongestionAlgorithm(t *testing.T) {
+	c, _ := localPair(t, listenLocal(t))
+	if err := c.SetNoDelay(false); err != nil {
+		t.Fatal(err)
+	}
+	if err := configureTCP(c, "unavailable"); err == nil {
+		t.Fatal("missing algorithm was silently accepted")
+	}
+	if err := control(c, func(fd int) error {
+		for k, want := range map[int]int{unix.TCP_NODELAY: 1, unix.TCP_NOTSENT_LOWAT: lowWater} {
+			n, err := unix.GetsockoptInt(fd, unix.IPPROTO_TCP, k)
+			if err != nil || n != want {
+				t.Errorf("%d: %d != %d (%v)", k, n, want, err)
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestProfile(t *testing.T) {
 	l := listenLocal(t)
 	for range 2 {
@@ -110,7 +131,7 @@ func TestReconnectAndHalfClose(t *testing.T) {
 	for range 2 {
 		c, relay := localPair(t, ln)
 		done := make(chan struct{})
-		go func() { defer close(done); forward(relay, de.Addr().String()) }()
+		go func() { defer close(done); forward(relay, de.Addr().String(), halfCloseIdle) }()
 		target, err := de.AcceptTCP()
 		if err != nil {
 			t.Fatal(err)
@@ -134,5 +155,56 @@ func TestReconnectAndHalfClose(t *testing.T) {
 		case <-time.After(time.Second):
 			t.Fatal("relay still active")
 		}
+	}
+}
+
+func TestHalfCloseIdleReleasesSlot(t *testing.T) {
+	const idle = 300 * time.Millisecond
+	for _, mode := range []string{"silent-client", "silent-gateway", "late-response"} {
+		t.Run(mode, func(t *testing.T) {
+			ln, upstream := listenLocal(t), listenLocal(t)
+			client, relaySide := localPair(t, ln)
+			slots := make(chan struct{}, 1)
+			admit(relaySide, upstream.Addr().String(), slots, idle)
+			gateway, err := upstream.AcceptTCP()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer gateway.Close()
+			gateway.SetDeadline(time.Now().Add(5 * time.Second))
+			first, other := client, gateway
+			if mode == "silent-client" {
+				first, other = gateway, client
+			}
+			if err := first.CloseWrite(); err != nil {
+				t.Fatal(err)
+			}
+			if data, err := io.ReadAll(other); err != nil || len(data) != 0 {
+				t.Fatal("FIN not forwarded", data, err)
+			}
+			if mode == "late-response" {
+				// Traffic in the remaining direction spans more than one
+				// idle period. An absolute half-close timeout would truncate it.
+				for i := range 5 {
+					time.Sleep(idle / 3)
+					if _, err := other.Write([]byte{byte(i)}); err != nil {
+						t.Fatal(err)
+					}
+					var b [1]byte
+					if _, err := io.ReadFull(first, b[:]); err != nil || b[0] != byte(i) {
+						t.Fatalf("delayed reply %d: %v", i, err)
+					}
+				}
+				if err := other.CloseWrite(); err != nil {
+					t.Fatal(err)
+				}
+			}
+			select {
+			case slots <- struct{}{}:
+				<-slots
+			case <-time.After(2 * time.Second):
+				t.Fatal("relay slot retained after FIN")
+			}
+		})
 	}
 }

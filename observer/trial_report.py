@@ -7,7 +7,7 @@ from statistics import median
 from traffic_detection import tspu
 import trial_opening
 
-REPORT_VERSION = 8
+REPORT_VERSION = 10
 
 
 def stats(values):
@@ -257,7 +257,9 @@ def previous_for(current, summaries):
             yield item
 
     return max(candidates(), default=None, key=lambda x: (
-        x['vpn']==current['vpn'], x['label']==current['label'],
+        x['vpn']==current['vpn'],
+        trial_opening.protocol(x.get('opening')) == trial_opening.protocol(current.get('opening')),
+        x['label']==current['label'],
         (x.get('capture')=='counters_requested')==(current.get('capture')=='counters_requested'),
         x.get('schedule',{}).get('version',1)==current.get('schedule',{}).get('version',1),
         x['utc']))
@@ -295,6 +297,11 @@ def compare(current, previous):
                   different_context=[key for key in ('vpn','label') if current.get(key) != previous.get(key)],
                   sensor_versions=sensors, outer_reasons=outer_reasons,
                   reasons=sorted(set(issues)), outer_available=outer, cases={})
+    if 'opening' in current and 'opening' in previous:
+        protocols = [trial_opening.protocol(r['opening']) for r in (previous, current)]
+        result['opening_protocols'] = protocols
+        if protocols[0] != protocols[1]:
+            result['different_context'].append('opening_protocol')
     if current['planned']:
         timings = [r.get('schedule', {}) for r in (previous, current)]
         result['scheduler_versions'] = [s.get('version') for s in timings]
@@ -325,12 +332,17 @@ def compare(current, previous):
             result['ready_delta_ms'] = diff(a.get('ready_ms'), b.get('ready_ms'))
             result['opening_coverage'] = [b['coverage'], a['coverage']]
             if a['coverage'] == b['coverage'] == 'observed':
-                def first(o):
-                    return next(f for f in o['connections'] if f['complete']
-                                and f['syn_ms'] + f['reply_ms'] <= o['ready_ms'])
-                result['hello_delay_delta_ms'] = diff(first(a)['delay_ms'], first(b)['delay_ms'])
-                result['sni_visible'] = [first(b)['sni'], first(a)['sni']]
                 pair = (b, a)
+                if all(o.get('tls_observed') for o in pair):
+                    def first(o):
+                        return next(f for f in o['connections'] if f['complete']
+                                    and f['syn_ms'] + f['reply_ms'] <= o['ready_ms'])
+                    result['hello_delay_delta_ms'] = diff(first(a)['delay_ms'], first(b)['delay_ms'])
+                    result['sni_visible'] = [first(b)['sni'], first(a)['sni']]
+                if all(o.get('ssh_observed') for o in pair):
+                    def first_ssh(o):
+                        return min(f['syn_ms'] + f['ssh_ms'] for f in o['connections'] if f['ssh_ms'] is not None)
+                    result['ssh_kexinit_delta_ms'] = diff(first_ssh(a), first_ssh(b))
                 result['opening_tcp'] = [len(o['connections']) for o in pair]
                 result['first_syn_delta_ms'] = diff(a['first_syn_ms'], b['first_syn_ms'])
                 result['roles'] = [[e['role'] for e in o['diagnostics']['events']
@@ -573,6 +585,9 @@ def conclusions(result, events):
         if cnt['midstream']:
             notes.append(f'Внешних TCP-соединений без видимого исходного SYN — {cnt["midstream"]}. '
                          'Их рукопожатия неизвестны.')
+        if cnt['ssh_identified']:
+            notes.append(f"Внешних TCP с двумя строками версии SSH — {cnt['ssh_identified']}. "
+                         f"Оба заголовка KEXINIT видны в {cnt['ssh_kexinit']}.")
         if cnt['past_16k']:
             notes.append(f'Внешних TCP-соединений с приёмом свыше 16 КиБ уникальных данных — {cnt["past_16k"]}. '
                          'Постоянный жёсткий предел на весь такой поток с этим несовместим.')
@@ -614,20 +629,23 @@ def brief(r):
     if dpi['quality']!='unavailable':
         data['dpi']['counts'] = {k:dpi['counts'].get(k,0) for k in
                                  ('packets','missed','excluded','offloaded','unknown_length','resets',
-                                  'connections','midstream','new','past_16k','up_stalls','partial_udp')}
+                                  'connections','midstream','new','past_16k','up_stalls','partial_udp',
+                                  'ssh_identified','ssh_kexinit')}
         data['dpi']['conditional'] = {p['policy']:p['evaluation'] for p in dpi['scenarios']}
         data['dpi']['partial_policies'] = [p['policy'] for p in dpi['scenarios'] if p.get('partial')]
     if 'opening' in r:
         o = r['opening']
         opening = {k:o.get(k) for k in ('restored','coverage','first_syn_ms','ready_ms','verified_ms',
-                                        'initial','observed','sni_absent','sni_visible','sni_unknown')}
+                                        'initial','observed','tls_observed','ssh_observed',
+                                        'sni_absent','sni_visible','sni_unknown','sni_na')}
         connections = o['connections']
         opening.update(tcp=len(connections), later=sum(x['before_ready'] is False for x in connections)
                        if o.get('ready_ms') is not None else None,
                        parsed_hello_pairs=sum(x['client_state']==x['server_state']=='parsed' for x in connections),
                        hello_pairs=sum(x['complete'] for x in connections),
                        h2_offered=sum(x['offers_h2'] is True for x in connections),
-                       selected_tls=dict(Counter(x['selected_tls'] or 'unknown' for x in connections)),
+                       selected_tls=dict(Counter(x['selected_tls'] or 'unknown' for x in connections
+                                                 if x.get('protocol') != 'ssh')),
                        version_conflicts=sum(x['version_conflict'] for x in connections),
                        diagnostics=o['diagnostics']['state'])
         if opening['diagnostics']=='available':
@@ -655,10 +673,19 @@ def render(r):
     if o := r.get('opening'):
         lines.append('Подключение Betty • ' + o['coverage'])
         for f in o['connections'][:24]:
+            if ssh := f.get('ssh'):
+                lines.append(f"TCP {f['connection']}  SYN +{f['syn_ms']} мс  {f['stage']}  "
+                             f"SSH клиент / сервер {ssh['client'].get('version', '—')} / "
+                             f"{ssh['server'].get('version', '—')}  "
+                             f"оба заголовка KEXINIT от SYN, мс {f['ssh_ms'] if f['ssh_complete'] else '—'}")
+                continue
             delta = f['delay_ms'] if f['delay_ms'] is not None else '—'
             lines.append(f"TCP {f['connection']}  SYN +{f['syn_ms']} мс  {f['stage']}  "
                          f"ClientHello → ответ {delta} мс  TLS {f['selected_tls'] or '—'}  "
                          f"SNI {trial_opening.sni_text(f)}")
+        for event in o['diagnostics']['events']:
+            if event['connection'] is not None:
+                lines.append(f"Betty · TCP {event['connection']} · {trial_opening.ROLE[event['role']]}")
     for k, v in r['latency'].items():
         if v:
             lines.append(f"{k}  медиана {v['median']}  p95 {v['p95']}  n={v['n']}")

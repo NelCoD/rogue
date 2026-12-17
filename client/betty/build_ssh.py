@@ -101,6 +101,9 @@ def main():
         wxs = work/'ssh.wxs'
         source = (build.HERE/'windows/betty.wxs').read_text('utf8')
         require(source.count('<Package Name="betty"') == 1, 'unexpected installer template')
+        # This historical repack keeps the version of the stage05 payload.
+        version = ET.fromstring(source).find('{*}Package').attrib['Version']
+        source = source.replace(f'Version="{version}"', 'Version="1.1.2"', 1)
         wxs.write_text(source.replace('<Package Name="betty"', '<Package Name="betty (SSH)"'), encoding='utf8')
         build.installer(stage, wxs=wxs)
         built = build.DIST/'betty-x64.msi'

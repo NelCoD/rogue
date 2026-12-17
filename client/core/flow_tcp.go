@@ -139,6 +139,10 @@ func (d *flowDevice) acquire() *webTunnel {
 	}
 	d.workers.Add(1)
 	d.active++
+	if d.primary.parallel == nil {
+		d.metrics.stream(false, 1)
+		return d.primary
+	}
 	d.metrics.stream(d.primaryBusy, 1)
 	if d.primaryBusy {
 		return d.primary.parallel

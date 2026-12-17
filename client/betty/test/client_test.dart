@@ -15,6 +15,7 @@ class FakeVpn implements VpnPlatform {
   void window(WindowAction action) {}
   final profiles = <Map<String, dynamic>>[];
   bool direct = true;
+  String? warning;
   String state = 'off';
   bool stoppedAfterError = false;
   int exports = 0;
@@ -49,6 +50,7 @@ class FakeVpn implements VpnPlatform {
         state = 'off';
       case 'direct':
         direct = value == 'ru-direct';
+        warning = null;
       case 'export':
         exports++;
       case 'refresh':
@@ -59,6 +61,7 @@ class FakeVpn implements VpnPlatform {
       if (wifi != null) 'wifi': Map<String, dynamic>.from(wifi!),
       'running': state != 'off' && !(state == 'error' && stoppedAfterError),
       'direct': direct,
+      if (warning != null) 'warning': warning,
       'profiles': profiles,
       if (state == 'error') 'error': 'Ошибка шлюза',
     };
@@ -66,6 +69,66 @@ class FakeVpn implements VpnPlatform {
 }
 
 void main() {
+  testWidgets('A routing warning keeps the effective mode visible', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(440, 660);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const warning = 'Прямые исключения отключены.';
+    final vpn = FakeVpn()
+      ..direct = false
+      ..warning = warning
+      ..state = 'on';
+    await tester.pumpWidget(Betty(platform: vpn));
+    await tester.pumpAndSettle();
+    expect(find.text('Подключено'), findsOneWidget);
+    expect(find.text(warning), findsOneWidget);
+    await tester.tap(find.byTooltip('Меню'));
+    await tester.pumpAndSettle();
+    expect(find.text(warning), findsOneWidget);
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      false,
+    );
+    expect(find.text('Сохранить полный режим'), findsNothing);
+    vpn.state = 'off';
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить полный режим'));
+    await tester.pumpAndSettle();
+    expect(find.text(warning), findsNothing);
+    expect(vpn.direct, false);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Unconfirmed hotspot shutdown never displays an off switch', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(440, 660);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const message = 'Проверьте мобильный хот-спот в Windows.';
+    final vpn = FakeVpn()
+      ..state = 'error'
+      ..stoppedAfterError = true
+      ..wifi = {'enabled': false, 'unknown': true, 'problem': message};
+    await tester.pumpWidget(Betty(platform: vpn));
+    await tester.pumpAndSettle();
+    expect(find.text(message), findsOneWidget);
+    await tester.tap(find.byTooltip('Меню'));
+    await tester.pumpAndSettle();
+    expect(find.text('Состояние неизвестно'), findsOneWidget);
+    expect(find.byType(Switch), findsNothing);
+    vpn.wifi = {'enabled': true, 'problem': message};
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    final toggle = tester.widget<Switch>(find.byType(Switch));
+    expect(toggle.value, isTrue);
+    expect(toggle.onChanged, isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   test('Decode a panel-sized QR image locally', () async {
     final png = await File('test/invite-qr.png').readAsBytes();
     expect(

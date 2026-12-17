@@ -73,8 +73,6 @@ def trial(args,work,report):
     disk,=[m['Name'] for m in source['Mounts'] if m['Type']=='volume' and m['Destination']=='/disk']
     base=cmd(['docker','image','inspect','--format','{{.Id}}',args.gateway])
     native=gateway_image.identify(cmd,base)
-    if not native:
-        raise ValueError('expected local Go gateway')
     report.update(server=native['binary'],vm_image=source['Image'],driver_zip=WINTUN_SHA)
     pki=cmd(['docker','image','inspect','--format','{{.Id}}','rogue-win-pki:c64665a'])
     with credentials(work,ROOT/'server/provision.py',pki,cmd) as (deploy,peer,_):
@@ -127,7 +125,7 @@ def trial(args,work,report):
             network=cmd(['docker','network','ls','-q','--filter','label=com.docker.compose.project='+project])
             if cmd(['docker','network','inspect','--format','{{.Internal}}',network])!='true':
                 raise ValueError('expected private network')
-            gateway_image.verify(lambda *argv:cmd([*compose,'exec','-T','gateway',*argv]),native,None)
+            gateway_image.verify(lambda *argv:cmd([*compose,'exec','-T','gateway',*argv]),native)
             print('Booting disposable Windows 11 with the clean disk mounted read-only',flush=True)
             try:
                 output=cmd([*compose,'exec','-T','vm','python3','/lab/flow_trial.py'],timeout=720)
@@ -168,10 +166,7 @@ def trial(args,work,report):
                 report['journal_match']=match_sessions(summary,events,native['binary'])
         finally:
             cmd([*compose,'down','--timeout','1'],timeout=90)
-            for kind in ('container','network','volume'):
-                if cmd(['docker',kind,'ls','-aq' if kind=='container' else '-q',
-                        '--filter','label=com.docker.compose.project='+project]):
-                    raise RuntimeError('retained '+kind)
+            vps.ensure_no_project_resources(project)
             report['cleanup']=True
 
 

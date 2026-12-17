@@ -11,8 +11,8 @@ def metrics(data):
     sessions = data['sessions']
     for row in measure(sessions):
         b = sessions[row['session']-1]['Batches'][row['order']-1]
-        assert row['session'] == b['ID'] and b['Echo']
-        assert b['CapMbps'] in (0, 50)
+        if row['session'] != b['ID'] or not b['Echo'] or b['CapMbps'] not in (0, 50):
+            raise ValueError('inconsistent session ID, UDP echo or rate in the paced comparison')
         row['cap'] = b['CapMbps']
         row['warm'] = (len(b['Warm']) == 2 and
                        all(f['N'] == 262144 and f['Hash'] and not f['Failure'] for f in b['Warm']))

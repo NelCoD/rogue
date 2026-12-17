@@ -90,7 +90,7 @@ func (c Config) run(parent context.Context, obs core.Observer, use func(core.Gat
 	defer shared.close()
 	defer udp.close()
 	defer cancel()
-	g := core.Gateway{Address: c.Gateway.String(), TLS: c.TLS}
+	g := core.Gateway{Address: c.Gateway.String(), TLS: c.TLS, SharedCarrier: true}
 	g.DialContext = func(ctx context.Context, role, network, addr string) (net.Conn, error) {
 		if network != "tcp" || addr != c.Gateway.String() || (role != "main" && role != "parallel" && role != "udp") {
 			return nil, ErrTarget

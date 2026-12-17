@@ -223,6 +223,18 @@ class CycleTests(unittest.TestCase):
 
 
 class CLI(unittest.TestCase):
+    def test_existing_ids_cannot_start_a_live_action(self):
+        for args in (['run', '--id', 'existing'], ['connect', '--id', ''],
+                     ['browser-control', '--allow-direct', '--id', 'existing'],
+                     ['run', '--against', 'existing'], ['compare', '--against', ' ']):
+            with (patch.object(sys, 'argv', ['trial.py', *args]), redirect_stderr(io.StringIO()),
+                  patch.object(trial, 'local_worker') as start, patch.object(trial, 'discover') as discover,
+                  self.assertRaises(SystemExit) as error):
+                trial.main()
+            self.assertEqual(error.exception.code, 2)
+            start.assert_not_called()
+            discover.assert_not_called()
+
     def test_direct_and_pause_require_separate_consent(self):
         for args in (['browser-cycle'], ['browser-cycle', '--allow-direct'], ['browser-cycle', '--pause-betty'],
                      ['browser-control', '--allow-direct', '--pause-betty'], ['connect', '--pause-betty'],

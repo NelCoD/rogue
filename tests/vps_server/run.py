@@ -8,13 +8,13 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 
 HERE = Path(__file__).resolve().parent
 SERVER_DIR = HERE.parents[1] / 'server'
 sys.path.insert(0, str(HERE.parent))
 from local_docker import require_local_endpoint
-import time
 
 # Number the second isolated bridge like a public egress network to exercise
 # the shipped public-address policy. It has no uplink, gateway IP or host route.
@@ -137,12 +137,20 @@ def ensure_subnets(prefix):
                 raise ValueError('requested prefix overlaps an existing Docker network')
 
 
+def ensure_no_project_resources(project):
+    # Stopped containers also count, both before starting and after cleanup.
+    selector = 'label=com.docker.compose.project=' + project
+    for kind in ('container', 'network', 'volume'):
+        flags = '-aq' if kind == 'container' else '-q'
+        if command(['docker', kind, 'ls', flags, '--filter', selector]):
+            raise RuntimeError(f'{project} has an existing {kind}')
+
+
 def ensure_project_unused(project):
-    projects=json.loads(command(['docker','compose','ls','--all','--format','json']) or '[]')
-    if any(x.get('Name')==project for x in projects): raise RuntimeError('generated project collision')
-    for resource in ('container','network','volume'):
-        if command(['docker',resource,'ls','-q','--filter','label=com.docker.compose.project='+project]):
-            raise RuntimeError('generated project has existing resources')
+    projects = json.loads(command(['docker', 'compose', 'ls', '--all', '--format', 'json']) or '[]')
+    if any(x.get('Name') == project for x in projects):
+        raise RuntimeError('generated project collision')
+    ensure_no_project_resources(project)
 
 
 def wait_for(predicate,seconds=15):

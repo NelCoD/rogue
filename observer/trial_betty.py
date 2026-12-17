@@ -113,7 +113,8 @@ def command(pid, action):
         return exchange(channel, action)
 
 
-REASONS = {'main': ('session', 'recovery', 'redial'), 'parallel': ('primary_busy', 'redial'),
+REASONS = {'main': ('session', 'recovery', 'redial'), 'ssh': ('session', 'recovery', 'redial'),
+           'parallel': ('primary_busy', 'redial'),
            'udp': ('udp_demand', 'redial')}
 
 

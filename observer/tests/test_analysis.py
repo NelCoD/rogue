@@ -145,6 +145,20 @@ class JointTest(unittest.TestCase):
         self.assertEqual(s['rtt_skipped'],2)
         self.assertIn('TCP_INFO RTT',' '.join(analysis_text.event_lines(d['events'][0],1)))
 
+    def test_gateway_limit_wait_and_write_are_independent(self):
+        wait = dict(count=1, p95_us=33000000)
+        write = dict(count=1, p95_us=1300)
+        old = stats(component='gateway', channels=dict(main=dict(client_write=write)))
+        key = 'Шлюз · main · ожидание лимита скорости макс. p95, мс'
+        self.assertIsNone(exports.summary(measurements.analyze_run(META, [window()], [old]))[key])
+        log = stats(component='gateway', channels=dict(main=dict(rate_wait=wait, client_write=write)))
+        report = measurements.analyze_run(META, [window()], [log])
+        summary = exports.summary(report)
+        self.assertEqual(summary[key], 33000)
+        self.assertEqual(summary['Шлюз · main · запись клиенту макс. p95, мс'], 1.3)
+        lines = analysis_text.event_lines(report['diagnostics']['events'][0], 1)
+        self.assertIn('ожидание лимита скорости', ' '.join(lines))
+
     def test_invalid_line_duplicate_and_allowlist(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td)/'logs.jsonl'

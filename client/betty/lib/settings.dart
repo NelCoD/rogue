@@ -16,16 +16,18 @@ class Settings extends StatelessWidget {
     required this.direct,
     required this.supportsDirect,
     required this.wifi,
+    required this.running,
+    required this.routeWarning,
     required this.connected,
     required this.error,
     required this.command,
     required this.add,
     required this.busy,
   });
-  final bool editable, direct, supportsDirect, busy, connected;
+  final bool editable, direct, supportsDirect, busy, connected, running;
   final Map<String, dynamic>? wifi;
   final List<Map<String, dynamic>> profiles;
-  final String? error;
+  final String? error, routeWarning;
   final Future<String?> Function(String, [String]) command;
   final VoidCallback add;
 
@@ -182,6 +184,14 @@ class Settings extends StatelessWidget {
                             command('direct', checked! ? 'ru-direct' : 'full')
                       : null,
                 ),
+                if (routeWarning != null) ...[
+                  Text(routeWarning!, style: const TextStyle(color: peach)),
+                  if (editable && supportsDirect)
+                    TextButton(
+                      onPressed: () => command('direct', 'full'),
+                      child: const Text('Сохранить полный режим'),
+                    ),
+                ],
                 if (error != null)
                   Container(
                     margin: const EdgeInsets.only(top: 10),
@@ -224,6 +234,7 @@ class Settings extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8),
               child: HotspotTile(
                 info: wifi!,
+                running: running,
                 connected: connected,
                 busy: busy,
                 command: command,
@@ -245,12 +256,13 @@ class HotspotTile extends StatefulWidget {
   const HotspotTile({
     super.key,
     required this.info,
+    required this.running,
     required this.connected,
     required this.busy,
     required this.command,
   });
   final Map<String, dynamic> info;
-  final bool connected, busy;
+  final bool connected, busy, running;
   final Future<String?> Function(String, [String]) command;
 
   @override
@@ -295,8 +307,11 @@ class _HotspotTileState extends State<HotspotTile> {
   @override
   Widget build(BuildContext context) {
     final available = widget.connected && !widget.busy && !pending;
+    final unknown = widget.info['unknown'] == true;
     final error = problem ?? widget.info['problem'] as String?;
-    final subtitle = active
+    final subtitle = unknown
+        ? 'Состояние неизвестно'
+        : active
         ? 'home-betty  ·  Устройств ${widget.info["clients"] ?? 0}'
         : widget.connected
         ? 'home-betty'
@@ -351,7 +366,7 @@ class _HotspotTileState extends State<HotspotTile> {
                       : configured
                       ? 'Изменить пароль Wi-Fi'
                       : 'Задать пароль Wi-Fi',
-                  onPressed: available && !active
+                  onPressed: available && !active && !unknown
                       ? () => editKey(start: false)
                       : null,
                   icon: const Icon(Icons.key_rounded, size: 21),
@@ -366,12 +381,16 @@ class _HotspotTileState extends State<HotspotTile> {
                       ),
                     ),
                   )
+                else if (unknown)
+                  const Icon(Icons.help_outline_rounded, color: peach)
                 else
                   Semantics(
                     label: 'Точка доступа home-betty',
                     child: Switch(
                       value: active,
-                      onChanged: available || (active && !widget.busy)
+                      onChanged:
+                          available ||
+                              (active && widget.running && !widget.busy)
                           ? (on) {
                               if (on && !configured) {
                                 editKey(start: true);

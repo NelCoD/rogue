@@ -272,6 +272,20 @@ class PairTests(unittest.TestCase):
         self.db.db.rollback()
 
     @unittest.skipUnless(sys.platform == 'win32', 'local Windows named pipe')
+    def test_renderer_error_after_commit_preserves_status_and_does_not_repeat(self):
+        with patch.object(cal, 'publish', side_effect=TypeError('private.example')) as render:
+            row = self.run_pair()
+        render.assert_called_once()
+        self.assertEqual(row['state'], 'complete')
+        self.assertTrue(row['report_updated'] and row['route_verified'])
+        self.assertFalse(row['calibration_updated'])
+        self.assertEqual(row['calibration_error'], 'TypeError')
+        self.assertEqual(self.db.cycle(row['id']), row)
+        self.assertNotIn('private.example', str(row))
+        self.assertIn('Не удалось обновить калибровку', self.db.report_path.read_text('utf-8'))
+        self.assertEqual(self.actions, ['disconnect', 'connect'])
+
+    @unittest.skipUnless(sys.platform == 'win32', 'local Windows named pipe')
     def test_failed_phase_handoff_cannot_block_reconnect(self):
         with patch.object(self.capture, 'begin_opening', side_effect=TimeoutError()):
             row = self.run_pair()

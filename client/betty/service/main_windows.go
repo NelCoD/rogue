@@ -23,7 +23,8 @@ import (
 
 const allBlocks = 4
 
-func (s *installation) connect(ctx context.Context, mode string) (result error) {
+func (s *installation) connect(ctx context.Context, preference routePreference) (result error) {
+	mode := preference.mode()
 	diag := startClientLog(s.path("logs"), mode)
 	stage := "profile"
 	var fatal, closeErr error
@@ -55,15 +56,11 @@ func (s *installation) connect(ctx context.Context, mode string) (result error) 
 		return err
 	}
 	defer release()
-	var plan *directPlan
-	if mode == "ru-direct" {
-		plan, err = s.directPlan(id.Settings)
-		if err != nil {
-			diag.fallback(err)
-			mode = "full"
-		}
-	}
-	plan, err = withSSH(plan, sshIPv4Pair, id.DNS)
+	plan, err := preference.plan(id.Settings, sshIPv4Pair, s.directPlan, func(err error) {
+		diag.fallback(err)
+		mode = "full"
+		s.setStatus(tunnelStatus{geoFallback: true})
+	})
 	if err != nil {
 		return err
 	}
@@ -224,7 +221,7 @@ func (s *installation) maintainTunnel(ctx context.Context, recovery *bettyRecove
 					reason = journal.Code(err)
 				}
 			}
-			s.setStatus(tunnelStatus{retrying: true, reason: reason})
+			s.updateLink(false, reason)
 			retrying = true
 		}
 		select {
@@ -281,7 +278,7 @@ func (s *installation) attempt(ctx context.Context, dev core.PacketDevice, relay
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		s.setStatus(tunnelStatus{connected: true})
+		s.updateLink(true, "")
 		connected()
 		return nil
 	}, observer)

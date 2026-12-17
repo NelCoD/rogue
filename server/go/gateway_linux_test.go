@@ -76,6 +76,39 @@ func TestAdaptiveBudgets(t *testing.T) {
 	}
 }
 
+func TestMainSocketFeedback(t *testing.T) {
+	fd, err := unix.Socket(unix.AF_INET, unix.SOCK_STREAM|unix.SOCK_CLOEXEC, unix.IPPROTO_TCP)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unix.Close(fd)
+	s := newSession(-1, nil, testPolicy(t), "adaptive")
+	defer s.cancel()
+	if err := s.applyFeedback(-1, &unix.TCPInfo{}); err == nil ||
+		s.lowat.Load() != 0 || s.peak.Load() != 0 || s.samples.Load() != 0 {
+		t.Fatal("reported a threshold before successful configuration")
+	}
+	for i, sample := range []struct {
+		target, want, peak int64
+	}{
+		{8192, 8192, 8192},
+		{10239, 8192, 8192},   // Small change inside the hysteresis band.
+		{10240, 10240, 10240}, // Exactly 25% higher.
+		{65536, 65536, 65536},
+		{8192, 8192, 65536},
+	} {
+		info := &unix.TCPInfo{Snd_mss: 4, Snd_cwnd: uint32(sample.target)}
+		if err := s.applyFeedback(fd, info); err != nil {
+			t.Fatal(err)
+		}
+		got, err := unix.GetsockoptInt(fd, unix.IPPROTO_TCP, unix.TCP_NOTSENT_LOWAT)
+		if err != nil || int64(got) != sample.want || s.lowat.Load() != sample.want ||
+			s.peak.Load() != sample.peak || s.samples.Load() != uint64(i+1) {
+			t.Fatalf("sample %d: kernel=%d current=%d peak=%d err=%v", i, got, s.lowat.Load(), s.peak.Load(), err)
+		}
+	}
+}
+
 func TestExpiredBatchDoesNotBlockFreshPackets(t *testing.T) {
 	s := newSession(-1, nil, testPolicy(t), "adaptive")
 	defer s.cancel()
@@ -166,19 +199,30 @@ func packet(protocol byte, incoming bool) []byte {
 func TestPacketChecks(t *testing.T) {
 	for _, proto := range []byte{1, 6, 17} {
 		p := packet(proto, true)
-		if !validPacket(p, true) || validPacket(p, false) {
+		if !validFor(p, true, 0) || validFor(p, false, 0) {
 			t.Fatal(proto)
 		}
 		for _, i := range []int{0, 3, 12, 15} {
 			bad := bytes.Clone(p)
 			bad[i]++
-			if validPacket(bad, true) {
+			if validFor(bad, true, 0) {
 				t.Fatal(i)
 			}
 		}
 	}
-	if validPacket(packet(47, true), true) || validPacket([]byte{}, true) {
+	if validFor(packet(47, true), true, 0) || validFor([]byte{}, true, 0) {
 		t.Fatal("bad header")
+	}
+	for _, incoming := range []bool{false, true} {
+		p := packet(17, incoming)
+		offset := 16
+		if incoming {
+			offset = 12
+		}
+		copy(p[offset:], net.IPv4(10, 253, 243, 254).To4()) // slot 255
+		if !validFor(p, incoming, 255) || validFor(p, !incoming, 255) || validFor(p, incoming, 0) {
+			t.Fatalf("slot mismatch for incoming=%t", incoming)
+		}
 	}
 }
 

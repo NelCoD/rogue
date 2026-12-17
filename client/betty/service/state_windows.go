@@ -93,9 +93,17 @@ func (s *installation) path(name string) string { return filepath.Join(s.data, n
 
 // Only the service and its tunnel goroutine share this state.
 type tunnelStatus struct {
-	connected bool
-	retrying  bool
-	reason    string
+	geoFallback bool
+	connected   bool
+	retrying    bool
+	reason      string
+}
+
+// Path retries keep the routing decision made before the adapter was armed.
+func (s *installation) updateLink(connected bool, reason string) {
+	s.statusMu.Lock()
+	defer s.statusMu.Unlock()
+	s.status.connected, s.status.retrying, s.status.reason = connected, !connected, reason
 }
 
 func (s *installation) setStatus(status tunnelStatus) {

@@ -56,7 +56,7 @@ type SSHProfile struct {
 var sshUser = regexp.MustCompile("^[a-z_][a-z0-9_-]{0,31}$")
 
 func (id *Identity) Validate() error {
-	if p := id.SSH; p != nil && (id.Registration != nil || !sshUser.MatchString(p.User) || p.User == "root" ||
+	if p := id.SSH; p != nil && (!sshUser.MatchString(p.User) || p.User == "root" ||
 		len(p.HostKey) != 32 || len(p.Seed) != 32 || p.GatewayPort == 0 || id.Port == 0 || id.Port == p.GatewayPort) {
 		return ErrInvalidProfile
 	}

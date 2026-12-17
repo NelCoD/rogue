@@ -48,6 +48,8 @@ type clientLog struct {
 	attempts, reconnects  int
 	regular, minute       clientPeriod
 	offlineAtLoss         journal.DirectCounters
+	usage                 func() (int64, uint64, uint64)
+	cpuStart, cpuElapsed  int64
 }
 
 func executableHash() string {
@@ -68,8 +70,14 @@ func executableHash() string {
 }
 
 func startClientLog(dir, mode string) *clientLog {
+	return startClientLogWithUsage(dir, mode, processUsage)
+}
+
+func startClientLogWithUsage(dir, mode string, usage func() (int64, uint64, uint64)) *clientLog {
 	now := time.Now()
-	d := &clientLog{log: journal.NewClient(dir), started: now, regular: clientPeriod{last: now}, mode: mode, build: executableHash()}
+	cpu, _, _ := usage()
+	d := &clientLog{log: journal.NewClient(dir), started: now, regular: clientPeriod{last: now}, mode: mode,
+		build: executableHash(), usage: usage, cpuStart: cpu}
 	d.log.Log(journal.Event{Name: "connect_requested", Mode: mode, BuildSHA256: d.build, Transport: "http2_flows"})
 	const interval = 15 * time.Minute
 	d.mu.Lock()
@@ -270,8 +278,14 @@ func (d *clientLog) sample(now time.Time, minute bool) journal.ClientData {
 		down += now.Sub(d.lost)
 	}
 	totals.ConnectedMS, totals.DowntimeMS, totals.Reconnects = connected.Milliseconds(), down.Milliseconds(), d.reconnects
-	cpu, rss, high := processUsage()
-	totals.CPUUS = max(cpu, p.previous.CPUUS)
+	cpu, rss, high := d.usage()
+	// Both cadences share the connect baseline. On a failed read keep
+	// the last valid total, or wait for the first successful baseline.
+	if d.cpuStart < 0 {
+		d.cpuStart = cpu
+	}
+	d.cpuElapsed = max(d.cpuElapsed, cpu-d.cpuStart)
+	totals.CPUUS = d.cpuElapsed
 	window.IntervalMS, window.EndUnixMS = now.Sub(p.last).Milliseconds(), now.UnixMilli()
 	window.ClientCounters = core.ClientDelta(totals, p.previous, window.TCPPeak)
 	window.RSSKiB, window.PeakRSSKiB = rss, high
@@ -336,6 +350,7 @@ func logPolicy(log eventLogger, mode, stage string, expected, actual uint32, err
 var processMemory = windows.NewLazySystemDLL("kernel32.dll").NewProc("K32GetProcessMemoryInfo")
 
 func processUsage() (cpuUS int64, rssKiB, peakKiB uint64) {
+	cpuUS = -1
 	h := windows.CurrentProcess()
 	var created, exited, kernel, user windows.Filetime
 	if windows.GetProcessTimes(h, &created, &exited, &kernel, &user) == nil {

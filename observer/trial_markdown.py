@@ -1,15 +1,11 @@
 """A local, regenerable reading view over the last finished run of each profile."""
 from collections import Counter
 from datetime import datetime
-import os
-import secrets
 
 from trial_report import summarize, compare, history_entries, previous_for, trial_mode, worker_lost
-from trial_opening import certificate_note, sni_text, ROLE, REASON
+from trial_opening import certificate_note, sni_text, protocol, PROTOCOL_LABEL, ROLE, REASON
+from trial_store import HEADER
 
-HEADER = '<!-- RogueObserver generated report v1 -->'
-CALIBRATION_HEADER = '<!-- RogueObserver generated calibration v1 -->'
-VALIDATION_HEADER = '<!-- RogueObserver generated validation v1 -->'
 PROFILES = {'connect': 'Подключение', 'short': '2 мин', 'extended': '10 мин', 'max': '30 мин'}
 STAGES = {'dns': 'DNS', 'tls': 'TLS', 'quic': 'QUIC', 'tcp': 'TCP', 'body': 'приём данных',
           'headers': 'ожидание ответа', 'upload': 'отправка', 'idle': 'пауза'}
@@ -35,6 +31,8 @@ def title(r):
         base = 'Браузеры + подключение'
     elif 'opening' in r and r['profile'] != 'connect':
         base = 'Подключение + ' + base
+    if 'opening' in r:
+        base += ' · ' + PROTOCOL_LABEL[protocol(r['opening'])]
     return base if r['state'] == 'complete' else base + ' (не завершён)'
 
 
@@ -141,7 +139,7 @@ def service_table(o):
     d = o.get('diagnostics', {})
     if d.get('state') == 'available':
         lines += ['', '### Назначение каналов по данным Betty', '',
-                  'Служба отмечает успешное открытие TCP до TLS. Сопоставление требует совпадения порта '
+                  'Служба отмечает успешное открытие TCP до обмена TLS или SSH. Сопоставление требует совпадения порта '
                   'и времени. Прочерк означает, что однозначной пары нет.',
                   *table(['TCP', 'Канал', 'Причина', 'Попытка', 'Начало, мс', 'Открытие TCP, мс'])]
         for e in d['events']:
@@ -176,16 +174,34 @@ def opening_table(o):
         lines.append(f"| {f['connection']} | {phase} | {value(f['syn_ms'])} | {value(f['syn_rtt_ms'])} | "
                      f"{value(f['client_ms'])} | {value(f['reply_ms'])} | {value(f['delay_ms'])} | "
                      f"{f['stage']} |")
-    lines += table(['TCP', 'ClientHello, Б', 'SNI', 'ECH', 'Предложен h2', 'Предложен TLS 1.3',
-                    'ServerHello, Б', 'TLS сервера', 'Шифр'])
-    for f in o['connections'][:32]:
+    ssh_rows = [f for f in o['connections'][:32] if f.get('ssh')]
+    if ssh_rows:
+        lines += ['', '### Внешнее рукопожатие SSH', '',
+                  'Время от SYN до получения полной строки версии и первых шести байтов первого '
+                  'пакета KEXINIT. Длина строки включает перевод строки. Прочерк означает, что '
+                  'соответствующий признак не подтверждён.',
+                  *table(['TCP', 'Сторона', 'Версия SSH', 'Строка, Б', 'Строка, мс',
+                          'Заголовок KEXINIT, мс', 'Заявлено в пакете, Б'])]
+        for f in ssh_rows:
+            for key, name in (('client', 'Клиент'), ('server', 'Сервер')):
+                end = f['ssh'][key]
+                cells = [value(end.get(k)) for k in ('identification_bytes', 'identification_ms',
+                                                     'kexinit_ms', 'packet_bytes')]
+                lines.append(f"| {f['connection']} | {name} | {end.get('version', '—')} | " +
+                             ' | '.join(cells) + ' |')
+    tls_rows = [f for f in o['connections'][:32] if f.get('protocol') != 'ssh']
+    if tls_rows:
+        lines += table(['TCP', 'ClientHello, Б', 'SNI', 'ECH', 'Предложен h2', 'Предложен TLS 1.3',
+                        'ServerHello, Б', 'TLS сервера', 'Шифр'])
+    for f in tls_rows:
         lines.append(f"| {f['connection']} | {value(f['client_bytes'])} | {sni_text(f)} | "
                      f"{yn(f['ech_extension'])} | {yn(f['offers_h2'])} | {yn(f['offers_tls13'])} | "
                      f"{value(f['server_bytes'])} | {f['selected_tls'] or '—'} | "
                      f"{'0x'+f['cipher_suite'] if f['cipher_suite'] else '—'} |")
     if len(o['connections']) > 32:
         lines += ['', 'Показаны первые 32 соединения. Все доступны через replay --json.']
-    lines += ['', certificate_note()]
+    if tls_rows:
+        lines += ['', certificate_note()]
     lines += service_table(o)
     roles = {e['connection']: ROLE[e['role']] for e in o.get('diagnostics', {}).get('events', [])
              if e['connection'] is not None}
@@ -442,6 +458,8 @@ def markdown(reports, comparisons=None, browsers=None, cycle=None, repetitions=N
             context = (' Отличается VPN или метка маршрута.' if {'vpn','label'}.intersection(different) else '')
             if 'scheduler' in different:
                 context += ' Изменилось время опроса Windows. Сравните фактический интервал между пробами.'
+            if 'opening_protocol' in different:
+                context += ' Внешний протокол различается или не подтверждён в одном из замеров.'
             if 'capture' in pair.get('outer_reasons', []):
                 context += ' Хотя бы один внешний захват неполон или отсутствует.'
             if 'segmentation' in pair.get('outer_reasons', []):
@@ -475,6 +493,7 @@ def markdown(reports, comparisons=None, browsers=None, cycle=None, repetitions=N
                                  ('robust_tunnel', 'Устойчивые совпадения с туннелем')]:
                     lines.append(f"| {label} | {s[k][0]}/{s['n'][0]} | {s[k][1]}/{s['n'][1]} |")
             for k, label in [('ready_delta_ms', 'Готовность'), ('hello_delay_delta_ms', 'Ответ TLS'),
+                             ('ssh_kexinit_delta_ms', 'Оба заголовка KEXINIT от команды подключения'),
                              ('load_delta_ms', 'Дополнительная задержка под нагрузкой')]:
                 if pair.get(k) is not None:
                     lines.append(f"\n{label}, изменение в мс — {value(pair[k])}.")
@@ -484,7 +503,7 @@ def markdown(reports, comparisons=None, browsers=None, cycle=None, repetitions=N
     return '\n'.join(lines) + '\n'
 
 
-def publish(store, *, calibration_ready=False, worker_idle=False):
+def publish(store, *, calibration_ready=None, worker_idle=False):
     from trial_browser import audit
     chosen = {}
     partial = {}
@@ -492,16 +511,20 @@ def publish(store, *, calibration_ready=False, worker_idle=False):
     history = [item for item, _ in entries]
     checkpoints = {item['id']:item for item, sample in entries if sample is not None}
     for item in history:
-        key = item['profile'], trial_mode(item), item.get('capture')=='counters_requested'
+        key = (item['profile'], trial_mode(item), item.get('capture')=='counters_requested',
+               protocol(item.get('opening')))
         if item['state'] == 'complete':
             chosen.setdefault(key, item['id'])
         elif item['state'] in ('partial','cancelled','failed') and key not in chosen:
             partial.setdefault(key, item['id'])
     if not chosen and not partial:
         raise ValueError('Нет завершённых запусков за последние 30 дней.')
-    ids = list(partial.values()) + [
-        chosen[p, mode, counters] for mode in ('combined','reconnect','active') for p in PROFILES
-        for counters in (False,True) if (p, mode, counters) in chosen]
+    def order(key):
+        profile, mode, counters, kind = key
+        return (('combined', 'reconnect', 'active').index(mode),
+                tuple(PROFILES).index(profile), counters, kind or '')
+
+    ids = list(partial.values()) + [chosen[key] for key in sorted(chosen, key=order)]
     reports = [checkpoints.get(i) or summarize(store.get(i)[0]) for i in ids]
     comparisons = {}
     for r in reports:
@@ -515,12 +538,16 @@ def publish(store, *, calibration_ready=False, worker_idle=False):
     cycle = next((c for c in store.cycles() if c.get('sites')), None)
     from trial_series import repeatability
     text = markdown(reports, comparisons, audit(store), cycle, repeatability(store,entries=entries))
-    try:
-        from trial_calibration import publish as calibrate
-        if not calibration_ready:
+    if calibration_ready is None:
+        try:
+            from trial_calibration import publish as calibrate
             calibrate(store)
+            calibration_ready = True
+        except (OSError, ValueError, ImportError, EOFError):
+            calibration_ready = False
+    if calibration_ready:
         text += '\n[Калибровка Observer и ошибки правил](observer-calibration.md)\n'
-    except (OSError, ValueError, ImportError, EOFError):
+    else:
         text += '\nНе удалось обновить калибровку. Для диагностики выполните `calibrate`.\n'
     try:
         from trial_validation import publish as validate
@@ -528,17 +555,4 @@ def publish(store, *, calibration_ready=False, worker_idle=False):
         text += '\n[Проверка длины окна и журнал объединённых циклов](observer-validation.md)\n'
     except (OSError, ValueError, ImportError, EOFError):
         text += '\nНе удалось обновить сравнение длины окон. Для диагностики выполните `validate`.\n'
-    return write_report(store.report_path, HEADER, text)
-
-
-def write_report(path, header, text):
-    if path.exists() and not path.read_text(encoding='utf-8').startswith(header):
-        raise ValueError('Найден посторонний файл на месте отчёта Observer.')
-    temporary = path.with_suffix('.' + secrets.token_hex(8) + '.tmp')
-    try:
-        with temporary.open('x', encoding='utf-8') as file:
-            file.write(text)
-        os.replace(temporary, path)
-    finally:
-        temporary.unlink(missing_ok=True)
-    return path
+    return store.publish_report(store.report_path, HEADER, text)

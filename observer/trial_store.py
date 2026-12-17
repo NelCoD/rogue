@@ -6,13 +6,40 @@ from pathlib import Path
 import secrets
 import sqlite3
 import sys
+import tempfile
 import time
 import zlib
-from trial_markdown import HEADER, CALIBRATION_HEADER, VALIDATION_HEADER
 
 RETENTION = 30 * 86400
 ROOT = (Path(os.environ.get('LOCALAPPDATA', '.')) / 'RogueObserver' if getattr(sys, 'frozen', False)
         else Path(__file__).resolve().parents[1] / 'state/observer-trials')
+HEADER = '<!-- RogueObserver generated report v1 -->'
+CALIBRATION_HEADER = '<!-- RogueObserver generated calibration v1 -->'
+VALIDATION_HEADER = '<!-- RogueObserver generated validation v1 -->'
+
+
+def generated_report(path, header):
+    """Use the same exact first-line marker for replacement and expiry."""
+    if path.is_symlink() or not path.is_file():
+        return False
+    with path.open('rb') as source:
+        return source.readline(len(header) + 2).rstrip(b'\r\n') == header.encode('ascii')
+
+
+def write_report(path, header, text):
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent,
+                                         suffix='.tmp', delete=False) as file:
+            temporary = Path(file.name)
+            file.write(text)
+        if path.is_symlink() or (path.exists() and not generated_report(path, header)):
+            raise ValueError('Найден посторонний файл на месте отчёта Observer.')
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    return path
 
 
 class Trials:
@@ -33,23 +60,42 @@ class Trials:
             id TEXT PRIMARY KEY, utc REAL, summary TEXT)''')
         self.db.execute('''CREATE TABLE IF NOT EXISTS browser_prefixes (
             id TEXT PRIMARY KEY, utc REAL, sensor INTEGER, samples TEXT)''')
+        self.db.execute('CREATE TABLE IF NOT EXISTS expired_reports (name TEXT PRIMARY KEY)')
         with self.db:
             self.prune()
 
     def prune(self):
         cutoff = (time.time()-RETENTION,)
-        deleted = self.db.execute('DELETE FROM trials WHERE utc < ?', cutoff)
+        # A combined trial starts later than its controls. Expire the entire
+        # group together instead of leaving an orphan opening for a few seconds.
+        deleted = self.db.execute('''DELETE FROM trials WHERE utc < ?1 OR id IN
+                                   (SELECT id FROM browser_cycles WHERE utc < ?1)''', cutoff)
         removed = self.db.execute('DELETE FROM browser_controls WHERE utc < ?', cutoff)
         cycles = self.db.execute('DELETE FROM browser_cycles WHERE utc < ?', cutoff)
         prefixes = self.db.execute('DELETE FROM browser_prefixes WHERE utc < ?', cutoff)
-        if deleted.rowcount or removed.rowcount or cycles.rowcount or prefixes.rowcount:
-            for path, header in ((self.report_path, HEADER), (self.calibration_path, CALIBRATION_HEADER),
-                                 (self.validation_path, VALIDATION_HEADER)):
-                if path.is_file():
-                    with path.open('rb') as f:
-                        generated = f.readline(128).strip() == header.encode()
-                    if generated:
-                        path.unlink()
+        expired = deleted.rowcount or removed.rowcount or cycles.rowcount or prefixes.rowcount
+        pending = {name for name, in self.db.execute('SELECT name FROM expired_reports')}
+        for path, header in ((self.report_path, HEADER), (self.calibration_path, CALIBRATION_HEADER),
+                             (self.validation_path, VALIDATION_HEADER)):
+            if not expired and path.name not in pending:
+                continue
+            try:
+                if generated_report(path, header):
+                    path.unlink(missing_ok=True)
+            except OSError:
+                # Windows can lock a report open. Never roll back a new sample
+                # for this. Retry only the known report names on the next prune.
+                self.db.execute('INSERT OR IGNORE INTO expired_reports VALUES (?)', (path.name,))
+            else:
+                if path.name in pending:
+                    self.db.execute('DELETE FROM expired_reports WHERE name=?', (path.name,))
+
+    def publish_report(self, path, header, text):
+        # Serialize replacement with expiry. A failed write keeps the pending
+        # entry, a successful one must not be removed on the next startup.
+        with self.db:
+            self.db.execute('DELETE FROM expired_reports WHERE name=?', (path.name,))
+            return write_report(path, header, text)
 
     def _trial(self, run, summary):
         raw = json.dumps(run, separators=(',', ':'), allow_nan=False).encode()

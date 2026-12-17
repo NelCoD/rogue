@@ -33,6 +33,10 @@ func (s *installation) enrolledProfile(digest string) (string, error) {
 // Persist a pending key before redeeming so retrying after a network or disk
 // failure cannot spend a second slot.
 func (s *installation) enroll(text string) error {
+	return s.enrollWith(text, core.Invitation.Redeem)
+}
+
+func (s *installation) enrollWith(text string, redeem func(core.Invitation, context.Context, []byte) ([]core.Identity, error)) error {
 	text = strings.TrimSpace(text)
 	invite, err := core.ParseInvitation(text)
 	if err != nil {
@@ -72,7 +76,7 @@ func (s *installation) enroll(text string) error {
 	} else {
 		return err
 	}
-	profiles, err := invite.Redeem(context.Background(), key)
+	profiles, err := redeem(*invite, context.Background(), key)
 	if err != nil {
 		if errors.Is(err, core.ErrInvitation) {
 			os.Remove(path)
@@ -111,7 +115,7 @@ func (s *installation) replaceRoutes(in []core.Identity, activate bool) error {
 	}
 	defer func() {
 		for i := range in {
-			clear(in[i].PrivateKey)
+			in[i].ClearKeys()
 		}
 	}()
 	prev, err := s.readProfiles()

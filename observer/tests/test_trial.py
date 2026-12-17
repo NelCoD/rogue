@@ -19,7 +19,7 @@ from trial_network import other_client
 import trial_workload as work
 import trial_capture
 from trial_report import compare, summarize, under_load
-from trial_store import RETENTION, Trials
+from trial_store import RETENTION, Trials, HEADER, write_report
 from trial_audit import calibrated
 from trial_markdown import publish
 from sensor import Window
@@ -224,6 +224,66 @@ class WorkloadTest(unittest.TestCase):
 
 
 class StorageTest(unittest.TestCase):
+    def test_report_ownership_and_failed_replacement(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'report.md'
+            for foreign in (b'\xff\xfe', HEADER.encode() + b' my notes\n'):
+                path.write_bytes(foreign)
+                with self.assertRaises(ValueError):
+                    write_report(path, HEADER, HEADER + '\nnew')
+                self.assertEqual(path.read_bytes(), foreign)
+            old = (HEADER + '\r\nold').encode()
+            path.write_bytes(old)
+            with patch('trial_store.os.replace', side_effect=PermissionError), self.assertRaises(PermissionError):
+                write_report(path, HEADER, HEADER + '\nnew')
+            self.assertEqual(path.read_bytes(), old)
+            self.assertEqual(list(path.parent.iterdir()), [path])
+            write_report(path, HEADER, HEADER + '\nnew')
+            self.assertEqual(path.read_text(encoding='utf-8'), HEADER + '\nnew')
+
+    def test_locked_expired_report_cannot_rollback_new_trial(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'trial.db'
+            old = run_data()
+            new = dict(old, id='new', utc=old['utc']+RETENTION+10)
+            with closing(Trials(path)) as db:
+                db.put(old, summarize(old))
+                report = publish(db)
+                with patch('trial_store.time.time', return_value=new['utc']), \
+                        patch.object(Path, 'unlink', side_effect=PermissionError):
+                    db.put(new, summarize(new))
+                self.assertTrue(report.exists())
+                with patch('trial_store.os.replace', side_effect=PermissionError), self.assertRaises(PermissionError):
+                    publish(db)
+            with closing(Trials(path)) as reopened:
+                self.assertEqual([x['id'] for x in reopened.list()], ['new'])
+                self.assertFalse(report.exists())
+
+    def test_republished_report_survives_expiry_retry(self):
+        with tempfile.TemporaryDirectory() as tmp, closing(Trials(Path(tmp)/'trial.db')) as db:
+            old = run_data()
+            db.put(old, summarize(old))
+            report = publish(db)
+            new = dict(old, id='new', utc=old['utc']+RETENTION+10)
+            with patch('trial_store.time.time', return_value=new['utc']), \
+                    patch('trial_store.generated_report', side_effect=PermissionError):
+                db.put(new, summarize(new))
+            publish(db)
+            db.prune()
+            self.assertIn('new', report.read_text(encoding='utf-8'))
+
+    def test_combined_opening_expires_with_browser_cycle(self):
+        with tempfile.TemporaryDirectory() as tmp, closing(Trials(Path(tmp)/'trial.db')) as db:
+            run = run_data()
+            other = dict(run, id='independent')
+            db.put(other, summarize(other))
+            cycle = dict(id=run['id'], utc=run['utc']-15, state='complete')
+            db.save_cycle(cycle, trial=(run, summarize(run)))
+            with patch('trial_store.time.time', return_value=run['utc']+RETENTION-5):
+                db.prune()
+            self.assertFalse(list(db.cycles()))
+            self.assertEqual([x['id'] for x in db.list()], ['independent'])
+
     def test_pruning_and_replay_stability(self):
         with tempfile.TemporaryDirectory() as tmp, closing(Trials(Path(tmp)/'trial.db')) as db:
             r = run_data()

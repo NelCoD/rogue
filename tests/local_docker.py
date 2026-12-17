@@ -1,4 +1,4 @@
-"""Host-side checks shared by the local VPN comparison runners."""
+"""Restrict acceptance tests to the local Docker engine."""
 import json
 import os
 
@@ -13,7 +13,7 @@ def require_local_endpoint(execute):
         if len(rows) != 1:
             raise ValueError('expected one Docker context')
         host = rows[0].get('Endpoints', {}).get('docker', {}).get('Host')
-    if isinstance(host, str) and host.startswith('unix:///'):
+    if os.name == 'posix' and isinstance(host, str) and host.startswith('unix:///'):
         return
     if os.name == 'nt' and host in ('npipe:////./pipe/dockerDesktopLinuxEngine',
                                    'npipe:////./pipe/docker_engine'):

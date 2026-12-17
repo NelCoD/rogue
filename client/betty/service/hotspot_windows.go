@@ -32,6 +32,7 @@ type tethering interface {
 
 type wifiStatus struct {
 	Enabled    bool   `json:"enabled"`
+	Unknown    bool   `json:"unknown,omitempty"`
 	Configured bool   `json:"configured"`
 	Clients    uint32 `json:"clients"`
 	Problem    string `json:"problem,omitempty"`
@@ -142,7 +143,27 @@ func (w *wifiControl) release() error {
 	return nil
 }
 
+const (
+	wifiUnknown = "Состояние точки Wi-Fi неизвестно. Проверьте мобильный хот-спот в Windows."
+	wifiStillOn = "Точка Wi-Fi осталась включена. Выключите мобильный хот-спот в Windows."
+)
+
 // Do not take over a hotspot activated by the Windows settings app.
+func (w *wifiControl) stopManaged() error {
+	if !w.owned {
+		return w.release()
+	}
+	// The WinRT manager or its initial inspection may itself be unavailable.
+	w.status = wifiStatus{Unknown: true, Problem: wifiUnknown}
+	if err := w.withManager(w.tun, w.stop); err != nil {
+		if w.status.Problem != "" {
+			return fmt.Errorf("%s (%w)", w.status.Problem, err)
+		}
+		return err
+	}
+	return nil
+}
+
 func (w *wifiControl) stop(m tethering) error {
 	if !w.owned {
 		return w.release()
@@ -151,27 +172,42 @@ func (w *wifiControl) stop(m tethering) error {
 	if err != nil {
 		return err
 	}
+	var stopErr error
 	if info.ours && info.state != apOff {
-		if err = m.toggle(false); err != nil {
-			return err
+		stopErr = m.toggle(false)
+		// Even a successful StopTetheringAsync is not proof of the final state.
+		info, err = m.inspect()
+		if err != nil || (info.state != apOn && info.state != apOff) {
+			w.status = wifiStatus{Unknown: true, Problem: wifiUnknown}
+			return errors.Join(stopErr, err, errors.New("Windows не подтвердила остановку Wi-Fi"))
+		}
+		if info.ours && info.state == apOn {
+			w.status = wifiStatus{Enabled: true, Configured: true, Clients: info.clients, Problem: wifiStillOn}
+			if stopErr == nil {
+				stopErr = errors.New("Windows не остановила раздачу")
+			}
+			return stopErr
 		}
 	}
 	w.owned = false
 	w.status = wifiStatus{Configured: info.ours}
-	return w.release()
+	return errors.Join(stopErr, w.release())
 }
 
 func (w *wifiControl) end() error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	var err error
-	if w.owned {
-		err = w.withManager(w.tun, w.stop)
-	}
+	err := w.stopManaged()
 	w.tun = 0
-	w.status = wifiStatus{}
+	if err == nil {
+		w.status = wifiStatus{}
+	}
 	w.owned = false
-	return errors.Join(err, w.release())
+	// Drop VPN permits even when Windows could not confirm the radio state.
+	if err != nil && w.closeRules != nil {
+		return errors.Join(err, w.release())
+	}
+	return err
 }
 
 func (w *wifiControl) change(action, key string) error {
@@ -181,7 +217,7 @@ func (w *wifiControl) change(action, key string) error {
 		return errors.New("Сначала подключите Betty")
 	}
 	if action == "wifi-stop" {
-		return w.withManager(w.tun, w.stop)
+		return w.stopManaged()
 	}
 	if action != "wifi-start" && action != "wifi-password" {
 		return errors.New("Неизвестная команда Wi-Fi")
@@ -288,6 +324,6 @@ func (w *wifiControl) poll() {
 		return nil
 	})
 	if err != nil {
-		w.status.Problem = "Не удалось проверить точку Wi-Fi в Windows"
+		w.status = wifiStatus{Unknown: true, Problem: wifiUnknown}
 	}
 }

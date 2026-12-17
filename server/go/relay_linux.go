@@ -27,7 +27,6 @@ const (
 
 var invalid = errors.New("invalid tunnel frame")
 
-func validPacket(p []byte, incoming bool) bool { return validFor(p, incoming, 0) }
 func validFor(p []byte, incoming bool, slot uint8) bool {
 	if len(p) < 20 || len(p) > mtu || p[0] != 0x45 || int(binary.BigEndian.Uint16(p[2:])) != len(p) {
 		return false
@@ -98,8 +97,6 @@ func newSession(fd int, c *tls.Conn, policy *addressPolicy, mode string) *sessio
 		depth = 256
 		s.adaptive = true
 		s.maxAge.Store(int64(100 * time.Millisecond))
-		s.lowat.Store(8192)
-		s.peak.Store(8192)
 	}
 	s.q[0] = make(chan *batch, depth)
 	s.q[1] = make(chan *batch, 64)

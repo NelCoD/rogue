@@ -4,6 +4,7 @@ from collections import defaultdict
 from traffic_detection.classify import DIRECTIONS
 from tls_start import Opening
 from traffic_detection.hello import ClientHello, ServerHello
+from traffic_detection import ssh
 from traffic_detection.tspu import RateModel
 
 SYN, FIN, RST, ACK = 2, 1, 4, 16
@@ -141,6 +142,7 @@ class Progress:
         self.token = object()
         self.opening = None
         self.hello = self.server_hello = None
+        self.ssh = None
         self.name_groups = name_groups
         self.first_segment = None
         self.rates = (RateModel(), RateModel())
@@ -230,6 +232,7 @@ class Progress:
                 self.opening = Opening(self.syn_seq, seq)
                 self.hello = ClientHello(self.syn_seq + 1, self.name_groups)
                 self.server_hello = ServerHello(seq + 1)
+                self.ssh = (ssh.Identification(self.syn_seq + 1), ssh.Identification(seq + 1, server=True))
         if size:
             if (self.opening and not side and not self.payload[0] and not unknown
                     and seq == (self.syn_seq + 1) & 0xffffffff and not flags & (SYN | RST)
@@ -240,6 +243,7 @@ class Progress:
                 self.opening.observe(side, seq + bool(flags & SYN), frame, offset, size, elapsed)
                 hello = self.server_hello if side else self.hello
                 hello.feed(seq + bool(flags & SYN), frame, offset, size, elapsed)
+                self.ssh[side].feed(seq + bool(flags & SYN), frame, offset, size, elapsed)
             if seq is not None and not unknown:
                 direction = self.sequences[side]
                 before = direction.unique
@@ -273,6 +277,7 @@ class Progress:
                     tls=self.opening.report(self.payload) if self.opening else None,
                     hello_features=self.hello.report() if self.hello else None,
                     server_features=self.server_hello.report() if self.server_hello else None,
+                    ssh=ssh.describe(self.ssh),
                     first_segment=self.first_segment,
                     rate_model=None if legacy else [r.report() if s.valid else None
                                                      for r, s in zip(self.rates, self.sequences)],

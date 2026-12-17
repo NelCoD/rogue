@@ -69,7 +69,11 @@ func (g *gateway) serveHTTP(listener net.Listener) error {
 		go func() {
 			defer close(stopped)
 			registry.Run(ctx, g.feed, func(slot uint8, lim *rate.Limiter) *gateway {
-				return &gateway{slot: slot, limiter: lim, policy: g.policy, mode: g.mode, dial: g.dial, diag: g.diag,
+				var down *rate.Limiter
+				if g.sshGateway {
+					down = rate.NewLimiter(50*125000, 64<<10)
+				}
+				return &gateway{slot: slot, limiter: lim, download: down, policy: g.policy, mode: g.mode, dial: g.dial, diag: g.diag,
 					buildSHA256: g.buildSHA256, limits: make(chan struct{}, maxRequests), streams: make(chan struct{}, maxFlows)}
 			})
 		}()
@@ -90,7 +94,6 @@ func (g *gateway) serveHTTP(listener net.Listener) error {
 				http.NotFound(w, r)
 				return
 			}
-			w = access.Pace(w, r, peer.limiter)
 		}
 		limits, streams := peer.limits, peer.streams
 		select {
@@ -102,10 +105,9 @@ func (g *gateway) serveHTTP(listener net.Listener) error {
 			return
 		}
 		switch r.URL.Path {
-		case "/packets":
-			peer.packetRequest(w, r, c, false)
-		case "/datagrams":
-			peer.packetRequest(w, r, c, true)
+		case "/packets", "/datagrams":
+			w = access.Pace(w, r, peer.limiter)
+			peer.packetRequest(w, r, c, r.URL.Path == "/datagrams")
 		case "/streams":
 			select {
 			case streams <- struct{}{}:
@@ -153,13 +155,36 @@ func (g *gateway) serveHTTP(listener net.Listener) error {
 type flushed struct{ http.ResponseWriter }
 
 func (f flushed) Write(b []byte) (int, error) {
-	c := http.NewResponseController(f.ResponseWriter)
+	n, _, err := access.WritePaced(f.ResponseWriter, b, writeFlushed)
+	return n, err
+}
+
+func writeFlushed(w http.ResponseWriter, b []byte) (int, error) {
+	c := http.NewResponseController(w)
 	c.SetWriteDeadline(time.Now().Add(stall))
-	n, err := f.ResponseWriter.Write(b)
+	n, err := w.Write(b)
 	if err == nil {
 		err = c.Flush()
 	}
 	c.SetWriteDeadline(time.Time{})
+	return n, err
+}
+
+func (m *metrics) writeClient(w http.ResponseWriter, frame []byte, lane int) (int, error) {
+	timings := m.measurements(lane)
+	n, waited, err := access.WritePaced(w, frame, func(dst http.ResponseWriter, b []byte) (int, error) {
+		start := time.Now()
+		n, err := writeFlushed(dst, b)
+		duration := time.Since(start)
+		timings.clientWrite.Observe(duration)
+		if len(frame) > 2 { // The legacy maximum excludes FIN.
+			m.written(lane, duration.Microseconds())
+		}
+		return n, err
+	})
+	if waited > 0 {
+		timings.rateWait.Observe(waited)
+	}
 	return n, err
 }
 
@@ -377,6 +402,10 @@ func (g *gateway) streamRequest(w http.ResponseWriter, r *http.Request, tlsConn 
 		w.WriteHeader(http.StatusBadGateway)
 		return
 	}
+	// Tie both token waits to the lifetime of this stream, including
+	// cancellation of its parent session.
+	r = r.WithContext(ctx)
+	w = access.Pace(w, r, g.limiter)
 	w = access.PaceDownload(w, r, g.download)
 	bridgeTCP(ctx, s.ctx, w, r.Body, target.(*net.TCPConn), 15*time.Minute, &s.metrics, lane)
 }
@@ -449,7 +478,6 @@ func bridgeTCP(ctx, sessionCtx context.Context, w http.ResponseWriter, body io.R
 			}
 		}
 	}()
-	writer := flushed{w}
 	buf := make([]byte, 16<<10)
 	for {
 		n, err := c.Read(buf[2:])
@@ -459,11 +487,7 @@ func bridgeTCP(ctx, sessionCtx context.Context, w http.ResponseWriter, body io.R
 		if n > 0 {
 			timer.Reset(idle)
 			binary.BigEndian.PutUint16(buf, uint16(n))
-			start := time.Now()
-			written, e := writer.Write(buf[:n+2])
-			duration := time.Since(start)
-			m.written(lane, duration.Microseconds())
-			timings.clientWrite.Observe(duration)
+			written, e := m.writeClient(w, buf[:n+2], lane)
 			m.sent.Add(uint64(max(0, written-2)))
 			if e != nil {
 				result.failed(clientWrite, e)
@@ -474,9 +498,7 @@ func bridgeTCP(ctx, sessionCtx context.Context, w http.ResponseWriter, body io.R
 			continue
 		}
 		if err == io.EOF {
-			start := time.Now()
-			_, err = writer.Write([]byte{0, 0})
-			timings.clientWrite.Observe(time.Since(start))
+			_, err = m.writeClient(w, []byte{0, 0}, lane)
 			if err != nil {
 				result.failed(clientWrite, err)
 			}

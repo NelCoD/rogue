@@ -14,9 +14,15 @@ enum Phase {
 }
 
 class Scene extends StatefulWidget {
-  const Scene({super.key, required this.phase, required this.onTap});
+  const Scene({
+    super.key,
+    required this.phase,
+    required this.onTap,
+    this.warning,
+  });
   final Phase phase;
   final VoidCallback onTap;
+  final String? warning;
 
   @override
   State<Scene> createState() => _SceneState();
@@ -223,6 +229,27 @@ class _SceneState extends State<Scene> {
                 ),
               ),
             ),
+            if (widget.warning != null)
+              Positioned(
+                left: 28 * unit,
+                right: 28 * unit,
+                top: 530 * unit,
+                child: Semantics(
+                  liveRegion: true,
+                  child: Container(
+                    padding: EdgeInsets.all(12 * unit),
+                    decoration: BoxDecoration(
+                      color: dusk,
+                      borderRadius: BorderRadius.circular(14 * unit),
+                    ),
+                    child: Text(
+                      widget.warning!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: cream, fontSize: 15 * unit),
+                    ),
+                  ),
+                ),
+              ),
           ],
         );
       },

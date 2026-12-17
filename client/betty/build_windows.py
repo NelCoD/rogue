@@ -31,7 +31,23 @@ def go_output(*args):
     return subprocess.check_output(['go', *args], cwd=WIN, text=True).strip()
 
 
-def build_service(stage, licenses, ssh_hosts=None):
+def slow_overlay(folder):
+    """Reproduce the 1.1.5 experiment without editing the shared client or a second checkout."""
+    source = HERE.parent / 'core/flow.go'
+    body = source.read_text(encoding='utf-8')
+    for symbol, old, new in (('sharedStreamWindow = ', 512, 128), ('sharedConnWindow   = ', 768, 192)):
+        expected = f'{symbol}{old} << 10'
+        if body.count(expected) != 1:
+            raise ValueError('SSH window definitions changed, review the Slow experiment')
+        body = body.replace(expected, f'{symbol}{new} << 10')
+    variant = folder / 'slow-flow.go'
+    variant.write_bytes(body.encode('utf-8'))
+    overlay = folder / 'slow.json'
+    overlay.write_text(json.dumps({'Replace': {str(source): str(variant)}}), encoding='utf-8')
+    return overlay
+
+
+def build_service(stage, licenses, ssh_hosts=None, *, ssh_slow=False):
     archive = TOOLS / 'wintun-0.14.1.zip'
     if hashlib.sha256(archive.read_bytes()).hexdigest() != WINTUN_SHA:
         raise ValueError('Wintun 0.14.1 checksum mismatch')
@@ -44,8 +60,9 @@ def build_service(stage, licenses, ssh_hosts=None):
         flags = '-ldflags=-s -w'
         if ssh_hosts and folder == WIN:
             flags += ' -X main.sshIPv4Pair=' + ','.join(map(str, ssh_hosts))
+        options = ['-overlay', slow_overlay(stage)] if ssh_slow and folder == WIN else []
         run('go', 'build', '-trimpath', '-mod=readonly', '-buildvcs=false', flags,
-            '-o', stage/output, package, cwd=folder)
+            *options, '-o', stage/output, package, cwd=folder)
     run(ZIG, 'cc', '-target', 'x86_64-windows-gnu', '-O2', '-g0', '-s', '-Wall', '-Werror',
         *(['-DBETTY_SSH=1'] if ssh_hosts else []),
         '-shared', WIN/'guard/guard.c', '-lfwpuclnt', '-o', stage/'betty-guard.dll')
@@ -111,13 +128,14 @@ def installer(stage, *, wxs='windows/betty.wxs', output='betty-x64.msi'):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pilot',action='store_true',help='Test MSI for NeonLink-Lab only')
-    parser.add_argument('--ssh-hosts', nargs=2, type=ipaddress.IPv4Address,
-                        help='Private build with two existing direct SSH destinations')
+    variants = parser.add_mutually_exclusive_group()
+    variants.add_argument('--pilot',action='store_true',help='Test MSI for NeonLink-Lab only')
+    variants.add_argument('--ssh-hosts', nargs=2, type=ipaddress.IPv4Address,
+                          help='Private build with two existing direct SSH destinations')
+    variants.add_argument('--ssh-slow', action='store_true',
+                          help='Separate experimental MSI with 128/192 KiB SSH windows')
     args = parser.parse_args()
     hosts = args.ssh_hosts
-    if args.pilot and hosts:
-        parser.error('pilot does not need system SSH exceptions')
     if hosts and (len(set(hosts)) != 2 or not all(h.is_global and not h.is_multicast for h in hosts)):
         parser.error('expected two distinct public IPv4 addresses')
     output = 'betty-ssh-x64.msi' if hosts else 'betty-x64.msi'
@@ -132,8 +150,17 @@ if __name__ == '__main__':
         licenses = stage/'licenses'
         licenses.mkdir()
         build_ui(stage, licenses)
-        build_service(stage, licenses, hosts)
+        build_service(stage, licenses, hosts, ssh_slow=args.ssh_slow)
         wxs = HERE/'windows/betty.wxs'
+        if args.ssh_slow:
+            template = wxs.read_text('utf-8')
+            package = ET.fromstring(template).find('{*}Package')
+            if package.get('Version') != '1.1.5' or template.count('<Package Name="betty"') != 1:
+                raise ValueError('SSH Slow requires the Betty 1.1.5 installer')
+            output = 'Betty-1.1.5-SSH-Slow-x64.msi'
+            wxs = stage/'slow.wxs'
+            wxs.write_text(template.replace('<Package Name="betty"', '<Package Name="Betty SSH Slow"'),
+                           encoding='utf-8')
         if args.pilot:
             pilot = BUILD/'betty-pilot.wxs'
             pilot.write_text(wxs.read_text('utf8').replace('<Package Name="betty"','<Package Name="Betty SSH Pilot"')

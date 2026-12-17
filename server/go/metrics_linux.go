@@ -78,8 +78,8 @@ type metricPeriod struct {
 }
 
 type streamMeasurements struct {
-	activity, opened                                      journal.Activity
-	dial, headerFlush, lifetime, clientWrite, targetWrite journal.Timing
+	activity, opened                                                journal.Activity
+	dial, headerFlush, lifetime, rateWait, clientWrite, targetWrite journal.Timing
 }
 
 func (f *streamMeasurements) snapshot(minute bool) journal.ChannelStats {
@@ -87,7 +87,7 @@ func (f *streamMeasurements) snapshot(minute bool) journal.ChannelStats {
 	open, openPeak := f.opened.Snapshot(minute)
 	return journal.ChannelStats{Active: active, Peak: peak, OpenActive: open, OpenPeak: openPeak, Dial: f.dial.Snapshot(minute),
 		HeaderFlush: f.headerFlush.Snapshot(minute), Lifetime: f.lifetime.Snapshot(minute),
-		ClientWrite: f.clientWrite.Snapshot(minute), TargetWrite: f.targetWrite.Snapshot(minute)}
+		RateWait: f.rateWait.Snapshot(minute), ClientWrite: f.clientWrite.Snapshot(minute), TargetWrite: f.targetWrite.Snapshot(minute)}
 }
 
 type metrics struct {

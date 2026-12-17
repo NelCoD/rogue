@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"net"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -33,6 +32,7 @@ type response struct {
 	State        string        `json:"state"`
 	Running      bool          `json:"running"`
 	Direct       bool          `json:"direct"`
+	Warning      string        `json:"warning,omitempty"`
 	Error        string        `json:"error,omitempty"`
 	CommandError string        `json:"commandError,omitempty"`
 	Profiles     []profileCard `json:"profiles,omitempty"`
@@ -42,11 +42,11 @@ type response struct {
 
 type controller struct {
 	*installation
-	mu        sync.Mutex
-	direct    bool
-	cancel    context.CancelCauseFunc
-	done      chan error
-	lastError string
+	mu         sync.Mutex
+	preference routePreference
+	cancel     context.CancelCauseFunc
+	done       chan error
+	lastError  string
 }
 
 func (c *controller) collect() {
@@ -59,7 +59,7 @@ func (c *controller) collect() {
 		if c.installation != nil {
 			c.dials = nil
 		}
-		if errors.Is(err, context.DeadlineExceeded) {
+		if err == context.DeadlineExceeded {
 			c.lastError = "Нет связи со шлюзом. VPN отключён, трафик идёт напрямую."
 		} else if err != nil {
 			c.lastError = err.Error()
@@ -68,18 +68,21 @@ func (c *controller) collect() {
 	}
 }
 
-func (c *controller) stop() error {
+func (c *controller) stop(disconnect func() error) error {
+	var err error
 	if c.cancel != nil {
 		c.cancel(errStopRequested)
 		select {
-		case <-c.done:
+		case err = <-c.done:
 			c.done, c.cancel = nil, nil
 			c.dials = nil
 		case <-time.After(25 * time.Second):
 			return errors.New("Туннель ещё завершается")
 		}
 	}
-	if err := c.disconnect(); err != nil {
+	// Always verify filter cleanup, preserving any earlier shutdown failure.
+	if err = errors.Join(err, disconnect()); err != nil {
+		c.lastError = err.Error()
 		return err
 	}
 	c.lastError = ""
@@ -87,12 +90,13 @@ func (c *controller) stop() error {
 }
 
 func (c *controller) act(req request) error {
+	if req.Action == "disconnect" {
+		return c.stop(c.disconnect)
+	}
 	c.collect()
 	switch req.Action {
 	case "status", "profiles":
 		return nil
-	case "disconnect":
-		return c.stop()
 	case "wifi-stop":
 		return c.wifi.change(req.Action, "")
 	case "wifi-start", "wifi-password":
@@ -109,10 +113,7 @@ func (c *controller) act(req request) error {
 	}
 	switch req.Action {
 	case "connect":
-		mode := "full"
-		if c.direct {
-			mode = "ru-direct"
-		}
+		preference := c.preference
 		c.setStatus(tunnelStatus{})
 		c.dials = &dialHistory{}
 		ctx, cancel := context.WithCancelCause(context.Background())
@@ -121,16 +122,17 @@ func (c *controller) act(req request) error {
 		c.lastError = ""
 		go func(done chan<- error) {
 			defer cancel(nil)
-			done <- c.connect(ctx, mode)
+			done <- c.connect(ctx, preference)
 		}(c.done)
 	case "direct":
-		if req.Value != "full" && req.Value != "ru-direct" {
+		preference := routePreference(req.Value)
+		if !preference.valid() {
 			return errors.New("Неизвестный режим")
 		}
 		if err := atomicWrite(c.path("mode"), []byte(req.Value)); err != nil {
 			return err
 		}
-		c.direct = req.Value == "ru-direct"
+		c.preference = preference
 	case "refresh":
 		return c.refreshRoutes(req.Value)
 	case "add":
@@ -153,6 +155,9 @@ func (c *controller) act(req request) error {
 }
 
 func (out *response) setTunnelStatus(status tunnelStatus, blocks uint32) {
+	if status.geoFallback {
+		out.Direct, out.Warning = false, geoWarning
+	}
 	out.State = "loading"
 	switch {
 	case status.connected:
@@ -174,18 +179,22 @@ func (c *controller) handle(req request) response {
 	defer c.mu.Unlock()
 	err := c.act(req)
 	c.collect()
-	out := response{WiFi: c.wifi.snapshot(), Direct: c.direct, State: "off", Running: c.done != nil, Error: c.lastError}
+	out := response{WiFi: c.wifi.snapshot(), Direct: c.preference == ruDirectMode, State: "off", Running: c.done != nil, Error: c.lastError}
+	if !c.preference.valid() {
+		out.Warning = modeWarning
+	}
 	if req.Action == "status" && req.Value == "observer-v1" && out.Running && c.dials != nil {
 		out.Dials = c.dials.snapshot()
 	}
 	blocks, checkErr := c.policy(0)
+	if out.Running {
+		out.setTunnelStatus(c.readStatus(), blocks)
+	}
 	switch {
 	case checkErr != nil:
 		out.Error = checkErr.Error()
 	case !out.Running && blocks != 0:
 		out.Error = "Windows ещё не сняла сетевые фильтры Betty."
-	case out.Running:
-		out.setTunnelStatus(c.readStatus(), blocks)
 	}
 	if req.Action != "status" {
 		var listErr error
@@ -248,11 +257,7 @@ func (v vpnService) Execute(_ []string, changes <-chan svc.ChangeRequest, status
 		return nil
 	}
 	retryCleanup := cleanupLegacy()
-	mode, err := os.ReadFile(s.path("mode"))
-	if err != nil && !os.IsNotExist(err) {
-		return true, 2
-	}
-	c := &controller{installation: s, direct: string(mode) != "full"}
+	c := &controller{installation: s, preference: loadMode(s.path("mode"))}
 	acl := fmt.Sprintf("D:P(A;;GA;;;SY)(A;;GRGW;;;%s)", v.owner)
 	listener, err := winio.ListenPipe(pipeName, &winio.PipeConfig{SecurityDescriptor: acl})
 	if err != nil {
@@ -320,7 +325,7 @@ loop:
 	cancel()
 	listener.Close()
 	workers.Wait()
-	if err := c.stop(); err != nil {
+	if err := c.stop(c.disconnect); err != nil {
 		return true, 4
 	}
 	return false, 0

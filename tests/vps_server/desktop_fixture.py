@@ -2,8 +2,6 @@
 from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
 import base64
-import json
-import os
 import socket
 import subprocess
 from threading import Thread
@@ -70,15 +68,6 @@ print('EOF', flush=True)
                 yield listener.getsockname()[1]
             finally:
                 bridge.result(timeout=20)
-
-
-def require_local_pipe(command):
-    host = os.getenv('DOCKER_HOST')
-    if os.getenv('DOCKER_CONTEXT') or not host:
-        context = command(['docker', 'context', 'show'])
-        host = json.loads(command(['docker', 'context', 'inspect', context]))[0]['Endpoints']['docker']['Host']
-    if host not in ('npipe:////./pipe/dockerDesktopLinuxEngine', 'npipe:////./pipe/docker_engine'):
-        raise ValueError('Windows fixture needs a local Docker Desktop pipe')
 
 
 @contextmanager

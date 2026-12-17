@@ -4,6 +4,7 @@ from datetime import datetime
 from statistics import median
 
 from traffic_detection import tspu
+from trial_opening import PROTOCOL_LABEL, opening, protocol
 from trial_report import history_entries, schedule, trial_mode, under_load, stats
 
 MODES = dict(active='обычный', reconnect='подключение', combined='браузеры')
@@ -18,6 +19,7 @@ def row(run, saved):
     time = datetime.fromtimestamp(run['utc']).astimezone()
     reason = run['capture']
     dpi = tspu.inspect(run['windows'], interrupted=bool(reason))
+    start = opening(run['reconnect'], dpi) if 'reconnect' in run else None
     quality = 'counters' if reason=='counters_requested' else dpi['quality']
     packet_counts = None
     if quality in ('local','partial'):
@@ -30,6 +32,7 @@ def row(run, saved):
     return dict(id=run['id'], time=time.isoformat(timespec='seconds'), profile=run['profile'],
                 seconds=run['seconds'], packet_counts=packet_counts,
                 version=run['version'], vpn=run['vpn'], label=run['label'], mode=trial_mode(saved),
+                opening_protocol=protocol(start),
                 capture=quality, sensor_version=next(iter(versions)) if len(versions)==1 else None,
                 capture_reason=reason, state=run['state'], stop_reason=run['stop_reason'],
                 scheduler=timing['version'], launch_ms=middle(timing['launch_ms']),
@@ -57,7 +60,7 @@ def distribution(values):
 
 def aggregate(rows):
     groups = defaultdict(list)
-    keys = ('profile','version','vpn','label','mode','capture','planned','scheduler')
+    keys = ('profile','version','vpn','label','mode','opening_protocol','capture','planned','scheduler')
     fields = ('ttfb_ms','load_ms','full_wait_ms','to_headers_ms','tls_delta_ms','receiving_delta_ms',
               'waiting_ttfb_delta_ms','launch_ms','bulk_spacing_ms','peak_lag_ms')
     for sample in rows:
@@ -91,6 +94,13 @@ def repeatability(store, *, entries=None):
     return dict(days_retained=30, sessions=rows, groups=aggregate(rows))
 
 
+def mode_label(item):
+    label = MODES[item['mode']]
+    if item['opening_protocol']:
+        label += ' · ' + PROTOCOL_LABEL[item['opening_protocol']]
+    return label
+
+
 def view(data):
     from trial_markdown import value, duration, table
     rows = [g for g in data['groups'] if g['sessions']>1]
@@ -98,6 +108,7 @@ def view(data):
         return []
     lines = ['', '## Повторяемость нагрузки за 30 суток', '',
              'Сопоставлены одинаковые профиль, версия плана, планировщик задач, VPN, метка, режим запуска и качество захвата. '
+             'При переподключении серии разделены по наблюдаемому внешнему протоколу. '
              'Задачи и задержки учитываются для завершённых запусков с выполненным планом, включая '
              'запуски с сетевыми ошибками. В каждой ячейке времени показаны минимум, медиана и максимум '
              'среди медиан отдельных запусков в миллисекундах. В скобках указано число запусков, '
@@ -110,7 +121,7 @@ def view(data):
     for g in rows:
         label = g['vpn'] if g['vpn']==g['label'] else g['vpn']+' · '+g['label']
         cells = [f"{duration(g['profile'])} v{g['version']} · планировщик {g['scheduler']}",
-                 label, MODES[g['mode']], CAPTURES[g['capture']],
+                 label, mode_label(g), CAPTURES[g['capture']],
                  f"{g['usable']}/{g['sessions']}", str(g['days']), f"{g['successful']}/{g['tasks']}"]
         for k in ('ttfb_ms','load_ms','to_headers_ms','waiting_ttfb_delta_ms','receiving_delta_ms'):
             d = g['distributions'][k]
@@ -134,7 +145,7 @@ def ledger(data):
                      'TTFB', 'Δ ожидания', 'Δ до заголовков', 'Смены TCP', 'Захват', 'Пакеты / пропуски'])]
     for r in data['sessions']:
         timing = r['time'][:19].replace('T',' ')
-        mode = MODES[r['mode']] + f" · планировщик {r['scheduler']}"
+        mode = mode_label(r) + f" · планировщик {r['scheduler']}"
         capture = CAPTURES[r['capture']]
         if r['sensor_version'] is not None:
             capture += f" v{r['sensor_version']}"

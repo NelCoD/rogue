@@ -79,7 +79,7 @@ def summary(report):
             if lane != 'udp':
                 rows[prefix+'пик открытых'] = data['open_peak']
                 timings += (['headers_to_first_byte','local_write'] if source=='client'
-                            else ['dial','target_write','client_write'])
+                            else ['dial','target_write','rate_wait','client_write'])
                 rows[prefix+'исходы'] = ', '.join(f'{END_LABELS[k]} {v}' for k,v in data['outcomes'].items())
             if lane != 'parallel':
                 timings += ['queue_wait','batch_write']

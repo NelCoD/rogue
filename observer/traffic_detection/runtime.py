@@ -6,7 +6,7 @@ import json
 import math
 from pathlib import Path
 
-from traffic_detection.classify import Profile, Reference, inspect_capture
+from traffic_detection.classify import Profile, Reference
 
 REFERENCE_FILE = Path(__file__).with_name('references.json')
 SCHEMA = 'rogue-packet-references-v1'
@@ -41,10 +41,3 @@ def verify_calibration(rebuilt):
     if actual != published:
         raise ValueError('dataset does not reproduce the published reference set')
     return adjusted
-
-
-def annotate(capture):
-    references, digest = published_references()
-    capture['vpn_detection'] = {'schema': 'rogue-passive-detection-v1', 'references_sha256': digest,
-                                'flows': inspect_capture(capture, references)}
-    return capture

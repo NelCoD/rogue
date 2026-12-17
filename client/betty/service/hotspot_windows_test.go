@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"golang.zx2c4.com/wireguard/windows/tunnel/winipcfg"
@@ -12,25 +13,73 @@ import (
 )
 
 type fakeAP struct {
-	info    apInfo
-	key     string
-	toggles []bool
-	fail    bool
-	closed  int
+	info             apInfo
+	key              string
+	toggles          []bool
+	fail             bool
+	ignoreStop       bool
+	unknownAfterStop bool
+	closed           int
 }
 
-func (m *fakeAP) inspect() (apInfo, error) { return m.info, nil }
+func (m *fakeAP) inspect() (apInfo, error) {
+	if m.unknownAfterStop && len(m.toggles) > 0 && !m.toggles[len(m.toggles)-1] {
+		return apInfo{}, errors.New("unavailable")
+	}
+	return m.info, nil
+}
 func (m *fakeAP) configure(s string) error { m.key = s; m.info.ours = true; return nil }
 func (m *fakeAP) toggle(on bool) error {
 	m.toggles = append(m.toggles, on)
 	if m.fail {
 		return errors.New("radio off")
 	}
+	if !on && m.ignoreStop {
+		return nil
+	}
 	m.info.state = apOff
 	if on {
 		m.info.state = apOn
 	}
 	return nil
+}
+
+func TestDisconnectReportsHotspotStopFailure(t *testing.T) {
+	for _, failure := range []string{"refused", "still-on", "unknown", "manager"} {
+		t.Run(failure, func(t *testing.T) {
+			m := &fakeAP{info: apInfo{state: apOff}}
+			w := testWifi(m)
+			if err := w.change("wifi-start", "sample-123"); err != nil {
+				t.Fatal(err)
+			}
+			switch failure {
+			case "refused":
+				m.fail = true
+			case "still-on":
+				m.ignoreStop = true
+			case "unknown":
+				m.unknownAfterStop = true
+			case "manager":
+				w.withManager = func(winipcfg.LUID, func(tethering) error) error { return errors.New("unavailable") }
+			}
+			ctx, cancel := context.WithCancelCause(t.Context())
+			c := controller{installation: &installation{}, done: make(chan error, 1), cancel: cancel}
+			go func(done chan<- error) {
+				<-ctx.Done()
+				done <- w.end()
+			}(c.done)
+			checkErr := errors.New("filter check failed")
+			err := c.stop(func() error { return checkErr })
+			status := w.snapshot()
+			unknown := failure == "unknown" || failure == "manager"
+			if !errors.Is(err, checkErr) || c.done != nil || c.cancel != nil || m.closed != 1 || w.closeRules != nil {
+				t.Fatal("filter cleanup or controller completion lost", err)
+			}
+			if status.Unknown != unknown || status.Enabled == unknown || status.Problem == "" || !strings.Contains(c.lastError, status.Problem) {
+				t.Fatal("failed stop was not reported", status, c.lastError)
+			}
+		})
+	}
 }
 func testWifi(m *fakeAP) *wifiControl {
 	return &wifiControl{

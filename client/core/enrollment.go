@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"crypto/ecdsa"
+	"crypto/ed25519"
 	"crypto/elliptic"
+	"crypto/hkdf"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/tls"
@@ -41,8 +43,23 @@ type Invitation struct {
 }
 type Route struct {
 	Settings
-	CA string `json:"ca"`
+	CA  string    `json:"ca"`
+	SSH *SSHRoute `json:"ssh,omitempty"`
 }
+
+// SSHRoute is public metadata. The seed never crosses the enrollment link.
+type SSHRoute struct {
+	User        string `json:"user"`
+	HostKey     []byte `json:"host_key"`
+	GatewayPort uint16 `json:"gateway_port"`
+}
+
+func (r SSHRoute) Profile(seed []byte) *SSHProfile {
+	return &SSHProfile{User: r.User, HostKey: r.HostKey, GatewayPort: r.GatewayPort, Seed: bytes.Clone(seed)}
+}
+
+const SSHKeyHeader = "Betty-SSH-Ed25519"
+
 type Bundle struct {
 	Routes      []Route
 	Certificate string
@@ -51,7 +68,9 @@ type Bundle struct {
 
 func ParseInvitation(text string) (*Invitation, error) {
 	text = strings.TrimSpace(text)
-	if len(text) > 4096 || !strings.HasPrefix(text, InvitePrefix) {
+	// Even Strict Base64 ignores CR/LF. Embedded line breaks would create
+	// a second local digest for exactly the same invitation.
+	if len(text) > 4096 || !strings.HasPrefix(text, InvitePrefix) || strings.ContainsAny(text, "\r\n") {
 		return nil, ErrInvitation
 	}
 	parts := strings.Split(text[len(InvitePrefix):], "/")
@@ -142,6 +161,16 @@ func (e Enrollment) fetch(ctx context.Context, key, certificate []byte, token st
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
+	// Scope the SSH credential to this controller and installation. This
+	// also lets a pre-SSH installation upgrade on its first mTLS refresh.
+	seed, err := hkdf.Key(sha256.New, key, e.Root, "Betty SSH device v1", ed25519.SeedSize)
+	if err != nil {
+		return nil, ErrBundle
+	}
+	defer clear(seed)
+	signingKey := ed25519.NewKeyFromSeed(seed)
+	req.Header.Set(SSHKeyHeader, base64.StdEncoding.EncodeToString(signingKey.Public().(ed25519.PublicKey)))
+	clear(signingKey)
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, ErrController
@@ -183,6 +212,13 @@ func (e Enrollment) fetch(ctx context.Context, key, certificate []byte, token st
 			return nil, ErrBundle
 		}
 		id := Identity{Settings: r.Settings, CA: []byte(r.CA), Certificate: []byte(bundle.Certificate), PrivateKey: bytes.Clone(key), Registration: &e}
+		if r.SSH != nil {
+			id.SSH = r.SSH.Profile(seed)
+			if id.Validate() != nil {
+				id.ClearKeys()
+				return nil, ErrBundle
+			}
+		}
 		if _, err := ClientTLS(id.ServerName, id.CA, id.Certificate, key); err != nil || seen[id.ID()] {
 			return nil, ErrBundle
 		}

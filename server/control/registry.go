@@ -1,12 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -33,6 +35,7 @@ type ticket struct {
 }
 type device struct {
 	User, PublicKey, Certificate string
+	SSHKey                       string `json:",omitempty"`
 	Slot                         uint8
 	Created                      time.Time
 }
@@ -65,11 +68,30 @@ func (d database) cancelLinks(userID string) {
 	}
 }
 
+func (a *authority) confirmLocked() error {
+	if a.lastConfirmed == nil {
+		return nil
+	}
+	current, err := json.Marshal(a.db)
+	if err != nil {
+		return errUnconfirmed
+	}
+	disk, err := os.ReadFile(filepath.Join(a.dir, "state.json"))
+	if err != nil || !bytes.Equal(current, disk) || a.syncDir(a.dir) != nil {
+		return errUnconfirmed
+	}
+	a.lastConfirmed = nil
+	return nil
+}
+
 // Copy-on-write under one mutex. The response is returned only after the
 // invitation and its new device record have been committed together.
 func (a *authority) change(f func(database) error) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if err := a.confirmLocked(); err != nil {
+		return err
+	}
 	var next database
 	data, err := json.Marshal(a.db)
 	if err != nil {
@@ -90,25 +112,50 @@ func (a *authority) change(f func(database) error) error {
 	if err != nil {
 		return err
 	}
-	if err = save(filepath.Join(a.dir, "state.json"), data); err != nil {
+	if err = replaceFile(filepath.Join(a.dir, "state.json"), data, a.syncDir); err != nil {
+		if errors.Is(err, errUnconfirmed) {
+			// The rename already happened. Keeping the old database would
+			// serve revoked devices and undo the change on the next write.
+			previous := a.db
+			a.db, a.lastConfirmed = next, &previous
+		}
 		return err
 	}
 	a.db = next
 	return nil
 }
-func (a *authority) bundle(u user, d device) (core.Bundle, error) {
+func (a *authority) bundle(db database, pin, sshKey string) (core.Bundle, error) {
+	d := db.Devices[pin]
+	u := db.Users[d.User]
+	if !u.active(time.Now()) {
+		return core.Bundle{}, denied
+	}
+	if sshKey != "" {
+		key, err := base64.StdEncoding.Strict().DecodeString(sshKey)
+		if err != nil || len(key) != 32 || base64.StdEncoding.EncodeToString(key) != sshKey || (d.SSHKey != "" && d.SSHKey != sshKey) {
+			return core.Bundle{}, denied
+		}
+	}
 	out := core.Bundle{Slot: d.Slot, Certificate: d.Certificate}
 	for _, id := range u.Routes {
 		if route, ok := a.routes[id]; ok {
+			// A legacy client would interpret SSH as plain TLS on port 22.
+			if route.SSH != nil && sshKey == "" {
+				continue
+			}
 			out.Routes = append(out.Routes, route)
 		}
 	}
 	if len(out.Routes) == 0 {
 		return core.Bundle{}, denied
 	}
+	if sshKey != "" && d.SSHKey == "" {
+		d.SSHKey = sshKey
+		db.Devices[pin] = d
+	}
 	return out, nil
 }
-func (a *authority) redeem(secret string, der []byte) (core.Bundle, error) {
+func (a *authority) redeem(secret string, der []byte, sshKey string) (core.Bundle, error) {
 	var result core.Bundle
 	index := hash([]byte(secret))
 	a.mu.Lock()
@@ -138,17 +185,17 @@ func (a *authority) redeem(secret string, der []byte) (core.Bundle, error) {
 			if !ok || dev.User != t.User || dev.PublicKey != public {
 				return denied
 			}
-			result, err = a.bundle(u, dev)
+			result, err = a.bundle(d, t.Device, sshKey)
 			return err
 		}
 		var used [256]bool
-		for _, dev := range d.Devices {
+		for pin, dev := range d.Devices {
 			if dev.PublicKey == public {
 				// Retry a lost response even when the last free slot was used.
 				if !t.Shared || dev.User != t.User {
 					return denied
 				}
-				result, err = a.bundle(u, dev)
+				result, err = a.bundle(d, pin, sshKey)
 				return err
 			}
 			if d.Users[dev.User].active(now) {
@@ -178,29 +225,55 @@ func (a *authority) redeem(secret string, der []byte) (core.Bundle, error) {
 			t.Device = pin
 			d.Invites[index] = t
 		}
-		result, err = a.bundle(u, dev)
+		result, err = a.bundle(d, pin, sshKey)
 		return err
 	})
 	return result, err
 }
-func (a *authority) refresh(pin string) (core.Bundle, error) {
+func (a *authority) refresh(pin, sshKey string) (core.Bundle, error) {
 	a.mu.Lock()
-	defer a.mu.Unlock()
+	if err := a.confirmLocked(); err != nil {
+		a.mu.Unlock()
+		return core.Bundle{}, err
+	}
 	dev, ok := a.db.Devices[pin]
-	u := a.db.Users[dev.User]
-	if !ok || !u.active(time.Now()) {
+	if !ok {
+		a.mu.Unlock()
 		return core.Bundle{}, denied
 	}
-	return a.bundle(u, dev)
+	if sshKey == "" || dev.SSHKey != "" {
+		defer a.mu.Unlock()
+		return a.bundle(a.db, pin, sshKey)
+	}
+	a.mu.Unlock()
+	var result core.Bundle
+	err := a.change(func(db database) error {
+		var err error
+		result, err = a.bundle(db, pin, sshKey)
+		return err
+	})
+	return result, err
 }
 func (a *authority) grants(gateway string) []access.Grant {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	// Until the rename is durable, keep only unchanged device permissions.
+	// A failed revoke must neither resurrect a device nor drop other users.
+	uncertain := a.confirmLocked() != nil
 	var out []access.Grant
+	now := time.Now()
 	for pin, dev := range a.db.Devices {
 		u := a.db.Users[dev.User]
-		if !u.active(time.Now()) {
+		if !u.active(now) {
 			continue
+		}
+		if uncertain {
+			known, ok := a.lastConfirmed.Devices[pin]
+			prior := a.lastConfirmed.Users[dev.User]
+			if !ok || known != dev || !prior.active(now) || prior.Mbps != u.Mbps ||
+				!prior.Until.Equal(u.Until) || !slices.Equal(prior.Routes, u.Routes) {
+				continue
+			}
 		}
 		for _, r := range a.cfg.Routes {
 			if r.Gateway == gateway && slices.Contains(u.Routes, r.ID) {
@@ -208,7 +281,14 @@ func (a *authority) grants(gateway string) []access.Grant {
 				if !u.Until.IsZero() && u.Until.Before(until) {
 					until = u.Until
 				}
-				out = append(out, access.Grant{Pin: pin, Slot: dev.Slot, User: dev.User, Mbps: u.Mbps, Until: until})
+				grant := access.Grant{Pin: pin, Slot: dev.Slot, User: dev.User, Mbps: u.Mbps, Until: until}
+				if r.SSH != nil {
+					if dev.SSHKey == "" {
+						continue
+					}
+					grant.SSHKey = dev.SSHKey
+				}
+				out = append(out, grant)
 				break
 			}
 		}

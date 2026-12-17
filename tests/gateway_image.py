@@ -1,9 +1,10 @@
-"""Build and verify the optional native gateway on the local lab runtime."""
+"""Build and verify the Go gateway on the local lab runtime."""
 import argparse
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import tempfile
 
@@ -12,7 +13,8 @@ GO = ROOT/'server/go'
 
 
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def sources():
@@ -27,26 +29,27 @@ def source_id(files):
     return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
 
 
-def identify(cmd, image):
+def identify(cmd, image, *, allow_base=False):
     config = json.loads(cmd(['docker', 'image', 'inspect', '--format', '{{json .Config}}', image]))
     labels = config.get('Labels') or {}
     if labels.get('org.rogue.engine') != 'go':
-        if 'rogue-go' in str(config['Entrypoint']):
-            raise ValueError('native gateway has no provenance')
-        return None
+        if allow_base and 'rogue-go' not in str(config.get('Entrypoint')):
+            return None
+        raise ValueError('expected a verified Go gateway')
     files = sources()
-    if config['Entrypoint'] != ['/usr/local/bin/rogue-go'] or labels['org.rogue.source'] != source_id(files):
-        raise ValueError('unexpected gateway entrypoint or outdated Go image')
-    return {'binary': labels['org.rogue.binary'], 'sources': files}
+    binary = labels.get('org.rogue.binary') or ''
+    if (config.get('Entrypoint') != ['/usr/local/bin/rogue-go']
+            or labels.get('org.rogue.source') != source_id(files)
+            or not re.fullmatch('[0-9a-f]{64}', binary)):
+        raise ValueError('unexpected gateway entrypoint, digest or outdated Go image')
+    return {'binary': binary, 'sources': files}
 
 
-def verify(execute, native, python_sha):
-    if native:
-        if (execute('cat', '/proc/1/comm') != 'rogue-go'
-                or execute('sha256sum', '/proc/1/exe').split()[0] != native['binary']):
-            raise ValueError('running gateway does not match Go image')
-        return native['binary']
-    raise ValueError('expected a verified Go gateway')
+def verify(execute, native):
+    if (execute('cat', '/proc/1/comm') != 'rogue-go'
+            or execute('sha256sum', '/proc/1/exe').split()[:1] != [native['binary']]):
+        raise ValueError('running gateway does not match Go image')
+    return native['binary']
 
 
 def main():
@@ -58,7 +61,7 @@ def main():
     args = p.parse_args()
     local_docker()
     base = json.loads(cmd(['docker', 'image', 'inspect', args.base]))[0]
-    if base['Os'] != 'linux' or identify(cmd, base['Id']):
+    if base['Os'] != 'linux' or identify(cmd, base['Id'], allow_base=True):
         raise ValueError('expected a Linux test base')
     with tempfile.TemporaryDirectory(prefix='rogue-go-') as directory:
         context = Path(directory)
@@ -74,7 +77,7 @@ def main():
              '--build-arg','BINARY_SHA256='+digest(binary),'--build-arg','SOURCE_SHA256='+source_id(files),
              '-t',args.tag,str(context)], timeout=180)
         result = identify(cmd, args.tag)
-        if not result or result['binary'] != digest(binary):
+        if result['binary'] != digest(binary):
             raise ValueError('built image does not match local executable')
         print(json.dumps(result, indent=2))
 

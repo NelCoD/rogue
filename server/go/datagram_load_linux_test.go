@@ -131,7 +131,7 @@ func measureDatagrams(t *testing.T, step int, pause bool) {
 			break
 		}
 		id := int(binary.BigEndian.Uint32(buf[30:]))
-		if id <= last || id >= groups*packets || binary.BigEndian.Uint16(buf[:]) != frame || !validPacket(buf[2:], false) {
+		if id <= last || id >= groups*packets || binary.BigEndian.Uint16(buf[:]) != frame || !validFor(buf[2:], false, 0) {
 			t.Error("bad order or framing")
 			break
 		}

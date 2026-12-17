@@ -11,7 +11,6 @@ import os
 from pathlib import Path
 from queue import Queue, Empty
 import secrets
-import sqlite3
 import subprocess
 import sys
 import threading
@@ -291,19 +290,21 @@ def finalize(store, row, pause, capture, record, pid, seconds):
                 row['state'] = 'complete'
     store.save_cycle(row, samples=samples, trial=trial, prefixes=prefixes)
     if trial or any(samples.values()):
-        try:
-            from trial_calibration import publish
-            publish(store)
-            row['calibration_updated'] = True
-        except (OSError, ValueError, sqlite3.Error, EOFError):
-            row['calibration_updated'] = False
-        if trial:
+        # Samples and restoration status are already committed. A renderer
+        # error must not be mistaken for an interrupted browser cycle.
+        def update(name, module, **kwargs):
             try:
-                from trial_markdown import publish
-                publish(store, calibration_ready=row['calibration_updated'], worker_idle=True)
-                row['report_updated'] = True
-            except (OSError, ValueError, sqlite3.Error, EOFError):
-                row['report_updated'] = False
+                module.publish(store, **kwargs)
+                row[name + '_updated'] = True
+            except Exception as exc:
+                row[name + '_updated'] = False
+                row[name + '_error'] = type(exc).__name__
+
+        import trial_calibration
+        update('calibration', trial_calibration)
+        if trial:
+            import trial_markdown
+            update('report', trial_markdown, calibration_ready=row['calibration_updated'], worker_idle=True)
         store.save_cycle(row)
     return row
 

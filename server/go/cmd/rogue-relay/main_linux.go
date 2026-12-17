@@ -22,6 +22,7 @@ const (
 	lowWater       = 32 << 10
 	largeWindow    = 384 << 10
 	initialWindow  = 512 << 10
+	halfCloseIdle  = 30 * time.Second
 )
 
 func destination(s string) (string, error) {
@@ -50,17 +51,23 @@ func control(c *net.TCPConn, fn func(int) error) error {
 }
 
 func profile(c *net.TCPConn) error {
+	return configureTCP(c, "bbr")
+}
+
+func configureTCP(c *net.TCPConn, congestion string) error {
 	return control(c, func(fd int) error {
-		if err := unix.SetsockoptString(fd, unix.IPPROTO_TCP, unix.TCP_CONGESTION, "bbr"); err != nil {
-			return fmt.Errorf("BBR: %w", err)
+		// A kernel without BBR can still use the latency and queue settings.
+		var failures []error
+		if err := unix.SetsockoptString(fd, unix.IPPROTO_TCP, unix.TCP_CONGESTION, congestion); err != nil {
+			failures = append(failures, fmt.Errorf("TCP_CONGESTION %s: %w", congestion, err))
 		}
 		if err := unix.SetsockoptInt(fd, unix.IPPROTO_TCP, unix.TCP_NODELAY, 1); err != nil {
-			return fmt.Errorf("NODELAY: %w", err)
+			failures = append(failures, fmt.Errorf("NODELAY: %w", err))
 		}
 		if err := unix.SetsockoptInt(fd, unix.IPPROTO_TCP, unix.TCP_NOTSENT_LOWAT, lowWater); err != nil {
-			return fmt.Errorf("NOTSENT_LOWAT: %w", err)
+			failures = append(failures, fmt.Errorf("NOTSENT_LOWAT: %w", err))
 		}
-		return nil
+		return errors.Join(failures...)
 	})
 }
 
@@ -98,7 +105,7 @@ func watchWindow(c *net.TCPConn, done <-chan struct{}) {
 	}
 }
 
-func forward(client *net.TCPConn, upstream string) {
+func forward(client *net.TCPConn, upstream string, idle time.Duration) {
 	defer client.Close()
 	if err := profile(client); err != nil {
 		log.Print("client TCP profile: ", err)
@@ -116,17 +123,71 @@ func forward(client *net.TCPConn, upstream string) {
 	done := make(chan struct{})
 	defer close(done)
 	go watchWindow(client, done)
-	// Preserve half-close. A hard error must also unblock the other direction.
+	relay(client, gateway, idle)
+}
+
+// Keep io.Copy's TCP splice path. After FIN, check for progress on the
+// remaining direction without forcing every connection through a Go buffer.
+func progress(c *net.TCPConn) (uint64, error) {
+	var bytes uint64
+	err := control(c, func(fd int) error {
+		info, err := unix.GetsockoptTCPInfo(fd, unix.IPPROTO_TCP, unix.TCP_INFO)
+		if err == nil {
+			bytes = info.Bytes_received + info.Bytes_acked
+		}
+		return err
+	})
+	return bytes, err
+}
+
+func relay(client, gateway *net.TCPConn, idle time.Duration) {
+	finished := make(chan error, 2)
 	copyHalf := func(dst, src *net.TCPConn) {
-		if _, err := io.Copy(dst, src); err != nil || dst.CloseWrite() != nil {
-			dst.Close()
-			src.Close()
+		_, err := io.Copy(dst, src)
+		if err == nil {
+			err = dst.CloseWrite()
+		}
+		finished <- err
+	}
+	go copyHalf(gateway, client)
+	go copyHalf(client, gateway)
+	if <-finished == nil {
+		// ACKs can still drain a buffered response. A peer sending only
+		// keepalives must not retain the slot. On TCP_INFO failure fall
+		// back to one bounded interval for the delayed response.
+		a, errA := progress(client)
+		b, errB := progress(gateway)
+		timer := time.NewTimer(idle)
+		defer timer.Stop()
+		for {
+			select {
+			case <-finished:
+				return
+			case <-timer.C:
+			}
+			nextA, e1 := progress(client)
+			nextB, e2 := progress(gateway)
+			if errA != nil || errB != nil || e1 != nil || e2 != nil || (nextA == a && nextB == b) {
+				break
+			}
+			a, b = nextA, nextB
+			timer.Reset(idle)
 		}
 	}
-	sent := make(chan struct{})
-	go func() { defer close(sent); copyHalf(gateway, client) }()
-	copyHalf(client, gateway)
-	<-sent
+	// A hard error or a silent half-closed peer must unblock both a
+	// pending read and a blocked write. Join the worker before slot release.
+	client.Close()
+	gateway.Close()
+	<-finished
+}
+
+func admit(c *net.TCPConn, upstream string, slots chan struct{}, idle time.Duration) {
+	select {
+	case slots <- struct{}{}:
+		go func() { defer func() { <-slots }(); forward(c, upstream, idle) }()
+	default:
+		c.Close()
+	}
 }
 
 func serve(listener *net.TCPListener, upstream string) error {
@@ -136,12 +197,7 @@ func serve(listener *net.TCPListener, upstream string) error {
 		if err != nil {
 			return err
 		}
-		select {
-		case slots <- struct{}{}:
-			go func() { defer func() { <-slots }(); forward(c, upstream) }()
-		default:
-			c.Close()
-		}
+		admit(c, upstream, slots, halfCloseIdle)
 	}
 }
 

@@ -258,9 +258,8 @@ func TestRelay(t *testing.T) {
 					conn.SetDeadline(deadline)
 					flows = append(flows, conn)
 				}
-				await(t, func() bool { return l.channels.Load() == 2 })
-				if l.authenticated.Load() != 1 {
-					t.Fatal("parallel created another SSH session")
+				if l.authenticated.Load() != 1 || l.channels.Load() != 1 {
+					t.Fatal("concurrent TCP streams must reuse the admitted channel")
 				}
 				for _, conn := range flows {
 					transfers.Go(func() {
@@ -316,10 +315,10 @@ func TestRelay(t *testing.T) {
 				if split {
 					want = append(want, "ssh-udp")
 				}
-				l.check(t, int32(len(want)), int32(len(want)), 3)
+				l.check(t, int32(len(want)), int32(len(want)), 2)
 				mu.Lock()
 				defer mu.Unlock()
-				if observed && (!slices.Equal(physical, want) || !slices.Equal(logical, []string{"main", "parallel", "udp"})) {
+				if observed && (!slices.Equal(physical, want) || !slices.Equal(logical, []string{"main", "udp"})) {
 					t.Fatal("wrong diagnostics", physical, logical)
 				}
 			})

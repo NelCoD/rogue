@@ -189,7 +189,21 @@ func (g *gateway) firewall() error {
 		g.policy.multi = true
 		g.policy.deny = append(g.policy.deny, netip.MustParsePrefix("10.253.240.0/22"))
 	}
-	_, err = command(g.policy.rules(), "nft", "-f", "-")
+	rules := g.policy.rules()
+	if g.sshGateway {
+		// In the dedicated bridge network only the host's loopback
+		// forwarder should be able to reach the TLS listener.
+		fields := strings.Fields(routes)
+		if len(fields) < 3 || fields[0] != "default" || fields[1] != "via" {
+			return errors.New("missing SSH bridge gateway")
+		}
+		host, parseErr := netip.ParseAddr(fields[2])
+		if parseErr != nil || !host.Is4() || !host.IsPrivate() {
+			return errors.New("expected a private SSH bridge gateway")
+		}
+		rules += fmt.Sprintf("add rule ip rogue_gateway input tcp dport 4433 ip saddr != %s drop\n", host)
+	}
+	_, err = command(rules, "nft", "-f", "-")
 	return err
 }
 

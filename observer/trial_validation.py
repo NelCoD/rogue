@@ -108,13 +108,14 @@ def cycle_summary(cycle, opening, trace, first_window):
             inbound = inbound_prefix(first_window, f['connection'])
         links.append(dict(role=role, inbound=inbound,
                           **{k: f.get(k) for k in ('connection', 'syn_ms', 'before_ready', 'client_state',
-                                                    'complete', 'version_conflict',
+                                                    'complete', 'version_conflict', 'protocol',
                                                     'server_state', 'offers_h2', 'sni', 'selected_tls')}))
     timing = {k: cycle.get(k) for k in ('id', 'state', 'restored', 'route_verified', 'pause_ms', 'ready_ms',
                                         'verified_ms', 'guard', 'capture')}
     return dict(**timing, time=datetime.fromtimestamp(cycle['utc']).astimezone().isoformat(timespec='seconds'),
                 coverage=opening.get('coverage'), first_syn_ms=opening.get('first_syn_ms'),
-                observed_before_ready=opening.get('observed', 0),
+                observed_before_ready=opening.get('tls_observed', opening.get('observed', 0)),
+                ssh_before_ready=opening.get('ssh_observed', 0),
                 visits=visits, failed_visits=failed, opening_capture=(cycle.get('opening') or {}).get('capture'),
                 hash_test=held_out('browser-'+cycle['id']), sites=sites, links=links,
                 web_reasons=dict(reason_counts),
@@ -204,11 +205,12 @@ def evidence(w):
                 matched=sum(bool(f['role']) for f in links),
                 inbound_segments=segment_totals(links),
                 observed_before_ready=sum(r['observed_before_ready'] for r in openings),
+                ssh_before_ready=sum(r.get('ssh_before_ready', 0) for r in openings),
                 version_conflicts=sum(bool(f['version_conflict']) for f in links),
                 later=sum(f['before_ready'] is False for f in links),
                 sni_absent=sum(f['sni'] is False for f in links),
                 sni_present=sum(f['sni'] is True for f in links),
-                sni_unknown=sum(f['sni'] is None for f in links),
+                sni_unknown=sum(f['sni'] is None and f.get('protocol') != 'ssh' for f in links),
                 h2_offered=sum(f['offers_h2'] is True for f in links),
                 tls13=sum(f['selected_tls']=='1.3' for f in links),
                 web=w['admission']['total']['web'], accepted_web=eligible,
@@ -551,7 +553,8 @@ def view_evidence(w):
              '', f"В наблюдаемых открытиях видно TCP — {e['tcp']}, из них после готовности — {e['later']}. "
              f"Оба Hello разобраны в {e['parsed_hello_pairs']}, условиям проверки пары соответствуют {e['hello_pairs']}. "
              f"До готовности службы видны SYN и начало ServerHello в "
-             f"{e['observed_before_ready']}. Сопоставлено ролей — {e['matched']}. "
+             f"{e['observed_before_ready']}. До готовности видны оба заголовка KEXINIT SSH "
+             f"в {e['ssh_before_ready']}. Сопоставлено ролей — {e['matched']}. "
              f"SNI видно в {e['sni_present']}, отсутствует в {e['sni_absent']}, неизвестно в {e['sni_unknown']}. "
              f"Предложение h2 видно в {e['h2_offered']}, выбор TLS 1.3 в {e['tls13']}. "
              f"Противоречий в версиях TLS — {e['version_conflicts']}."]
@@ -613,7 +616,8 @@ def view_evidence(w):
 
 
 def markdown(data):
-    from trial_markdown import VALIDATION_HEADER, table, value
+    from trial_markdown import table, value
+    from trial_store import VALIDATION_HEADER
     w = data['windows']
     a = w['admission']
     lines = [VALIDATION_HEADER, '# Observer · проверка длины окна', '',
@@ -672,10 +676,10 @@ def markdown(data):
 
 
 def publish(store):
-    from trial_markdown import VALIDATION_HEADER, write_report
+    from trial_store import VALIDATION_HEADER
     result = dict(version=1, generated=datetime.now().astimezone().strftime('%d.%m.%Y %H:%M:%S %z'),
                   windows=local(store), lab=laboratory())
-    write_report(store.validation_path, VALIDATION_HEADER, markdown(result))
+    store.publish_report(store.validation_path, VALIDATION_HEADER, markdown(result))
     return result
 
 
