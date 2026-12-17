@@ -13,8 +13,17 @@ import (
 )
 
 type uplink struct {
-	LUID winipcfg.LUID
-	Hop  netip.Addr
+	LUID  winipcfg.LUID
+	Index uint32
+	Hop   netip.Addr
+}
+
+func currentUplink(tun winipcfg.LUID) (uplink, error) {
+	rows, err := winipcfg.GetIPForwardTable2(windows.AF_INET)
+	if err != nil {
+		return uplink{}, err
+	}
+	return pickUplink(rows, tun)
 }
 
 func pickUplink(rows []winipcfg.MibIPforwardRow2, tun winipcfg.LUID) (uplink, error) {
@@ -40,7 +49,7 @@ func pickUplink(rows []winipcfg.MibIPforwardRow2, tun winipcfg.LUID) (uplink, er
 		}
 		metric := uint64(ip.Metric) + uint64(r.Metric)
 		if best.LUID == 0 || metric < cost || (metric == cost && r.InterfaceLUID < best.LUID) {
-			best = uplink{r.InterfaceLUID, r.NextHop.Addr()}
+			best = uplink{r.InterfaceLUID, iface.InterfaceIndex, r.NextHop.Addr()}
 			cost = metric
 		}
 	}
@@ -84,11 +93,7 @@ func (d *directSession) close() error {
 }
 
 func (d *directSession) sync(ctx context.Context) error {
-	rows, err := winipcfg.GetIPForwardTable2(windows.AF_INET)
-	if err != nil {
-		return err
-	}
-	path, pathErr := pickUplink(rows, d.tun)
+	path, pathErr := currentUplink(d.tun)
 	if pathErr == nil && path == d.path && d.bridge != nil {
 		return nil
 	}
@@ -97,10 +102,6 @@ func (d *directSession) sync(ctx context.Context) error {
 	}
 	if pathErr != nil {
 		return pathErr
-	}
-	iface, err := path.LUID.Interface()
-	if err != nil {
-		return err
 	}
 	var h windows.Handle
 	if len(d.plan.ranges) > 0 {
@@ -118,7 +119,8 @@ func (d *directSession) sync(ctx context.Context) error {
 		}
 		d.sshGuard = sshGuard
 	}
-	d.bridge, err = newDirectBridge(ctx, d.dev, d.plan, iface.InterfaceIndex, d.metrics)
+	var err error
+	d.bridge, err = newDirectBridge(ctx, d.dev, d.plan, path.Index, d.metrics)
 	if err != nil {
 		return errors.Join(err, d.close())
 	}

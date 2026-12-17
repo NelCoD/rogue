@@ -3,6 +3,8 @@ from collections import defaultdict
 
 from traffic_detection.classify import DIRECTIONS
 from tls_start import Opening
+from traffic_detection.hello import ClientHello, ServerHello
+from traffic_detection.tspu import RateModel
 
 SYN, FIN, RST, ACK = 2, 1, 4, 16
 MAX_RANGES = 32
@@ -131,13 +133,17 @@ class Sequence:
 class Progress:
     """One observed connection. Only summary fields leave the worker."""
 
-    def __init__(self, now, number=None):
+    def __init__(self, now, number=None, name_groups=None):
         self.start = now
         self.number = number
         self.last_seen = now
         self.late = 0
         self.token = object()
         self.opening = None
+        self.hello = self.server_hello = None
+        self.name_groups = name_groups
+        self.first_segment = None
+        self.rates = (RateModel(), RateModel())
         self.syn_time = self.syn_seq = self.rtt = self.closed = None
         self.syns = self.count = 0
         self.payload = [0, 0]
@@ -222,12 +228,24 @@ class Progress:
             paired = self.rtt = (now - self.syn_time) / 1e6
             if seq is not None:
                 self.opening = Opening(self.syn_seq, seq)
+                self.hello = ClientHello(self.syn_seq + 1, self.name_groups)
+                self.server_hello = ServerHello(seq + 1)
         if size:
+            if (self.opening and not side and not self.payload[0] and not unknown
+                    and seq == (self.syn_seq + 1) & 0xffffffff and not flags & (SYN | RST)
+                    and size <= 1460):
+                self.first_segment = size
             self.add_payload(side, size, now)
             if self.opening and frame is not None and not flags & RST and self.closed is None:
                 self.opening.observe(side, seq + bool(flags & SYN), frame, offset, size, elapsed)
+                hello = self.server_hello if side else self.hello
+                hello.feed(seq + bool(flags & SYN), frame, offset, size, elapsed)
             if seq is not None and not unknown:
-                self.sequences[side].add(seq + bool(flags & SYN), size, elapsed)
+                direction = self.sequences[side]
+                before = direction.unique
+                direction.add(seq + bool(flags & SYN), size, elapsed)
+                if direction.valid and direction.unique > before:
+                    self.rates[side].add(direction.unique - before, elapsed)
         if unknown:
             self.approximate = True
             self.sequences[side].valid = False
@@ -253,6 +271,11 @@ class Progress:
                     syn_rtt_ms=None if self.rtt is None else round(self.rtt, 3),
                     age_ms=None if legacy else ms(end - self.start),
                     tls=self.opening.report(self.payload) if self.opening else None,
+                    hello_features=self.hello.report() if self.hello else None,
+                    server_features=self.server_hello.report() if self.server_hello else None,
+                    first_segment=self.first_segment,
+                    rate_model=None if legacy else [r.report() if s.valid else None
+                                                     for r, s in zip(self.rates, self.sequences)],
                     continued=continued, legacy=legacy,
                     limited=limited, approximate=self.approximate, payload=self.payload.copy(),
                     first_ms=self.first.copy(), last_ms=self.last.copy(), fin_ms=self.fin.copy(),

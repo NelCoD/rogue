@@ -112,7 +112,14 @@ def tls_lines(tcp):
     return lines
 
 
-def opening_line(t):
+def opening_line(t, client=None, server=None):
+    client, server = client or {}, server or {}
+    if client.get('state') == 'parsed':
+        t = dict(t, client='client', client_ms=t.get('client_ms') if t.get('client_ms') is not None
+                 else client.get('at_ms'), server_name_extension=client['sni'])
+    if server.get('state') in ('parsed', 'retry'):
+        t = dict(t, server='server', reply_ms=t.get('reply_ms') if t.get('reply_ms') is not None
+                 else server.get('at_ms'))
     if t['client'] != 'client':
         if t['client'] in ('partial', 'fragment', 'conflict'):
             return 'Начало TLS не определено. Недостаточно согласованных байтов заголовка.'
@@ -121,6 +128,8 @@ def opening_line(t):
     parts = [f"ClientHello ↑ {t['client_ms']} мс"]
     if t['server'] in ('server', 'alert'):
         name = 'ServerHello' if t['server'] == 'server' else 'TLS Alert'
+        if server.get('state') == 'retry':
+            name = 'HelloRetryRequest'
         parts.append(f"{name} ↓ {t['reply_ms']} мс")
         if t['delay_ms'] is not None:
             parts.append(f"между ними {t['delay_ms']} мс")
@@ -131,6 +140,14 @@ def opening_line(t):
     else:
         parts.append('входящий заголовок не разобран')
     parts.append('расширение SNI  ' + extension)
+    if client.get('state') == 'parsed':
+        parts.append(f"полный ClientHello {client['hello_bytes']} Б")
+        if client['offers_h2']:
+            parts.append('предложен h2')
+        if client['ech_extension']:
+            parts.append('видно расширение ECH')
+    if server.get('state') == 'parsed' and server.get('version'):
+        parts.append(f"сервер выбрал TLS {server['version']}")
     return ' · '.join(parts)
 
 
@@ -244,7 +261,7 @@ def flow_lines(fid, r):
             jitter = f"{probe['variation_ns']/probe['pairs']/1e6:.2f} мс" if probe['pairs'] else '—'
             lines.append(f"        Данные ↑ → ACK · RTT {probe['sum_ns']/probe['count']/1e6:.2f} мс"
                          f" · n {probe['count']} · джиттер {jitter} · пар {probe['pairs']}")
-    if r.get('tls') and (line := opening_line(r['tls'])):
+    if r.get('tls') and (line := opening_line(r['tls'], r.get('hello_features'), r.get('server_features'))):
         lines.append('        ' + line)
     flags = []
     for name in ('fin', 'rst'):

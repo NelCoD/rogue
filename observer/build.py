@@ -1,5 +1,6 @@
 """Build a portable directory with a Windows GUI and a ZIP for distribution."""
 from pathlib import Path
+import hashlib
 import math
 import os
 import shutil
@@ -64,8 +65,29 @@ def build(dist=DIST, *, guest=False):
     exe = dist / 'Observer/Observer.exe'
     subprocess.run([exe, '--self-test'], cwd=dist, check=True, timeout=45,
                    creationflags=subprocess.CREATE_NO_WINDOW)
-    shutil.make_archive(str(dist / 'Observer-windows-x64'), 'zip', dist, 'Observer')
+    # Keep the CLI console and the GUI bootloaders independent. The elevated
+    # worker uses the same onedir executable as its caller.
+    subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--noupx',
+                    '--log-level', 'WARN', '--console', '--name', 'ObserverCLI',
+                    '--collect-submodules', 'dns.rdtypes',
+                    '--icon', str(WORK / 'Observer.ico'),
+                    '--specpath', str(WORK), '--workpath', str(WORK / 'obj'),
+                    '--distpath', str(dist/'Observer'),
+                    '--add-data', f'{HERE / "traffic_detection/references.json"}:traffic_detection',
+                    '--add-data', f'{HERE / "traffic_detection/calibration.json.gz"}:traffic_detection',
+                    '--add-data', f'{HERE / "tests/validation.json.gz"}:tests', str(HERE / 'trial.py')],
+                   cwd=HERE, env=env, check=True)
+    cli = dist / 'Observer/ObserverCLI/ObserverCLI.exe'
+    subprocess.run([cli, 'self-test'], cwd=dist, check=True, timeout=45,
+                   creationflags=subprocess.CREATE_NO_WINDOW)
+    for doc in ('README.md', 'TSPU.md', 'VALIDATION.md'):
+        shutil.copyfile(HERE / doc, dist / 'Observer' / doc)
+    archive = Path(shutil.make_archive(str(dist / 'Observer-windows-x64'), 'zip', dist, 'Observer'))
+    with archive.open('rb') as file:
+        digest = hashlib.file_digest(file, 'sha256').hexdigest()
+    archive.with_suffix('.zip.sha256').write_text(f'{digest}  {archive.name}\n', encoding='ascii')
     print(exe)
+    print(cli)
 
 
 if __name__ == '__main__':

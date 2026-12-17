@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -26,6 +27,7 @@ type Settings struct {
 
 type importProfile struct {
 	Settings
+	SSH *SSHProfile `json:"ssh,omitempty"`
 	// Old JSON profiles may specify either value. UDP is always separate.
 	LegacySeparateUDP bool   `json:"separate_udp,omitempty"`
 	CA                string `json:"ca"`
@@ -35,10 +37,37 @@ type importProfile struct {
 
 type Identity struct {
 	Settings
+	SSH          *SSHProfile `json:"ssh,omitempty"`
 	Registration *Enrollment `json:"registration,omitempty"`
 	CA           []byte
 	Certificate  []byte
 	PrivateKey   []byte
+}
+
+// For SSH the public Endpoint/Port is the physical SSH socket, which is
+// also the sole service exception in Windows. The inner TLS name is unchanged.
+type SSHProfile struct {
+	User        string
+	HostKey     []byte // Ed25519 public key, raw 32 bytes
+	Seed        []byte // separate Ed25519 device key seed
+	GatewayPort uint16
+}
+
+var sshUser = regexp.MustCompile("^[a-z_][a-z0-9_-]{0,31}$")
+
+func (id *Identity) Validate() error {
+	if p := id.SSH; p != nil && (id.Registration != nil || !sshUser.MatchString(p.User) || p.User == "root" ||
+		len(p.HostKey) != 32 || len(p.Seed) != 32 || p.GatewayPort == 0 || id.Port == 0 || id.Port == p.GatewayPort) {
+		return ErrInvalidProfile
+	}
+	return id.Settings.Validate()
+}
+
+func (id *Identity) ClearKeys() {
+	clear(id.PrivateKey)
+	if id.SSH != nil {
+		clear(id.SSH.Seed)
+	}
 }
 
 // Labels are visible in the profile list and deletion dialog. Keep them short
@@ -109,6 +138,9 @@ func LoadImport(path string) (*Identity, error) {
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&p); err != nil {
 		return nil, errors.New("invalid profile JSON")
+	}
+	if p.SSH != nil {
+		return nil, errors.New("use the dedicated SSH profile importer")
 	}
 	if dec.Decode(new(any)) != io.EOF {
 		return nil, errors.New("unexpected data after profile")

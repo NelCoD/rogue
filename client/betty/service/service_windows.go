@@ -36,6 +36,8 @@ type response struct {
 	Error        string        `json:"error,omitempty"`
 	CommandError string        `json:"commandError,omitempty"`
 	Profiles     []profileCard `json:"profiles,omitempty"`
+	WiFi         wifiStatus    `json:"wifi"`
+	Dials        *dialSnapshot `json:"observerV1,omitempty"`
 }
 
 type controller struct {
@@ -54,6 +56,9 @@ func (c *controller) collect() {
 	select {
 	case err := <-c.done:
 		c.done, c.cancel = nil, nil
+		if c.installation != nil {
+			c.dials = nil
+		}
 		if errors.Is(err, context.DeadlineExceeded) {
 			c.lastError = "Нет связи со шлюзом. VPN отключён, трафик идёт напрямую."
 		} else if err != nil {
@@ -69,6 +74,7 @@ func (c *controller) stop() error {
 		select {
 		case <-c.done:
 			c.done, c.cancel = nil, nil
+			c.dials = nil
 		case <-time.After(25 * time.Second):
 			return errors.New("Туннель ещё завершается")
 		}
@@ -87,6 +93,16 @@ func (c *controller) act(req request) error {
 		return nil
 	case "disconnect":
 		return c.stop()
+	case "wifi-stop":
+		return c.wifi.change(req.Action, "")
+	case "wifi-start", "wifi-password":
+		if c.done == nil || !c.readStatus().connected {
+			return errors.New("Сначала подключите Betty")
+		}
+		if blocks, err := c.policy(0); err != nil || blocks != allBlocks {
+			return errors.New("Не удалось проверить защиту Betty")
+		}
+		return c.wifi.change(req.Action, req.Value)
 	}
 	if c.done != nil {
 		return errors.New("Сначала отключите VPN")
@@ -98,6 +114,7 @@ func (c *controller) act(req request) error {
 			mode = "ru-direct"
 		}
 		c.setStatus(tunnelStatus{})
+		c.dials = &dialHistory{}
 		ctx, cancel := context.WithCancelCause(context.Background())
 		c.cancel = cancel
 		c.done = make(chan error, 1)
@@ -157,7 +174,10 @@ func (c *controller) handle(req request) response {
 	defer c.mu.Unlock()
 	err := c.act(req)
 	c.collect()
-	out := response{Direct: c.direct, State: "off", Running: c.done != nil, Error: c.lastError}
+	out := response{WiFi: c.wifi.snapshot(), Direct: c.direct, State: "off", Running: c.done != nil, Error: c.lastError}
+	if req.Action == "status" && req.Value == "observer-v1" && out.Running && c.dials != nil {
+		out.Dials = c.dials.snapshot()
+	}
 	blocks, checkErr := c.policy(0)
 	switch {
 	case checkErr != nil:
@@ -241,6 +261,19 @@ func (v vpnService) Execute(_ []string, changes <-chan svc.ChangeRequest, status
 	ctx, cancel := context.WithCancel(context.Background())
 	var workers sync.WaitGroup
 	workers.Go(func() { s.maintenance(ctx) })
+	// Keep tracking an owned hotspot even when the Flutter window is closed.
+	workers.Go(func() {
+		ticker := time.NewTicker(2 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				s.wifi.poll()
+			}
+		}
+	})
 	failed := make(chan struct{})
 	workers.Go(func() {
 		slots := make(chan struct{}, 8)

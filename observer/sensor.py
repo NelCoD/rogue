@@ -10,7 +10,8 @@ import threading
 from statistics import median
 
 from traffic_detection.classify import DIRECTIONS
-from traffic_detection.udp import UdpHandshakeEvidence, udp_handshake
+from traffic_detection.hello import NameGroups
+from traffic_detection.udp import PAIR_WINDOW_NS, UdpHandshakeEvidence, udp_handshake, quic_initial
 from repetitions import describe, rollup
 from tcp_progress import Progress
 
@@ -18,7 +19,7 @@ INTERVAL = 60
 MAX_FLOWS = 512
 SAMPLES = 96
 MAX_SAMPLES = 12288
-SENSOR_VERSION = 4
+SENSOR_VERSION = 6
 ADAPTERS = ('unknown', 'physical', 'virtual')
 PURPOSES = ('general', 'gateway', 'applications')
 
@@ -62,12 +63,23 @@ class Flow:
     limited: bool = False
     samples: int = 0
     udp: UdpHandshakeEvidence = field(default_factory=UdpHandshakeEvidence)
+    udp_all: UdpHandshakeEvidence | None = None
+    datagrams: int = 0
+    outgoing: int = 0
+    quic: Counter = field(default_factory=Counter)
+    activity: dict = field(default_factory=dict)
     pending: dict = field(default_factory=dict)
 
     def metadata(self, now, start):
         row = dict(flow_id=self.number, transport=self.proto)
+        if self.activity:
+            row['activity'] = [[i, *values] for i, values in sorted(self.activity.items())]
         if self.proto == 'udp':
             row['udp_handshakes'] = self.udp.report(self.samples, 'unverified')
+            row['quic_initial'] = dict(self.quic)
+            if self.udp_all:
+                row['udp_observation'] = dict(self.udp_all.report(self.datagrams, 'unverified'),
+                                              packets=self.datagrams, outgoing=self.outgoing)
         else:
             row['tcp_progress'] = self.tcp.report(now, continued=self.continued, limited=self.limited)
             row['tcp_progress']['origin_ms'] = round((self.tcp.start - start)/1e6, 3)
@@ -77,7 +89,8 @@ class Flow:
 class Window:
     """One minute. Active TCP state and bounded attempt groups stay in memory."""
 
-    def __init__(self, address, peer='', *, start=None, adapter='unknown', purpose='general', run=None):
+    def __init__(self, address, peer='', *, start=None, adapter='unknown', purpose='general', run=None,
+                 tcp_port=None, previous_ports=()):
         if adapter not in ADAPTERS or purpose not in PURPOSES:
             raise ValueError('Неизвестный тип наблюдения')
         self.adapter, self.purpose = adapter, purpose
@@ -85,10 +98,17 @@ class Window:
         self.serial = 0
         self.local = socket.inet_aton(address)
         self.only = socket.inet_aton(peer) if peer else None
+        self.tcp_port = tcp_port
+        # In a reconnection trial the old session may send FIN, RST and
+        # delayed data after the command. Do not mix it into the new session.
+        self.previous_ports = set(previous_ports)
+        self.name_groups = NameGroups() if peer and purpose == 'gateway' else None
         self.start = time.monotonic_ns() if start is None else start
         self.utc = time.time()
         self.by_tuple = {}
+        self.tcp_links = {}  # Transient only. A later SYN can reuse and replace by_tuple.
         self.previous = {}
+        self.previous_udp = {}
         self.closed = {}
         self.cohorts = ()
         self.groups = {}
@@ -105,9 +125,11 @@ class Window:
 
     def rotate(self, now):
         win = Window(socket.inet_ntoa(self.local), socket.inet_ntoa(self.only) if self.only else '',
-                     start=now, adapter=self.adapter, purpose=self.purpose, run=self.run)
+                     start=now, adapter=self.adapter, purpose=self.purpose, run=self.run,
+                     tcp_port=self.tcp_port, previous_ports=self.previous_ports)
         win.utc = self.utc + (now - self.start) / 1e9
         win.serial = self.serial
+        win.name_groups = self.name_groups
         if not (self.missed or self.global_error):
             # Keep closed tuples separately for stragglers. Only the filtered
             # gateway view bridges silent minutes. Both caches are bounded.
@@ -121,6 +143,12 @@ class Window:
                 if key[0] not in self.affected and len(cache) < MAX_FLOWS and now-since <= 180_000_000_000:
                     cache[key] = tcp
             win.cohorts = self.repeated(now)[0]
+            for key, flow in self.by_tuple.items():
+                if flow.udp_all and key[0] not in self.affected:
+                    pending = {kind: item for kind, item in flow.udp_all.pending.items()
+                               if 0 <= now-item[1] <= PAIR_WINDOW_NS}
+                    if pending:
+                        win.previous_udp[key] = pending
         return win
 
     def repeated(self, now, peers=None):
@@ -189,8 +217,15 @@ class Window:
         if min(size, len(buf)) < offset + (20 if tcp else 8):
             return self.reject('short_tcp' if tcp else 'short_udp', remote)
         a, b = struct.unpack_from('!HH', buf, offset)
+        if self.tcp_port is not None and (not tcp or (a if incoming else b) != self.tcp_port):
+            return
         flags = buf[offset + 13] if tcp else 0
         if tcp:
+            local_port = b if incoming else a
+            if local_port in self.previous_ports:
+                if incoming or (flags & 0x17) != 2:
+                    return
+                self.previous_ports.remove(local_port)  # a fresh SYN can reuse the tuple
             header = (buf[offset + 12] >> 4) * 4
             if header < 20 or offset + header > min(size, len(buf)):
                 return self.reject('tcp_header', remote)
@@ -226,7 +261,12 @@ class Window:
                     flow.tcp.begin_window()
                 else:
                     self.serial += 1
-                    flow.tcp = Progress(self.start + elapsed, self.serial)
+                    flow.tcp = Progress(self.start + elapsed, self.serial, self.name_groups)
+                    if self.only and self.purpose == 'gateway' and self.tcp_port:
+                        self.tcp_links[self.serial] = local_port
+            elif self.only and self.purpose == 'gateway':
+                flow.udp_all = UdpHandshakeEvidence()
+                flow.udp_all.pending = self.previous_udp.pop(key, {})
             if remote not in self.groups:
                 self.groups[remote] = ([], [])
             self.groups[remote][0].append(flow)
@@ -253,10 +293,31 @@ class Window:
                 flow.pending[incoming] = current, size, offset + header, bucket, index, self.start + elapsed
 
         if tcp:
+            before = flow.tcp.sequences[incoming].unique
             rtt = flow.tcp.observe(incoming, flags, size - offset - header, self.start + elapsed,
                                    seq, ack, window, unknown, buf, offset + header)
+            new_bytes = flow.tcp.sequences[incoming].unique - before
             if rtt is not None:
                 self.rtt.append(rtt)
+        else:
+            new_bytes = size - offset - 8
+            if flow.udp_all or (flow.samples < SAMPLES and self.samples < MAX_SAMPLES):
+                data = buf[offset + 8:size]
+                direction = DIRECTIONS[incoming]
+                hint = udp_handshake(data, direction) if size <= len(buf) else None
+                if not incoming:
+                    version = quic_initial(data, new_bytes)
+                    if version:
+                        flow.quic[version] += 1
+                if flow.udp_all:
+                    flow.datagrams += 1
+                    flow.outgoing += 1 - incoming
+                    if size <= len(buf):
+                        flow.udp_all.observe(hint, direction, self.start + elapsed)
+        # Bound the time series to one value per direction per second. It
+        # continues past the 96-packet sample and excludes repeated TCP data.
+        if new_bytes and self.only and self.purpose == 'gateway':
+            flow.activity.setdefault(bucket, [0, 0])[incoming] += new_bytes
         if flow.samples >= SAMPLES or self.samples >= MAX_SAMPLES:
             flow.limited = True
             return
@@ -268,7 +329,8 @@ class Window:
                           tcp_flags=dict(syn=bool(flags & 2), ack=bool(flags & 16),
                                          fin=bool(flags & 1), rst=bool(flags & 4)))
         elif size <= len(buf):
-            flow.udp.observe(udp_handshake(buf[offset + 8:size], direction), direction, elapsed)
+            # Preserve the old v1/v2 classifier's sample-scoped evidence.
+            flow.udp.observe(hint, direction, elapsed)
         self.samples += 1
         flow.samples += 1
         samples.append(packet)
@@ -298,7 +360,8 @@ class Window:
         return data
 
 
-def collect(address, peer, stop, send, *, adapter_name=None, purpose='general'):
+def collect(address, peer, stop, send, *, adapter_name=None, purpose='general', tcp_port=None,
+            prefix=256, previous_ports=(), reveal=False, link_ports=False):
     """The callbacks never enqueue raw packets or touch the UI."""
     import pktmon
 
@@ -308,8 +371,19 @@ def collect(address, peer, stop, send, *, adapter_name=None, purpose='general'):
         if pktmon.interface_identity(address)[0] != adapter_name:
             raise ValueError('Адаптер изменился. Обновите список.')
         adapter = pktmon.adapter_kind(adapter_name)
-    win = Window(address, peer, adapter=adapter, purpose=purpose)
+    win = Window(address, peer, adapter=adapter, purpose=purpose, tcp_port=tcp_port,
+                 previous_ports=previous_ports)
+    if reveal and peer and purpose == 'gateway' and tcp_port:
+        win.name_groups = NameGroups(reveal=True)
+    interval = 5 if previous_ports else INTERVAL
     tick = 0
+
+    def links():
+        # A separate, transient channel for the local Betty join. Never add a
+        # local port to a snapshot, even when the join is explicitly enabled.
+        if link_ports and purpose == 'gateway' and peer and tcp_port:
+            return list(win.tcp_links.items())
+        return []
 
     def consume(frame, missed, ns):
         with lock:
@@ -320,7 +394,8 @@ def collect(address, peer, stop, send, *, adapter_name=None, purpose='general'):
     ready = False
     failed = True
     try:
-        with pktmon.stream(address, consume) as errors:
+        options = {} if prefix == 256 else dict(prefix=prefix)
+        with pktmon.stream(address, consume, **options) as errors:
             ready = True
             send('ready', win.utc-win.start/1e9)
             while not stop.wait(.15):
@@ -331,16 +406,24 @@ def collect(address, peer, stop, send, *, adapter_name=None, purpose='general'):
                     second = (now - win.start) // 1_000_000_000
                     if second == tick:
                         continue
-                    final = second >= INTERVAL
+                    final = second >= interval
                     data = win.snapshot(now, detail=final or second % 5 == 0,
-                                        boundary='minute' if final else 'live')
+                                        boundary=('minute' if interval == INTERVAL else 'opening') if final else 'live')
                     if final:
+                        mapping = links()
                         win = win.rotate(now)
+                        interval = INTERVAL
                     tick = 0 if final else second
+                if final and mapping:
+                    send('links', mapping)
                 send('final' if final else 'tick', data)
         if errors:
             raise errors[0]
         failed = False
     finally:
         if ready:
+            if mapping := links():
+                send('links', mapping)
             send('final', win.snapshot(time.monotonic_ns(), failed=failed, boundary='stopped'))
+            if reveal and win.name_groups and win.name_groups.names:
+                send('names', win.name_groups.names)

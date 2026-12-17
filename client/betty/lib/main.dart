@@ -60,6 +60,7 @@ class _ClientState extends State<Client> {
       direct = true;
   int revision = 0;
   String? vpnError, actionError;
+  Map<String, dynamic>? wifi;
   Phase phase = Phase.loading;
   List<Map<String, dynamic>> profiles = [];
 
@@ -77,6 +78,7 @@ class _ClientState extends State<Client> {
   }
 
   void apply(Map<String, dynamic> data, {required bool withProfiles}) {
+    wifi = data['wifi'] as Map<String, dynamic>?;
     running = data['running'] == true;
     direct = data['direct'] == true;
     phase = Phase.values.byName(data['state']);
@@ -125,7 +127,8 @@ class _ClientState extends State<Client> {
       if (!mounted || name == 'export') return null;
       setState(() {
         apply(result, withProfiles: true);
-        if (name != 'add') actionError = result['commandError'];
+        if (name != 'add' && !name.startsWith('wifi-'))
+          actionError = result['commandError'];
       });
       return result['commandError'];
     } catch (_) {
@@ -224,6 +227,8 @@ class _ClientState extends State<Client> {
                               editable: !running && !busy && loaded,
                               direct: direct,
                               supportsDirect: widget.platform.supportsDirect,
+                              wifi: wifi,
+                              connected: loaded && running && phase == Phase.on,
                               error: actionError ?? vpnError,
                               command: command,
                               add: add,

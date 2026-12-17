@@ -16,8 +16,10 @@ import (
 type installation struct {
 	exe, data string
 	guard     *windows.DLL
+	wifi      wifiControl
 	statusMu  sync.RWMutex
 	status    tunnelStatus
+	dials     *dialHistory
 	ownerSID  string
 }
 

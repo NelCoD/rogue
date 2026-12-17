@@ -145,8 +145,9 @@ func TestSeparateMutualTLS(t *testing.T) {
 			w.Write([]byte(reply))
 		}), true)
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-		h := newWebTunnel(addr, cfg)
-		primary := newWebTunnel(addr, cfg)
+		g := Gateway{Address: addr, TLS: cfg}
+		h := g.tunnel("udp", Observer{})
+		primary := g.tunnel("main", Observer{})
 		main, err := primary.packets(ctx, "/packets", nil, nil)
 		if err != nil {
 			cancel()

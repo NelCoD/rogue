@@ -21,6 +21,7 @@ enum { PACKET4, PACKET6, TRANSPORT4, CONNECT4, COUNT };
 static const GUID luidField = {0x4cd62a49,0x59c3,0x4969,{0xb7,0xf3,0xbd,0xa5,0xd3,0x28,0x90,0xa4}};
 static const GUID ifIndex = {0x667fd755,0xd695,0x434a,{0x8a,0xf5,0xd3,0x83,0x5a,0x12,0x59,0xbc}};
 static const GUID ifType = {0xdaf8cd14,0xe09e,0x4c93,{0xa5,0xae,0xc5,0xc1,0x3b,0x73,0xff,0xca}};
+static const GUID localIP = {0xd9ee00de,0xc1ef,0x4617,{0xbf,0xe3,0xff,0xd8,0xf5,0xa0,0x89,0x57}};
 static const GUID remoteIP = {0xb235ae9a,0x1d64,0x49b8,{0xa4,0x4c,0x5f,0xf3,0xd9,0x09,0x50,0x45}};
 static const GUID protocol = {0x3971ef2b,0x623e,0x4f9a,{0x8c,0xb1,0x6e,0x79,0xb8,0x06,0xb9,0xa7}};
 static const GUID remotePort = {0xc35a604d,0xd22b,0x4e1a,{0x91,0xb4,0x68,0xf6,0x74,0xee,0x67,0x4b}};
@@ -178,6 +179,48 @@ cleanup:
 }
 
 __declspec(dllexport) DWORD WINAPI GuardClose(HANDLE engine) { return FwpmEngineClose0(engine); }
+
+// ICS sends offers from the private gateway to clients that do not yet
+// have a lease. Match the private Wi-Fi interface and actual gateway, never
+// a physical uplink. The packet layer lacks ports. Both upper layers check
+// them independently. GuardSession already covers limited broadcast at IP.
+__declspec(dllexport) DWORD WINAPI GuardHotspot(UINT64 luid, UINT32 gateway, HANDLE *result) {
+    if (!luid || !result || (gateway & 255) != 1 ||
+        ((gateway >> 24) != 10 && (gateway >> 20) != 0xac1 && (gateway >> 16) != 0xc0a8))
+        return ERROR_INVALID_PARAMETER;
+    HANDLE engine = NULL;
+    DWORD err = openEngine(TRUE, &engine);
+    if (err) return err;
+    err = FwpmTransactionBegin0(engine, 0);
+    if (err) { FwpmEngineClose0(engine); return err; }
+    FWP_V4_ADDR_AND_MASK subnet = {gateway & 0xffffff00u, 0xffffff00u};
+    FWPM_FILTER_CONDITION0 v[] = {
+        number(luidField, FWP_UINT64, 0), number(localIP, FWP_UINT32, gateway),
+        number(remoteIP, FWP_V4_ADDR_MASK, 0), number(protocol, FWP_UINT8, IPPROTO_UDP),
+        number(localPort, FWP_UINT16, 67), number(remotePort, FWP_UINT16, 68)
+    };
+    v[0].conditionValue.uint64 = &luid;
+    v[2].conditionValue.v4AddrMask = &subnet;
+    err = addRule(engine, PACKET4, v, 3);
+    for (unsigned layer = TRANSPORT4; !err && layer <= CONNECT4; ++layer) {
+        v[3].conditionValue.uint8 = IPPROTO_UDP;
+        v[4].conditionValue.uint16 = 67;
+        err = addRule(engine, layer, v, 6);
+        FWPM_FILTER_CONDITION0 local = v[2];
+        v[2] = number(remoteIP, FWP_UINT32, INADDR_BROADCAST);
+        if (!err) err = addRule(engine, layer, v, 6);
+        v[2] = local;
+        v[4].conditionValue.uint16 = 53;
+        if (!err) err = addRule(engine, layer, v, 5);
+        v[3].conditionValue.uint8 = IPPROTO_TCP;
+        if (!err) err = addRule(engine, layer, v, 5);
+    }
+    if (!err) err = FwpmTransactionCommit0(engine);
+    else FwpmTransactionAbort0(engine);
+    if (err) FwpmEngineClose0(engine);
+    else *result = engine;
+    return err;
+}
 
 #ifdef BETTY_SSH
 // Only the private SSH build exports this entry point. The packet layer

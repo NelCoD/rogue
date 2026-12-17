@@ -1,0 +1,114 @@
+// Single-device enrollment helper, run only from the read-only lab DVD.
+package main
+
+import (
+	"bufio"
+	"context"
+	"crypto/ecdsa"
+	"crypto/ed25519"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/base64"
+	"encoding/json"
+	"encoding/pem"
+	"fmt"
+	"math/big"
+	"net/netip"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/Microsoft/go-winio"
+	"golang.org/x/crypto/ssh"
+	"rogue.local/core"
+	"rogue.local/sshtransport"
+)
+
+type result struct {
+	State, Error, CommandError string
+	Direct, Running            bool
+	Profiles                   []struct{ Name, RouteHint string }
+}
+
+func require(ok bool, label string) {
+	if !ok {
+		fmt.Println("FAIL", label)
+		os.Exit(1)
+	}
+}
+func call(action, value string) result {
+	timeout := 5 * time.Second
+	p, e := winio.DialPipe(`\\.\pipe\BettyVPN.v1`, &timeout)
+	require(e == nil, "service pipe")
+	defer p.Close()
+	p.SetDeadline(time.Now().Add(10 * time.Second))
+	require(json.NewEncoder(p).Encode(map[string]string{"Action": action, "Value": value}) == nil, "service request")
+	var out result
+	require(json.NewDecoder(p).Decode(&out) == nil, "service response")
+	require(out.Error == "" && out.CommandError == "", "service "+action)
+	return out
+}
+func main() {
+	require(os.Getenv("COMPUTERNAME") == "NEON-LAB" && os.Getenv("USERNAME") == "Lab", "guest")
+	out := call("profiles", "")
+	require(!out.Running && len(out.Profiles) == 0, "clean service")
+	if len(os.Args) == 1 {
+		fmt.Println("PASS guest enrollment ready")
+		return
+	}
+	require(len(os.Args) == 3, "arguments")
+	raw := base64.StdEncoding
+	ip := netip.MustParseAddr(os.Args[1])
+	hostBytes, e := raw.DecodeString(os.Args[2])
+	require(e == nil, "host data")
+	host, e := ssh.ParsePublicKey(hostBytes)
+	require(e == nil && host.Type() == ssh.KeyAlgoED25519, "host pin")
+	pub, sk, e := ed25519.GenerateKey(rand.Reader)
+	require(e == nil, "device SSH key")
+	defer clear(sk)
+	public, e := ssh.NewPublicKey(pub)
+	require(e == nil, "public key")
+	signer, e := ssh.NewSignerFromKey(sk)
+	require(e == nil, "signer")
+	device, e := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require(e == nil, "device mTLS")
+	deadline := time.Date(2026, 12, 17, 21, 0, 0, 0, time.UTC)
+	require(time.Now().Before(deadline), "expired")
+	cert := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "Betty Lab Device"}, NotBefore: time.Now().Add(-time.Hour), NotAfter: deadline, KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}}
+	der, e := x509.CreateCertificate(rand.Reader, cert, cert, &device.PublicKey, device)
+	require(e == nil, "device cert")
+	pk, e := x509.MarshalPKCS8PrivateKey(device)
+	require(e == nil, "encode")
+	defer clear(pk)
+	fmt.Println("PUBLIC", raw.EncodeToString(public.Marshal()), raw.EncodeToString(der))
+	scanner := bufio.NewScanner(os.Stdin)
+	require(scanner.Scan(), "server reply")
+	fields := strings.Fields(scanner.Text())
+	require(len(fields) == 2 && fields[0] == "READY", "server status")
+	server, e := raw.DecodeString(fields[1])
+	require(e == nil, "gateway cert")
+	pemBlock := func(typ string, b []byte) []byte { return pem.EncodeToMemory(&pem.Block{Type: typ, Bytes: b}) }
+	id := core.Identity{Settings: core.Settings{Endpoint: ip, Port: 22, ServerName: "betty-pilot.test", Subnet: netip.MustParsePrefix("10.77.0.0/24"), DNS: netip.MustParseAddr("1.1.1.1"), ExitLocation: "Сербия", RouteHint: "SSH"},
+		CA: pemBlock("CERTIFICATE", server), Certificate: pemBlock("CERTIFICATE", der), PrivateKey: pemBlock("PRIVATE KEY", pk),
+		SSH: &core.SSHProfile{User: "bettypilot", GatewayPort: 4433, HostKey: hostBytes[len(hostBytes)-32:], Seed: sk.Seed()}}
+	defer id.ClearKeys()
+	tls, e := core.ClientTLS(id.ServerName, id.CA, id.Certificate, id.PrivateKey)
+	require(e == nil, "tls")
+	cfg := sshtransport.Config{Server: netip.AddrPortFrom(ip, 22), Gateway: netip.AddrPortFrom(ip, 4433), TLS: tls, Target: netip.MustParseAddrPort("127.0.0.1:4433"), User: id.SSH.User, HostKey: host, DeviceKey: signer}
+	link, e := core.EncodeProfile(&id)
+	require(e == nil, "encoding")
+	// Test the SSH key and real gateway before committing the profile.
+	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	defer cancel()
+	if err := cfg.CheckAdmission(ctx); err != nil {
+		fmt.Printf("FAIL admission %T\n", err)
+		return
+	}
+	fmt.Println("PASS SSH and Rogue admission")
+	call("direct", "full")
+	out = call("add", link)
+	require(!out.Running && !out.Direct && len(out.Profiles) == 1 && out.Profiles[0].RouteHint == "SSH" && out.Profiles[0].Name == "Сербия", "profile validation")
+	fmt.Println("ENROLLED")
+}

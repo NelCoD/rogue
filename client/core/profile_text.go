@@ -13,6 +13,7 @@ import (
 )
 
 const ProfilePrefix = "betty://v1/"
+const SSHProfilePrefix = "betty://ssh/v1/"
 const MaxProfileText = 384 << 10
 
 var ErrInvalidProfile = errors.New("invalid Betty profile")
@@ -23,7 +24,11 @@ func EncodeProfile(id *Identity) (string, error) {
 	if id.Registration != nil {
 		return "", errors.New("device enrollment cannot be exported")
 	}
-	p := importProfile{Settings: id.Settings, CA: string(id.CA), Certificate: string(id.Certificate), Key: string(id.PrivateKey)}
+	checked := *id
+	if err := checked.Validate(); err != nil {
+		return "", err
+	}
+	p := importProfile{Settings: checked.Settings, SSH: id.SSH, CA: string(id.CA), Certificate: string(id.Certificate), Key: string(id.PrivateKey)}
 	if err := p.Validate(); err != nil {
 		return "", err
 	}
@@ -36,7 +41,11 @@ func EncodeProfile(id *Identity) (string, error) {
 	}
 	defer clear(raw)
 	sum := sha256.Sum256(raw)
-	result := ProfilePrefix + base64.RawURLEncoding.EncodeToString(raw) + "." + hex.EncodeToString(sum[:8])
+	prefix := ProfilePrefix
+	if id.SSH != nil {
+		prefix = SSHProfilePrefix
+	}
+	result := prefix + base64.RawURLEncoding.EncodeToString(raw) + "." + hex.EncodeToString(sum[:8])
 	if len(result) > MaxProfileText {
 		return "", ErrInvalidProfile
 	}
@@ -45,10 +54,14 @@ func EncodeProfile(id *Identity) (string, error) {
 
 func ParseProfile(text string) (*Identity, error) {
 	text = strings.TrimSpace(text)
-	if len(text) > MaxProfileText || !strings.HasPrefix(text, ProfilePrefix) {
+	prefix := ProfilePrefix
+	if strings.HasPrefix(text, SSHProfilePrefix) {
+		prefix = SSHProfilePrefix
+	}
+	if len(text) > MaxProfileText || !strings.HasPrefix(text, prefix) {
 		return nil, ErrInvalidProfile
 	}
-	payload, checksum, ok := strings.Cut(text[len(ProfilePrefix):], ".")
+	payload, checksum, ok := strings.Cut(text[len(prefix):], ".")
 	if !ok || len(checksum) != 16 {
 		return nil, ErrInvalidProfile
 	}
@@ -61,7 +74,7 @@ func ParseProfile(text string) (*Identity, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	var p importProfile
-	if dec.Decode(&p) != nil || dec.Decode(new(any)) != io.EOF || p.Validate() != nil {
+	if dec.Decode(&p) != nil || dec.Decode(new(any)) != io.EOF || (p.SSH != nil) != (prefix == SSHProfilePrefix) {
 		return nil, ErrInvalidProfile
 	}
 	for _, pem := range []string{p.CA, p.Certificate, p.Key} {
@@ -69,9 +82,13 @@ func ParseProfile(text string) (*Identity, error) {
 			return nil, ErrInvalidProfile
 		}
 	}
-	id := &Identity{Settings: p.Settings, CA: []byte(p.CA), Certificate: []byte(p.Certificate), PrivateKey: []byte(p.Key)}
+	id := &Identity{Settings: p.Settings, SSH: p.SSH, CA: []byte(p.CA), Certificate: []byte(p.Certificate), PrivateKey: []byte(p.Key)}
+	if id.Validate() != nil {
+		id.ClearKeys()
+		return nil, ErrInvalidProfile
+	}
 	if _, err = ClientTLS(p.ServerName, id.CA, id.Certificate, id.PrivateKey); err != nil {
-		clear(id.PrivateKey)
+		id.ClearKeys()
 		return nil, ErrInvalidProfile
 	}
 	return id, nil
@@ -80,6 +97,10 @@ func ParseProfile(text string) (*Identity, error) {
 // Preserve the identifier of previously imported Windows profiles.
 func (id *Identity) ID() string {
 	h := sha256.New()
+	if p := id.SSH; p != nil {
+		fmt.Fprintf(h, "ssh-v1\x00%s\x00%d\x00", p.User, p.GatewayPort)
+		h.Write(p.HostKey)
+	}
 	fmt.Fprintf(h, "%s:%d\x00%s\x00", id.Endpoint, id.Port, id.ServerName)
 	h.Write(id.Certificate)
 	return hex.EncodeToString(h.Sum(nil))

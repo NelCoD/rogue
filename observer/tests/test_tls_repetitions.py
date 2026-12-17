@@ -24,12 +24,14 @@ def length(value):
     return len(value).to_bytes(2, 'big') + value
 
 
-def hello(server=False, name=b'private.example'):
+def hello(server=False, name=b'private.example', *, tls13=False):
     base = b'\x03\x03' + bytes(32) + b'\x00'
     if server:
         body = base + b'\x13\x01\x00\x00\x00'
     else:
         ext = b'\x00\x00' + length(length(b'\x00' + length(name))) if name else b''
+        if tls13:
+            ext += b'\x00\x2b' + length(b'\x04\x03\x04\x03\x03')
         body = base + b'\x00\x02\x13\x01\x01\x00' + length(ext)
     msg = bytes([2 if server else 1]) + len(body).to_bytes(3, 'big') + body
     return b'\x16\x03\x03' + length(msg)

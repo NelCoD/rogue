@@ -52,18 +52,32 @@ def profile(packets):
     return Profile(lengths, directions, timing)
 
 
+WEIGHTS = {'packet_sizes': .65, 'directions_and_count': .25, 'timing': .10}
+
+
+def errors(a, b):
+    sizes = {}
+    for side, (first, m), (other, n) in zip(('up', 'down'), a.sizes, b.sizes):
+        for i, (x, y) in enumerate(zip(first, other), 1):
+            sizes[side + str(i)] = min(1, abs(x - y) / 3)
+        sizes[side + '_median'] = min(1, abs(m - n) / 3)
+    return dict(packet_sizes=sizes,
+                directions_and_count={k: abs(x-y) for k, x, y in
+                                      zip(('share', 'turns', 'count'), a.directions, b.directions)},
+                timing={k: min(1, abs(x-y)/12) for k, x, y in zip(('gap', 'span'), a.times, b.times)})
+
+
 def distance(a, b):
-    length_errors = []
-    for (a_first, a_median), (b_first, b_median) in zip(a.sizes, b.sizes):
-        length_errors.extend(min(1, abs(x - y) / 3) for x, y in zip(a_first, b_first))
-        length_errors.append(min(1, abs(a_median - b_median) / 3))
-    parts = {
-        'packet_sizes': sum(length_errors) / len(length_errors),
-        'directions_and_count': sum(abs(x - y) for x, y in zip(a.directions, b.directions)) / 3,
-        'timing': sum(min(1, abs(x - y) / 12) for x, y in zip(a.times, b.times)) / 2,
-    }
-    total = .65 * parts['packet_sizes'] + .25 * parts['directions_and_count'] + .10 * parts['timing']
-    return total, parts
+    parts = {k: sum(v.values())/len(v) for k, v in errors(a, b).items()}
+    return sum(WEIGHTS[k]*v for k, v in parts.items()), parts
+
+
+def decision(tunnel, web):
+    if min(tunnel, web) > MAX_DISTANCE:
+        return 'inconclusive', 'outside_reference_range'
+    if tunnel == web or min(tunnel, web) > max(tunnel, web) * MARGIN_RATIO:
+        return 'inconclusive', 'overlapping_reference_classes'
+    return ('possible_tunnel' if tunnel < web else 'web_like'), 'matches_local_reference'
 
 
 def behavioral_evidence(transport, packets, references):
@@ -79,17 +93,9 @@ def behavioral_evidence(transport, packets, references):
             nearest[reference.kind] = (score, parts)
     if set(nearest) != {'tunnel', 'web'}:
         return {'verdict': 'inconclusive', 'reason': 'missing_reference_class'}
-    best, other = sorted(nearest, key=lambda kind: nearest[kind][0])
-    score, parts = nearest[best]
-    other_score = nearest[other][0]
-    verdict = 'inconclusive'
-    if score > MAX_DISTANCE:
-        reason = 'outside_reference_range'
-    elif score == other_score or score > other_score * MARGIN_RATIO:
-        reason = 'overlapping_reference_classes'
-    else:
-        reason = 'matches_local_reference'
-        verdict = 'possible_tunnel' if best == 'tunnel' else 'web_like'
+    best = min(nearest, key=lambda kind: nearest[kind][0])
+    _, parts = nearest[best]
+    verdict, reason = decision(nearest['tunnel'][0], nearest['web'][0])
     return {'verdict': verdict, 'reason': reason,
             'distances': {kind: round(value[0], 5) for kind, value in nearest.items()},
             'nearest_components': {name: round(value, 5) for name, value in parts.items()}}

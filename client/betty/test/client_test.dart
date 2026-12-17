@@ -19,10 +19,20 @@ class FakeVpn implements VpnPlatform {
   bool stoppedAfterError = false;
   int exports = 0;
   String? refreshed;
+  Map<String, dynamic>? wifi;
+  String? key;
 
   @override
   Future<Map<String, dynamic>> call(String action, [String value = '']) async {
     switch (action) {
+      case 'wifi-start':
+        if (value.isNotEmpty) key = value;
+        wifi = {'enabled': true, 'configured': true, 'clients': 1};
+      case 'wifi-stop':
+        wifi = {'enabled': false, 'configured': true, 'clients': 0};
+      case 'wifi-password':
+        key = value;
+        wifi!['configured'] = true;
       case 'add':
         profiles.insert(0, {
           'id': value,
@@ -46,6 +56,7 @@ class FakeVpn implements VpnPlatform {
     }
     return {
       'state': state,
+      if (wifi != null) 'wifi': Map<String, dynamic>.from(wifi!),
       'running': state != 'off' && !(state == 'error' && stoppedAfterError),
       'direct': direct,
       'profiles': profiles,
@@ -166,6 +177,57 @@ void main() {
     await tester.tap(find.text('Удалить'));
     await tester.pumpAndSettle();
     expect(vpn.profiles.map((p) => p['id']), ['relay', 'warsaw']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Windows hotspot uses its own switch and never echoes the key', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(440, 660);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final vpn = FakeVpn()
+      ..wifi = {'enabled': false, 'configured': false, 'clients': 0};
+    vpn.profiles.addAll([
+      for (final id in ['a', 'b', 'c']) {'name': 'Germany', 'id': id},
+    ]);
+    await tester.pumpWidget(Betty(platform: vpn));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder item) async {
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.byTooltip('Меню'));
+    final toggle = find.byType(Switch);
+    expect(tester.widget<Switch>(toggle).onChanged, isNull);
+    vpn.state = 'on';
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tap(toggle);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).obscureText,
+      isTrue,
+    );
+    await tester.enterText(find.byType(TextField), 'short');
+    await tap(find.text('Включить'));
+    expect(find.textContaining('От 8 до 63'), findsOneWidget);
+    expect(vpn.key, isNull);
+    await tester.enterText(find.byType(TextField), 'my pass 1234');
+    await tap(find.text('Включить'));
+    expect(vpn.key, 'my pass 1234');
+    expect(find.text('my pass 1234'), findsNothing);
+    expect(tester.widget<Switch>(toggle).value, isTrue);
+    expect(find.textContaining('Устройств 1'), findsOneWidget);
+    await tap(toggle);
+    await tap(find.byTooltip('Изменить пароль Wi-Fi'));
+    await tester.enterText(find.byType(TextField), 'new pass 123');
+    await tap(find.text('Сохранить'));
+    expect(vpn.key, 'new pass 123');
+    expect(tester.widget<Switch>(toggle).value, isFalse);
+    await tap(toggle);
+    expect(tester.widget<Switch>(toggle).value, isTrue);
+    expect(vpn.key, 'new pass 123');
     await tester.pumpWidget(const SizedBox());
   });
 

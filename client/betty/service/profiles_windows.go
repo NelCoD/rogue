@@ -17,9 +17,9 @@ type profileBook struct {
 }
 
 func (b *profileBook) clearKeys() {
-	clear(b.PrivateKey)
+	b.Identity.ClearKeys()
 	for i := range b.Others {
-		clear(b.Others[i].PrivateKey)
+		b.Others[i].ClearKeys()
 	}
 }
 
@@ -70,12 +70,13 @@ func (s *installation) load() (*core.Identity, error) {
 	}
 	active := b.Identity
 	b.PrivateKey = nil
+	b.SSH = nil
 	b.clearKeys()
 	return &active, nil
 }
 
 func (s *installation) storeIdentity(id *core.Identity) error {
-	defer clear(id.PrivateKey)
+	defer id.ClearKeys()
 	next := profileBook{Identity: *id}
 	prev, err := s.readProfiles()
 	if err == nil {
@@ -140,11 +141,18 @@ func (s *installation) cards() ([]profileCard, error) {
 	for _, id := range append([]core.Identity{b.Identity}, b.Others...) {
 		name := id.DisplayName()
 		byName[name] = append(byName[name], len(cards))
-		cards = append(cards, profileCard{ID: id.ID(), Name: name, RouteHint: id.RouteHint, Managed: id.Registration != nil})
+		hint := id.RouteHint
+		if id.SSH != nil {
+			hint = "SSH"
+		}
+		cards = append(cards, profileCard{ID: id.ID(), Name: name, RouteHint: hint, Managed: id.Registration != nil})
 	}
 	for _, group := range byName {
 		if len(group) == 1 {
-			cards[group[0]].RouteHint = ""
+			index := group[0]
+			if (index == 0 && b.SSH == nil) || (index > 0 && b.Others[index-1].SSH == nil) {
+				cards[index].RouteHint = ""
+			}
 			continue
 		}
 		// Selection moves a card to the front. Number indistinguishable routes
@@ -177,13 +185,13 @@ func (s *installation) removeProfile(key string) error {
 		if len(b.Others) == 0 {
 			return os.Remove(s.profilePath())
 		}
-		clear(b.PrivateKey)
+		b.Identity.ClearKeys()
 		b.Identity, b.Others = b.Others[0], b.Others[1:]
 		return s.saveProfiles(b)
 	}
 	for i, id := range b.Others {
 		if id.ID() == key {
-			clear(id.PrivateKey)
+			id.ClearKeys()
 			b.Others = append(b.Others[:i], b.Others[i+1:]...)
 			return s.saveProfiles(b)
 		}

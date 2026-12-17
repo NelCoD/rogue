@@ -58,3 +58,22 @@ func TestRateCancellation(t *testing.T) {
 		t.Fatal("read allowed")
 	}
 }
+
+func TestPaceDownloadOnly(t *testing.T) {
+	r := httptest.NewRequest("POST", "/streams", strings.NewReader("message"))
+	ctx, cancel := context.WithCancel(r.Context())
+	r = r.WithContext(ctx)
+	w := httptest.NewRecorder()
+	if PaceDownload(w, r, nil) != w {
+		t.Fatal("disabled download limit wrapped writer")
+	}
+	out := PaceDownload(w, r, rate.NewLimiter(1, 1))
+	cancel()
+	if n, err := out.Write([]byte("test")); n != 0 || err == nil || w.Body.Len() != 0 {
+		t.Fatal("write allowed after cancellation")
+	}
+	buf := make([]byte, 16)
+	if n, err := r.Body.Read(buf); err != nil || string(buf[:n]) != "message" {
+		t.Fatal("download limit affected upload")
+	}
+}

@@ -40,6 +40,7 @@ type gateway struct {
 	slot            uint8
 	feed            *access.Feed
 	limiter         *rate.Limiter
+	download        *rate.Limiter
 	limits, streams chan struct{}
 }
 
@@ -91,7 +92,14 @@ func load(dir string) (*gateway, error) {
 	if mode != "adaptive" && mode != "stock" && mode != "bounded" {
 		return nil, errors.New("invalid queue mode")
 	}
-	return &gateway{config: &tls.Config{Certificates: []tls.Certificate{pair}, ClientCAs: pool,
+	var download *rate.Limiter
+	if os.Getenv("BETTY_PILOT_TCP_50") == "1" {
+		if feed != nil || len(pin) != sha256.Size {
+			return nil, errors.New("pilot requires a single pinned owner")
+		}
+		download = rate.NewLimiter(50*125000, 64<<10)
+	}
+	return &gateway{download: download, config: &tls.Config{Certificates: []tls.Certificate{pair}, ClientCAs: pool,
 		ClientAuth: tls.RequireAndVerifyClientCert, MinVersion: tls.VersionTLS13, MaxVersion: tls.VersionTLS13,
 		SessionTicketsDisabled: true}, pin: pin, mode: mode, feed: feed,
 		dial: (&net.Dialer{Timeout: 8 * time.Second}).DialContext}, nil

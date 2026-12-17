@@ -92,6 +92,18 @@ def details(data, rows, logs, *, selected=None, tcp_only=False, repeats_only=Fal
              'Полнота захвата Windows неизвестна. Каждый узел оценивается отдельно.',
              'Метка отражает сходство с образцами и не предсказывает решение оператора.']
     lines.extend(report.window_summary(data, rows, nodes, patterns))
+    if data.get('adapter') == 'physical' and data.get('purpose') == 'gateway' and data.get('filtered'):
+        from traffic_detection.tspu import inspect
+        model = inspect([data])
+        c = model['counts']
+        if model['quality'] == 'local' and c.get('connections'):
+            lines.extend(['', 'Внешний канал   /   условная модель ТСПУ по видимым соединениям',
+                          'Состояние накопительное с начала наблюдения потока. Метки v1/v2 в модель не входят.',
+                          f"Без исходного SYN  {c.get('midstream', 0)} из {c['connections']}   ·   "
+                          f"полных ClientHello  {c.get('parsed', 0)}   ·   "
+                          f"видимых расширений SNI  {c.get('sni', 0)}",
+                          f"Свыше 16 КиБ уникальных данных ↓  {c.get('past_16k', 0)} из "
+                          f"{c.get('down_measured', 0)} доступных. Это проверка гипотезы о пределе на соединение."])
     lines.extend(analysis_text.mark_line(m) for m in data.get('marks', []))
     if logs:
         joint = correlation.join([data], logs, **(options or {}))
@@ -805,7 +817,8 @@ class App:
     def worker(self, name, local, peer, purpose):
         try:
             sensor.collect(local, peer, self.stop, lambda kind, data: self.events.put((kind, data)),
-                           adapter_name=name, purpose=purpose)
+                           adapter_name=name, purpose=purpose,
+                           prefix=2048 if peer and purpose == 'gateway' else 256)
         except Exception as exc:
             self.events.put(('error', str(exc)[:240]))
         finally:

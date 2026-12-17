@@ -263,5 +263,13 @@ func Pace(w http.ResponseWriter, r *http.Request, lim *rate.Limiter) http.Respon
 		return w
 	}
 	r.Body = pacedBody{r.Body, r.Context(), lim}
+	return PaceDownload(w, r, lim)
+}
+
+// PaceDownload applies only to responses on the supplied stream.
+func PaceDownload(w http.ResponseWriter, r *http.Request, lim *rate.Limiter) http.ResponseWriter {
+	if lim == nil {
+		return w
+	}
 	return pacedWriter{w, r.Context(), lim}
 }

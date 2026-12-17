@@ -81,7 +81,17 @@ func (c *packetConn) Write(p []byte) (int, error) {
 	return n, err
 }
 
+// Gateway keeps the HTTP authority and TLS identity independent of how
+// connections reach the gateway. A nil DialContext selects direct TCP.
+// A custom dialer owns its outer connections for one relay attempt.
+type Gateway struct {
+	Address     string
+	TLS         *tls.Config
+	DialContext func(ctx context.Context, role, network, address string) (net.Conn, error)
+}
+
 type webTunnel struct {
+	gateway   Gateway
 	transport *http.Transport
 	url       string
 	peer      tls.Certificate
@@ -108,6 +118,43 @@ type Observer struct {
 	BuildSHA256 string
 	Admitted    func(sessionID, peerBuild string)
 	UDPReady    func(time.Duration)
+	// Local only. Called once per successful outer TCP dial, before TLS.
+	// The port is a transient join key, never a peer address or a destination.
+	TCPConnected func(role string, started time.Time, elapsed time.Duration, localPort int)
+	// A multiplexed transport reports its physical TCP dials separately.
+	ChannelOpened func(role string, started time.Time, elapsed time.Duration)
+}
+
+// Always rebuild the hook from the original dialer. Clone copies the main
+// hook, which would otherwise double-count the dial or use the wrong role.
+func (g Gateway) setDialer(tr *http.Transport, role string, observer Observer) {
+	if g.DialContext != nil {
+		tr.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+			start := time.Now()
+			c, err := g.DialContext(ctx, role, network, addr)
+			if err == nil && observer.ChannelOpened != nil {
+				observer.ChannelOpened(role, start, time.Since(start))
+			}
+			return c, err
+		}
+		return
+	}
+	record := observer.TCPConnected
+	if record == nil {
+		tr.DialContext = nil
+		return
+	}
+	var dialer net.Dialer
+	tr.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		start := time.Now()
+		c, err := dialer.DialContext(ctx, network, addr)
+		if err == nil {
+			if local, ok := c.LocalAddr().(*net.TCPAddr); ok {
+				record(role, start, time.Since(start), local.Port)
+			}
+		}
+		return c, err
+	}
 }
 
 // Limit a single HTTP/2 body read, never the total number of bytes.
@@ -121,10 +168,10 @@ func (r flowReader) Read(dst []byte) (int, error) {
 	return r.source.Read(dst[:min(len(dst), r.limit)])
 }
 
-func newWebTunnel(address string, config *tls.Config) *webTunnel {
+func (g Gateway) tunnel(role string, observer Observer) *webTunnel {
 	protocols := new(http.Protocols)
 	protocols.SetHTTP2(true)
-	cfg := config.Clone()
+	cfg := g.TLS.Clone()
 	verify := cfg.VerifyConnection
 	cfg.VerifyConnection = func(state tls.ConnectionState) error {
 		if state.NegotiatedProtocol != "h2" {
@@ -135,15 +182,17 @@ func newWebTunnel(address string, config *tls.Config) *webTunnel {
 		}
 		return nil
 	}
-	return &webTunnel{transport: &http.Transport{TLSClientConfig: cfg, Protocols: protocols, MaxConnsPerHost: 1,
+	h := &webTunnel{transport: &http.Transport{TLSClientConfig: cfg, Protocols: protocols, MaxConnsPerHost: 1,
 		TLSHandshakeTimeout: 8 * time.Second, DisableCompression: true,
 		HTTP2: &http.HTTP2Config{SendPingTimeout: 30 * time.Second, PingTimeout: 15 * time.Second, WriteByteTimeout: 30 * time.Second,
 			MaxReceiveBufferPerConnection: 4<<20 - 1, MaxReceiveBufferPerStream: 4<<20 - 1}},
-		url: "https://" + address, flowLimit: legacyFlowLimit}
+		url: "https://" + g.Address, flowLimit: legacyFlowLimit, gateway: g, observer: observer}
+	g.setDialer(h.transport, role, observer)
+	return h
 }
 
-// Only a concurrent application connection needs a second TCP congestion
-// window. Never send the binding to a different server, even under the same CA.
+// Only a concurrent application connection needs a second HTTP/2 channel.
+// Never send the binding to a different server, even under the same CA.
 func (h *webTunnel) enableParallel(state *tls.ConnectionState) error {
 	key, err := state.ExportKeyingMaterial("EXPORTER-Rogue-flow-v1", nil, 32)
 	if err != nil {
@@ -151,6 +200,7 @@ func (h *webTunnel) enableParallel(state *tls.ConnectionState) error {
 	}
 	defer clear(key)
 	tr := h.transport.Clone()
+	h.gateway.setDialer(tr, "parallel", h.observer)
 	pinServer(tr.TLSClientConfig, state.PeerCertificates[0].Raw)
 	h.parallel = &webTunnel{transport: tr, url: h.url, proof: "Bearer " + base64.RawURLEncoding.EncodeToString(key)}
 	return nil
@@ -308,7 +358,11 @@ func (h *webTunnel) packets(parent context.Context, path string, token []byte, f
 
 // CheckAdmission verifies a profile against a gateway without starting a tunnel.
 func CheckAdmission(ctx context.Context, address string, config *tls.Config) error {
-	h := newWebTunnel(address, config)
+	return (Gateway{Address: address, TLS: config}).CheckAdmission(ctx)
+}
+
+func (g Gateway) CheckAdmission(ctx context.Context) error {
+	h := g.tunnel("main", Observer{})
 	defer h.transport.CloseIdleConnections()
 	c, err := h.packets(ctx, "/packets", nil, nil)
 	if c != nil {
@@ -322,11 +376,14 @@ func Relay(ctx context.Context, dev PacketDevice, address string, cfg *tls.Confi
 }
 
 func RelayWithObserver(ctx context.Context, dev PacketDevice, address string, cfg *tls.Config, ready func() error, observer Observer) error {
+	return (Gateway{Address: address, TLS: cfg}).Relay(ctx, dev, ready, observer)
+}
+
+func (g Gateway) Relay(ctx context.Context, dev PacketDevice, ready func() error, observer Observer) error {
 	if observer.Metrics == nil {
 		observer.Metrics = new(Metrics)
 	}
-	primary := newWebTunnel(address, cfg)
-	primary.observer = observer
+	primary := g.tunnel("main", observer)
 	defer primary.transport.CloseIdleConnections()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -369,7 +426,7 @@ func RelayWithObserver(ctx context.Context, dev PacketDevice, address string, cf
 			case <-q.offered:
 			}
 			started := time.Now()
-			aux := newWebTunnel(address, cfg)
+			aux := g.tunnel("udp", observer)
 			defer aux.transport.CloseIdleConnections()
 			channel, e := aux.packets(c, "/datagrams", q.token[:], &primary.peer)
 			if e != nil {

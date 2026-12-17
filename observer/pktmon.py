@@ -147,7 +147,7 @@ def ip_frame(data, kind):
 
 
 @contextmanager
-def stream(address, consume):
+def stream(address, consume, *, prefix=256):
     dll = api()
     identity = interface_identity(address)
     driver, session, output = PTR(), PTR(), PTR()
@@ -176,7 +176,9 @@ def stream(address, consume):
             if not errors:
                 errors.append(exc)
 
-    config = Config(None, None, receive, 10, 256)
+    if not 128 <= prefix <= 9000:
+        raise ValueError('Недопустимый размер префикса')
+    config = Config(None, None, receive, 10, prefix)
     with ExitStack() as stack:
         dll.PacketMonitorInitialize(0x10000, None, c.byref(driver))
         stack.callback(dll.PacketMonitorUninitialize, driver)

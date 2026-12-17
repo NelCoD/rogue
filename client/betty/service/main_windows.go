@@ -8,9 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"net"
 	"os"
-	"strconv"
 	"time"
 	"unsafe"
 
@@ -20,6 +18,7 @@ import (
 	"rogue.local/journal"
 
 	"rogue.local/core"
+	"rogue.local/sshtransport"
 )
 
 const allBlocks = 4
@@ -50,11 +49,12 @@ func (s *installation) connect(ctx context.Context, mode string) (result error) 
 	if err != nil {
 		return err
 	}
-	tlsConfig, err := core.ClientTLS(id.ServerName, id.CA, id.Certificate, id.PrivateKey)
-	clear(id.PrivateKey)
+	relay, release, err := profileRelay(id)
+	id.ClearKeys()
 	if err != nil {
 		return err
 	}
+	defer release()
 	var plan *directPlan
 	if mode == "ru-direct" {
 		plan, err = s.directPlan(id.Settings)
@@ -144,61 +144,72 @@ func (s *installation) connect(ctx context.Context, mode string) (result error) 
 	if plan != nil {
 		direct = &directSession{owner: s, plan: plan, tun: winipcfg.LUID(a.LUID()), dev: tun, metrics: &diag.metrics}
 		defer func() {
-			closeErr = direct.close()
+			closeErr = errors.Join(closeErr, direct.close())
 			if closeErr != nil {
 				logWindowsError(diag, "wfp_error", mode, "cleanup", closeErr)
 			}
 		}()
 	}
-	address := net.JoinHostPort(id.Endpoint.String(), strconv.Itoa(int(id.Port)))
-	stage = "connect"
+	s.bindWifi(winipcfg.LUID(a.LUID()))
+	// Stop sharing before the tunnel adapter or the dynamic VPN filters go away.
+	defer func() { closeErr = errors.Join(closeErr, s.wifi.end()) }()
+	run := func(pathCtx context.Context, cancel context.CancelCauseFunc, ready func()) error {
+		var bound uplink
+		var dev core.PacketDevice = tun
+		if direct != nil {
+			dev, bound = direct.bridge, direct.path
+		}
+		unwatch := watchPath(pathCtx, cancel, id.Endpoint, winipcfg.LUID(a.LUID()), bound, diag.log)
+		defer unwatch()
+		return s.attempt(pathCtx, dev, relay, mode, diag, ready)
+	}
+	stage, fatal = s.maintainTunnel(ctx, recovery, diag, direct, run)
+	var certErr *tls.CertificateVerificationError
+	if errors.As(fatal, &certErr) {
+		return errors.New("gateway certificate verification failed (CA, validity or SAN)")
+	}
+	if errors.Is(fatal, core.ErrIncompatibleGateway) {
+		return core.ErrIncompatibleGateway
+	}
+	return fatal
+}
+
+// Each attempt owns its path watcher. A path change tears down only that
+// attempt, leaving the adapter, network policy and recovery timer in place.
+type pathAttempt func(context.Context, context.CancelCauseFunc, func()) error
+
+func (s *installation) maintainTunnel(ctx context.Context, recovery *bettyRecovery, diag *clientLog, direct *directSession, run pathAttempt) (string, error) {
 	retrying := false
 	for ctx.Err() == nil {
 		diag.attempt()
-		pathCtx, cancel := context.WithCancelCause(ctx)
-		unwatch := watchPath(pathCtx, cancel, direct, diag.log)
 		var err error
-		var dev core.PacketDevice = tun
 		if direct != nil {
 			err = direct.sync(ctx)
 			if err != nil && !errors.Is(err, errNoUplink) {
-				cancel(nil)
-				unwatch()
-				stage = "routes"
 				var wfp *guardError
 				if errors.As(err, &wfp) {
-					stage = "wfp"
+					return "wfp", err
 				}
-				return err
-			}
-			if err == nil {
-				dev = direct.bridge
+				return "routes", err
 			}
 		}
+		pathCtx, cancel := context.WithCancelCause(ctx)
 		if err == nil {
 			started := time.Now()
-			err = s.attempt(pathCtx, dev, address, tlsConfig, mode, diag, func() {
+			err = run(pathCtx, cancel, func() {
 				recovery.connected()
 				retrying = false
 				diag.ready(time.Since(started))
 			})
 		}
 		cancel(nil)
-		unwatch()
 		if ctx.Err() != nil {
 			break
 		}
 		var certErr *tls.CertificateVerificationError
-		if errors.As(err, &certErr) || errors.Is(err, core.ErrIncompatibleGateway) || errors.Is(err, errLocalSetup) {
+		if errors.As(err, &certErr) || errors.Is(err, core.ErrIncompatibleGateway) || errors.Is(err, errLocalSetup) || errors.Is(err, sshtransport.ErrHostKey) || errors.Is(err, sshtransport.ErrConfig) {
 			diag.failed(err, false)
-			fatal = err
-			if certErr != nil {
-				return errors.New("gateway certificate verification failed (CA, validity or SAN)")
-			}
-			if errors.Is(err, core.ErrIncompatibleGateway) {
-				return core.ErrIncompatibleGateway
-			}
-			return err
+			return "connect", err
 		}
 		if change, ok := context.Cause(pathCtx).(*pathChange); ok {
 			err = change
@@ -208,7 +219,7 @@ func (s *installation) connect(ctx context.Context, mode string) (result error) 
 			recovery.retry()
 			var reason string
 			if err != nil {
-				reason = clientFailure(mode, stage, err).Reason
+				reason = clientFailure(diag.mode, "connect", err).Reason
 				if reason == "" {
 					reason = journal.Code(err)
 				}
@@ -222,14 +233,14 @@ func (s *installation) connect(ctx context.Context, mode string) (result error) 
 		}
 	}
 	if errors.Is(context.Cause(ctx), context.DeadlineExceeded) {
-		return context.DeadlineExceeded
+		return "connect", context.DeadlineExceeded
 	}
-	return nil
+	return "connect", nil
 }
 
 var errLocalSetup = errors.New("cannot activate tunnel")
 
-func (s *installation) attempt(ctx context.Context, dev core.PacketDevice, address string, config *tls.Config, mode string, diag *clientLog, connected func()) error {
+func (s *installation) attempt(ctx context.Context, dev core.PacketDevice, relay relayAttempt, mode string, diag *clientLog, connected func()) error {
 	// Direct traffic keeps its reader during authentication, including
 	// retries. Hand off the ring only once the flows stack can take over.
 	var resumeDirect func()
@@ -238,7 +249,11 @@ func (s *installation) attempt(ctx context.Context, dev core.PacketDevice, addre
 			resumeDirect()
 		}
 	}()
-	return core.RelayWithObserver(ctx, dev, address, config, func() error {
+	observer := diag.observer()
+	if s.dials != nil {
+		observer.TCPConnected = s.dials.attempt()
+	}
+	return relay(ctx, dev, func() error {
 		if bridge, ok := dev.(*directBridge); ok {
 			bridge.stopIdle()
 			resumeDirect = bridge.idle
@@ -269,7 +284,7 @@ func (s *installation) attempt(ctx context.Context, dev core.PacketDevice, addre
 		s.setStatus(tunnelStatus{connected: true})
 		connected()
 		return nil
-	}, diag.observer())
+	}, observer)
 }
 
 // The controller waits for the tunnel to finish before cleanup. MSI also

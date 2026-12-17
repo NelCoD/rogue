@@ -4,6 +4,32 @@ from traffic_detection.classify import DIRECTIONS
 PAIR_WINDOW_NS = 30_000_000_000
 
 
+def quic_initial(data, size):
+    """Structural client Initial candidate (RFC 9000, 9369). No decryption."""
+    if size < 1200 or len(data) < 7 or data[0] & 0xc0 != 0xc0:
+        return None
+    version = {(1, 0): 'v1', (0x6b3343cf, 1): 'v2'}.get(
+        (int.from_bytes(data[1:5], 'big'), (data[0] >> 4) & 3))
+    if not version:
+        return None
+    pos = 5
+    for minimum in (8, 0):
+        if pos >= len(data) or not minimum <= data[pos] <= 20:
+            return None
+        pos += 1 + data[pos]
+    for token in (True, False):
+        if pos >= len(data):
+            return None
+        width = 1 << (data[pos] >> 6)
+        if pos + width > len(data):
+            return None
+        length = int.from_bytes(data[pos:pos+width], 'big') & ((1 << (8*width-2)) - 1)
+        pos += width + length
+        if pos > size or (not token and length < 20):
+            return None
+    return version
+
+
 def ike_initial(data):
     """Recognize a full, unfragmented IKE_SA_INIT exchange member (RFC 7296)."""
     if len(data) < 28 or data[17:19] != b'\x20\x22' or data[20:24] != bytes(4):

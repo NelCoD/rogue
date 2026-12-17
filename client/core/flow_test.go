@@ -39,7 +39,14 @@ func TestFlowParallelConnection(t *testing.T) {
 	defer s.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
-	h := newWebTunnel(strings.TrimPrefix(s.URL, "https://"), s.Client().Transport.(*http.Transport).TLSClientConfig)
+	g := Gateway{Address: strings.TrimPrefix(s.URL, "https://"), TLS: s.Client().Transport.(*http.Transport).TLSClientConfig}
+	dials := make(chan string, 5)
+	h := g.tunnel("main", Observer{TCPConnected: func(role string, start time.Time, elapsed time.Duration, port int) {
+		if start.IsZero() || elapsed < 0 || port <= 0 {
+			t.Error("invalid TCP observation")
+		}
+		dials <- role
+	}})
 	defer h.transport.CloseIdleConnections()
 	for i := range 3 {
 		lane := h
@@ -66,6 +73,9 @@ func TestFlowParallelConnection(t *testing.T) {
 		}
 	}
 	first, second, third := <-arrivals, <-arrivals, <-arrivals
+	if len(dials) != 2 || <-dials != "main" || <-dials != "parallel" {
+		t.Fatal("only two physical TCP dials expected for three HTTP/2 streams")
+	}
 	if first.proof != "" || first.remote == second.remote || second.remote != third.remote ||
 		second.proof != first.expected || second.proof == second.expected || third.proof != second.proof {
 		t.Fatal("unexpected channel reuse or binding")
@@ -163,7 +173,7 @@ func TestGatewayAdvertisedFlowLimit(t *testing.T) {
 			}), true)
 			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 			defer cancel()
-			h := newWebTunnel(addr, cfg)
+			h := (Gateway{Address: addr, TLS: cfg}).tunnel("main", Observer{})
 			defer h.transport.CloseIdleConnections()
 			conn, err := h.packets(ctx, "/packets", nil, nil)
 			if err != nil {

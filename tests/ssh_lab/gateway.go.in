@@ -1,0 +1,322 @@
+// Compiled as a test-only file in server/go. Never call serve(), nft,
+// clearFlows or openTun on the VPS. The production HTTP/2 handlers own
+// admission, exporter/token bindings, TCP bridging and UDP framing.
+package main
+
+import (
+	"bufio"
+	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"io"
+	"math/big"
+	"net"
+	"net/netip"
+	"os"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"golang.org/x/sys/unix"
+	"golang.org/x/time/rate"
+)
+
+const labIP = "10.245.3.10"
+
+var echoAddr string
+
+// Only the two bulk responses share this bucket. Keep the UDP lane,
+// administration, IPv4 check and all other system traffic outside of it.
+// The warm-up uses its own bucket to leave the bulk burst identical.
+var bulkLimit = rate.NewLimiter(50*125000, 64<<10)
+var warmLimit = rate.NewLimiter(25*125000, 16<<10)
+
+func labLimit(dst string) *rate.Limiter {
+	if os.Getenv("BETTY_PLAN") == "paced" {
+		switch dst {
+		case labIP + ":8003", labIP + ":8004":
+			return bulkLimit
+		case labIP + ":8005", labIP + ":8006":
+			return warmLimit
+		}
+	}
+	return nil
+}
+
+// Connected datagram sockets replace the kernel TUN in this unprivileged process.
+// One writer per direction. Each adapter is private to one admission.
+func labClear(uint8) error { return nil }
+func labTun(_ bool, slot uint8) (int, error) {
+	if slot != 0 {
+		return -1, errors.New("bad slot")
+	}
+	fd, err := unix.Socketpair(unix.AF_UNIX, unix.SOCK_SEQPACKET|unix.SOCK_CLOEXEC, 0)
+	if err != nil {
+		return -1, err
+	}
+	if err = unix.SetNonblock(fd[0], true); err != nil {
+		unix.Close(fd[0])
+		unix.Close(fd[1])
+		return -1, err
+	}
+	go labPackets(fd[1])
+	return fd[0], nil
+}
+func labPackets(fd int) {
+	defer unix.Close(fd)
+	var buf [mtu]byte
+	for {
+		n, err := unix.Read(fd, buf[:])
+		if err != nil || n == 0 {
+			return
+		}
+		p := buf[:n]
+		if n < 28 || p[9] != 17 || binary.BigEndian.Uint16(p[6:])&0x3fff != 0 || int(binary.BigEndian.Uint16(p[24:])) != n-20 {
+			continue
+		}
+		target := echoAddr
+		switch binary.BigEndian.Uint16(p[22:]) {
+		case 53:
+			// A single, fixed DNS question.
+			if string(p[28+min(n-28, 2):]) != "\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x07example\x03com\x00\x00\x01\x00\x01" {
+				continue
+			}
+			target = "1.1.1.1:53"
+		case 7001:
+		default:
+			continue
+		}
+		dst, e := net.DialTimeout("udp4", target, time.Second)
+		if e != nil {
+			continue
+		}
+		dst.SetDeadline(time.Now().Add(1100 * time.Millisecond))
+		_, e = dst.Write(p[28:])
+		if e == nil {
+			n, e = dst.Read(buf[28:])
+		}
+		dst.Close()
+		if e != nil {
+			continue
+		}
+		p = buf[:28+n]
+		for i := range 4 {
+			p[12+i], p[16+i] = p[16+i], p[12+i]
+		}
+		p[20], p[21], p[22], p[23] = p[22], p[23], p[20], p[21]
+		binary.BigEndian.PutUint16(p[2:], uint16(len(p)))
+		binary.BigEndian.PutUint16(p[24:], uint16(8+n))
+		p[10], p[11], p[26], p[27] = 0, 0, 0, 0
+		var s uint32
+		for i := 0; i < 20; i += 2 {
+			s += uint32(binary.BigEndian.Uint16(p[i:]))
+		}
+		for s>>16 != 0 {
+			s = s>>16 + s&0xffff
+		}
+		binary.BigEndian.PutUint16(p[10:], ^uint16(s))
+		if _, e = unix.Write(fd, p); e != nil {
+			return
+		}
+	}
+}
+
+type labOnly struct {
+	net.Listener
+	remote netip.Addr
+}
+
+func (l labOnly) Accept() (net.Conn, error) {
+	for {
+		c, e := l.Listener.Accept()
+		if e != nil {
+			return nil, e
+		}
+		ip := c.RemoteAddr().(*net.TCPAddr).AddrPort().Addr().Unmap()
+		if ip.IsLoopback() || ip == l.remote {
+			return c, nil
+		}
+		c.Close()
+	}
+}
+func TestTemporaryGateway(t *testing.T) {
+	if os.Geteuid() == 0 || os.Getenv("BETTY_LAB") != "one-trial" {
+		t.Fatal("requires lab account")
+	}
+	time.AfterFunc(115*time.Second, func() { os.Exit(2) })
+	peer, e := base64.StdEncoding.DecodeString(os.Getenv("BETTY_PEER"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	crt, e := x509.ParseCertificate(peer)
+	if e != nil {
+		t.Fatal(e)
+	}
+	pool := x509.NewCertPool()
+	pool.AddCert(crt)
+	pin := sha256.Sum256(peer)
+	k, e := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if e != nil {
+		t.Fatal(e)
+	}
+	cert := &x509.Certificate{SerialNumber: big.NewInt(1), DNSNames: []string{"gateway.test"}, KeyUsage: x509.KeyUsageDigitalSignature,
+		NotBefore: time.Now().Add(-1 * time.Hour), NotAfter: time.Now().Add(time.Hour)}
+	der, e := x509.CreateCertificate(rand.Reader, cert, cert, &k.PublicKey, k)
+	if e != nil {
+		t.Fatal(e)
+	}
+	bind := "0.0.0.0:4433"
+	slots := 6
+	paced := os.Getenv("BETTY_PLAN") == "paced"
+	if os.Getenv("BETTY_PLAN") == "paired" || paced {
+		bind = "127.0.0.1:4433"
+		slots = 12
+	}
+	listener, e := net.Listen("tcp4", bind)
+	if e != nil {
+		t.Fatal("port 4433 unavailable")
+	}
+	defer listener.Close()
+	source := netip.MustParseAddr(os.Getenv("BETTY_SOURCE"))
+	tcp, e := net.Listen("tcp4", "127.0.0.1:0")
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer tcp.Close()
+	blob := make([]byte, 4385532)
+	rand.Read(blob)
+	go func() {
+		for {
+			c, err := tcp.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer c.Close()
+				c.SetDeadline(time.Now().Add(15 * time.Second))
+				var b [1]byte
+				if _, err := io.ReadFull(c, b[:]); err == nil {
+					if b[0] == 1 {
+						c.Write(blob)
+					} else if paced && b[0] == 2 {
+						c.Write(blob[:256<<10])
+					}
+				}
+			}()
+		}
+	}()
+	udp, e := net.ListenPacket("udp4", "127.0.0.1:0")
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer udp.Close()
+	echoAddr = udp.LocalAddr().String()
+	go func() {
+		var b [mtu]byte
+		for {
+			n, addr, e := udp.ReadFrom(b[:])
+			if e != nil {
+				return
+			}
+			udp.WriteTo(b[:n], addr)
+		}
+	}()
+	cfg := &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: k}}, ClientAuth: tls.RequireAndVerifyClientCert,
+		ClientCAs: pool, MinVersion: tls.VersionTLS13, MaxVersion: tls.VersionTLS13, SessionTicketsDisabled: true}
+	dial := func(ctx context.Context, network, dst string) (net.Conn, error) {
+		var addr string
+		switch dst {
+		case labIP + ":8001", labIP + ":8002":
+			addr = tcp.Addr().String()
+		case labIP + ":8003", labIP + ":8004", labIP + ":8005", labIP + ":8006":
+			if !paced {
+				return nil, errors.New("paced plan required")
+			}
+			addr = tcp.Addr().String()
+		case labIP + ":443":
+			addr = "1.1.1.1:443"
+		default:
+			return nil, errors.New("destination denied")
+		}
+		return (&net.Dialer{Timeout: 2 * time.Second}).DialContext(ctx, "tcp4", addr)
+	}
+	var revoked, rejected atomic.Bool
+	cfg.VerifyConnection = func(tls.ConnectionState) error {
+		if revoked.Load() {
+			rejected.Store(true)
+			return errors.New("retired test identity")
+		}
+		return nil
+	}
+	// Each timed slot gets the same endpoint, credentials and data. A stalled
+	// transport can strand a live server session even after the guest exits.
+	// Close the old server only BETWEEN slots, never for the recovery probe.
+	in := bufio.NewScanner(os.Stdin)
+	for slot := 0; slot <= slots; slot++ {
+		shutdown := make(chan struct{})
+		g := &gateway{pin: pin[:], mode: "adaptive", policy: &addressPolicy{lab: netip.MustParsePrefix(labIP + "/32")},
+			config: cfg, dial: dial, shutdown: shutdown}
+		done := make(chan struct{})
+		go func(l net.Listener) {
+			defer close(done)
+			g.serveHTTP(labOnly{l, source})
+		}(listener)
+		if slot == 0 && paced {
+			fmt.Printf("READY %s %x %x\n", base64.StdEncoding.EncodeToString(der), sha256.Sum256(blob), sha256.Sum256(blob[:256<<10]))
+		} else if slot == 0 {
+			fmt.Printf("READY %s %x\n", base64.StdEncoding.EncodeToString(der), sha256.Sum256(blob))
+		}
+		if !in.Scan() {
+			return
+		}
+		switch in.Text() {
+		case "NEXT":
+			idle := false
+			if g.mu.TryLock() {
+				idle = g.active == nil
+				g.mu.Unlock()
+			}
+			close(shutdown)
+			select {
+			case <-done:
+			case <-time.After(2 * time.Second):
+				listener.Close()
+				idle = false
+			}
+			listener, e = net.Listen("tcp4", bind)
+			if e != nil {
+				t.Fatal(e)
+			}
+			defer listener.Close()
+			if idle {
+				fmt.Println("IDLE")
+			} else {
+				fmt.Println("RESET")
+			}
+		case "REVOKE":
+			revoked.Store(true)
+			g.Retire()
+			fmt.Println("REVOKED")
+			if !in.Scan() || in.Text() != "VERIFY" {
+				return
+			}
+			if rejected.Load() {
+				fmt.Println("REJECTED")
+			} else {
+				fmt.Println("UNKNOWN")
+			}
+			in.Scan()
+			return
+		default:
+			t.Fatal("bad control")
+		}
+	}
+}

@@ -377,6 +377,7 @@ func (g *gateway) streamRequest(w http.ResponseWriter, r *http.Request, tlsConn 
 		w.WriteHeader(http.StatusBadGateway)
 		return
 	}
+	w = access.PaceDownload(w, r, g.download)
 	bridgeTCP(ctx, s.ctx, w, r.Body, target.(*net.TCPConn), 15*time.Minute, &s.metrics, lane)
 }
 

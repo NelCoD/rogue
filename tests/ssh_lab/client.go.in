@@ -1,0 +1,636 @@
+// Compiled only as a test in client/sshtransport by build.py.
+package sshtransport
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/binary"
+	"encoding/json"
+	"encoding/pem"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/netip"
+	"os"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"golang.org/x/crypto/ssh"
+	"gvisor.dev/gvisor/pkg/tcpip"
+	"gvisor.dev/gvisor/pkg/tcpip/adapters/gonet"
+	"gvisor.dev/gvisor/pkg/tcpip/network/ipv4"
+	"rogue.local/core"
+	"rogue.local/core/testutil"
+)
+
+type sample struct {
+	Mode                                          string
+	ReadyMS, UDPReadyMS, UDPEchoMS, ExitMS, DNSMS int64
+	Exit, DNS, Fault                              string
+	TCP                                           []string
+	SSH, Channels                                 map[string]int64
+	Files                                         [2]file
+	BulkMS                                        int64
+	Sent                                          int
+	RTT                                           []int64
+}
+type file struct {
+	N                      int
+	FirstMS, LastMS, EndMS int64
+	DialMS, GapMS, GapAtMS int64
+	MiBMS                  []int64
+	Hash                   bool
+	Failure                string
+}
+type tracker struct {
+	sync.Mutex
+	start  time.Time
+	s      *sample
+	socket net.Conn
+	wire   *wireTrace
+}
+
+var current tracker
+
+// Only the primary, encrypted SSH connection carries file data in both modes.
+// No content or endpoint is retained. The final bucket can be partial.
+type wireTrace struct {
+	start                           time.Time
+	FirstMS, LastMS, GapMS, GapAtMS int64
+	Bytes200MS                      []int
+}
+type labReader struct{ net.Conn }
+
+func labMeter(role string, c net.Conn) net.Conn {
+	if role == "ssh" && (os.Getenv("BETTY_PLAN") == "paired" || os.Getenv("BETTY_PLAN") == "paced") {
+		return labReader{c}
+	}
+	return c
+}
+func (c labReader) Read(b []byte) (int, error) {
+	n, e := c.Conn.Read(b)
+	if n > 0 {
+		current.Lock()
+		if w := current.wire; w != nil {
+			now := ms(w.start)
+			if len(w.Bytes200MS) == 0 {
+				w.FirstMS = now
+			} else if gap := now - w.LastMS; gap > w.GapMS {
+				w.GapMS = gap
+				w.GapAtMS = w.LastMS
+			}
+			w.LastMS = now
+			for int64(len(w.Bytes200MS)) <= now/200 {
+				w.Bytes200MS = append(w.Bytes200MS, 0)
+			}
+			w.Bytes200MS[now/200] += n
+		}
+		current.Unlock()
+	}
+	return n, e
+}
+
+func ms(start time.Time) int64 { return time.Since(start).Milliseconds() }
+func labSSH(outer string, c net.Conn) {
+	current.Lock()
+	defer current.Unlock()
+	current.s.SSH[outer] = ms(current.start)
+	if outer == "ssh" {
+		current.socket = c
+	}
+}
+func emit(k string, v any) { b, _ := json.Marshal(v); fmt.Println("REPORT", k, string(b)) }
+func reason(err error) string {
+	var cert *tls.CertificateVerificationError
+	var ch *ssh.OpenChannelError
+	var ne net.Error
+	switch {
+	case err == nil:
+		return "ok"
+	case errors.Is(err, ErrHostKey):
+		return "ssh_host_key"
+	case errors.As(err, &cert):
+		return "certificate"
+	case errors.As(err, &ch):
+		return "forward_denied"
+	case strings.Contains(err.Error(), "unable to authenticate"):
+		return "ssh_auth"
+	case errors.Is(err, core.ErrNotAdmitted):
+		return "not_admitted"
+	case errors.Is(err, core.ErrGatewayUnavailable):
+		return "busy"
+	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &ne) && ne.Timeout():
+		return "timeout"
+	case errors.Is(err, context.Canceled):
+		return "cancelled"
+	case errors.Is(err, io.EOF):
+		return "eof"
+	case strings.Contains(err.Error(), "bad certificate"):
+		return "tls_refused"
+	case strings.Contains(err.Error(), "refused"):
+		return "refused"
+	case strings.Contains(err.Error(), "reset"):
+		return "reset"
+	default:
+		return fmt.Sprintf("%T", err)
+	}
+}
+func target(port uint16) tcpip.FullAddress {
+	return tcpip.FullAddress{NIC: 1, Addr: tcpip.AddrFrom4([4]byte{10, 245, 3, 10}), Port: port}
+}
+func packetConn(a *application, port uint16) (*gonet.UDPConn, error) {
+	dst := target(port)
+	return gonet.DialUDP(a.Stack, nil, &dst, ipv4.ProtocolNumber)
+}
+func checkExit(ctx context.Context, a *application, want string) string {
+	c, e := gonet.DialContextTCP(ctx, a.Stack, target(443), ipv4.ProtocolNumber)
+	if e != nil {
+		return reason(e)
+	}
+	defer c.Close()
+	d, _ := ctx.Deadline()
+	c.SetDeadline(d)
+	x := tls.Client(c, &tls.Config{ServerName: "1.1.1.1", MinVersion: tls.VersionTLS12})
+	if e = x.HandshakeContext(ctx); e != nil {
+		return reason(e)
+	}
+	if _, e = io.WriteString(x, "GET /cdn-cgi/trace HTTP/1.1\r\nHost: 1.1.1.1\r\nConnection: close\r\n\r\n"); e != nil {
+		return reason(e)
+	}
+	r, e := http.ReadResponse(bufio.NewReader(x), nil)
+	if e != nil {
+		return reason(e)
+	}
+	defer r.Body.Close()
+	b, e := io.ReadAll(io.LimitReader(r.Body, 8192))
+	if e != nil {
+		return reason(e)
+	}
+	if r.StatusCode == 200 && bytes.Contains(b, []byte("\nip="+want+"\n")) {
+		return "match"
+	}
+	return "unverified"
+}
+func checkDNS(a *application, d time.Time) string {
+	u, e := packetConn(a, 53)
+	if e != nil {
+		return reason(e)
+	}
+	defer u.Close()
+	u.SetDeadline(d)
+	q := []byte("\x00\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x07example\x03com\x00\x00\x01\x00\x01")
+	rand.Read(q[:2])
+	if _, e = u.Write(q); e != nil {
+		return reason(e)
+	}
+	b := make([]byte, 1024)
+	n, e := u.Read(b)
+	if e != nil {
+		return reason(e)
+	}
+	if n >= len(q)+16 && bytes.Equal(q[:2], b[:2]) && b[2]&0x82 == 0x80 && b[3]&15 == 0 &&
+		binary.BigEndian.Uint16(b[6:]) > 0 && bytes.Equal(q[12:], b[12:len(q)]) &&
+		bytes.Equal(b[len(q):len(q)+6], []byte{0xc0, 12, 0, 1, 0, 1}) && binary.BigEndian.Uint16(b[len(q)+10:]) == 4 {
+		return "A"
+	}
+	return "invalid"
+}
+func download(ctx context.Context, a *application, port uint16, start time.Time, hash string) (f file) {
+	c, e := gonet.DialContextTCP(ctx, a.Stack, target(port), ipv4.ProtocolNumber)
+	f.DialMS = ms(start)
+	if e != nil {
+		f.Failure = reason(e)
+		return
+	}
+	defer c.Close()
+	d, _ := ctx.Deadline()
+	c.SetDeadline(d)
+	request, size := byte(1), 4385532
+	if port == 8005 || port == 8006 {
+		request, size = 2, 256<<10
+	}
+	if _, e = c.Write([]byte{request}); e != nil {
+		f.Failure = reason(e)
+		return
+	}
+	if e = c.CloseWrite(); e != nil {
+		f.Failure = reason(e)
+		return
+	}
+	h := sha256.New()
+	b := make([]byte, 32768)
+	for {
+		n, err := c.Read(b)
+		if n > 0 {
+			now := ms(start)
+			if f.N == 0 {
+				f.FirstMS = now
+			} else if gap := now - f.LastMS; gap > f.GapMS {
+				f.GapMS = gap
+				f.GapAtMS = f.LastMS
+			}
+			f.N += n
+			if f.N>>20 > len(f.MiBMS) {
+				f.MiBMS = append(f.MiBMS, now)
+			}
+			h.Write(b[:n])
+			f.LastMS = now
+		}
+		if err != nil {
+			f.EndMS = ms(start)
+			f.Hash = f.N == size && fmt.Sprintf("%x", h.Sum(nil)) == hash
+			if err != io.EOF || !f.Hash {
+				f.Failure = reason(err)
+			}
+			return
+		}
+	}
+}
+func pings(u *gonet.UDPConn, stop <-chan struct{}, s *sample) {
+	if u == nil {
+		return
+	}
+	start := time.Now()
+	recv := make(chan []int64, 1)
+	var received atomic.Int32
+	go func() {
+		var r []int64
+		for {
+			var b [96]byte
+			n, e := u.Read(b[:])
+			if e != nil {
+				recv <- r
+				return
+			}
+			if n == len(b) && b[0] == 42 {
+				r = append(r, (time.Since(start) - time.Duration(binary.BigEndian.Uint64(b[1:]))).Microseconds())
+				received.Add(1)
+			}
+		}
+	}()
+	ticker := time.NewTicker(80 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		var b [96]byte
+		b[0] = 42
+		binary.BigEndian.PutUint64(b[1:], uint64(time.Since(start)))
+		if _, e := u.Write(b[:]); e == nil {
+			s.Sent++
+		}
+		select {
+		case <-ticker.C:
+		case <-stop:
+			deadline := time.Now().Add(900 * time.Millisecond)
+			if os.Getenv("BETTY_PLAN") == "paced" {
+				// Leave at least one full sampling interval for final TCP ACKs.
+				time.Sleep(300 * time.Millisecond)
+				if int(received.Load()) == s.Sent {
+					deadline = time.Now()
+				}
+			}
+			u.SetReadDeadline(deadline)
+			s.RTT = <-recv
+			return
+		}
+	}
+}
+
+type pairing struct {
+	id       int
+	first    bool // echo first for paired, cap first for paced
+	in       *bufio.Scanner
+	warmHash string
+}
+
+func (p *pairing) control(t *testing.T, action string) {
+	fmt.Println(action)
+	if !p.in.Scan() || p.in.Text() != "OK" {
+		t.Fatal("missing counters acknowledgement")
+	}
+}
+func (p *pairing) batch(t *testing.T, ctx context.Context, a *application, u *gonet.UDPConn, hash string, treatment bool) {
+	echo := treatment
+	base := uint16(8001)
+	report := map[string]any{"ID": p.id}
+	var finished time.Time
+	if p.warmHash != "" {
+		echo = true
+		report["CapMbps"] = 0
+		if treatment {
+			base = 8003
+			report["CapMbps"] = 50
+		}
+		// Isolate echo replies from the previous window on the same SSH session.
+		fresh, e := packetConn(a, 7001)
+		if e != nil {
+			t.Fatal("cannot allocate echo socket")
+		}
+		defer fresh.Close()
+		u = fresh
+		warm, cancel := context.WithTimeout(ctx, 3500*time.Millisecond)
+		var files [2]file
+		var group sync.WaitGroup
+		begin := time.Now()
+		for i := range 2 {
+			group.Go(func() { files[i] = download(warm, a, uint16(8005+i), begin, p.warmHash) })
+		}
+		group.Wait()
+		finished = time.Now()
+		cancel()
+		report["Warm"] = files
+		report["WarmMS"] = finished.Sub(begin).Milliseconds()
+	}
+	p.control(t, "WATCH")
+	if !finished.IsZero() {
+		time.Sleep(time.Until(finished.Add(160 * time.Millisecond)))
+	}
+	bulk, stop := context.WithTimeout(ctx, 8200*time.Millisecond)
+	defer stop()
+	end, _ := bulk.Deadline()
+	if u != nil {
+		u.SetDeadline(end.Add(time.Second))
+	}
+	s := &sample{}
+	stopped := make(chan struct{})
+	joined := make(chan struct{})
+	var wg sync.WaitGroup
+	current.Lock()
+	start := time.Now()
+	w := &wireTrace{start: start}
+	offset := start.Sub(current.start).Milliseconds()
+	current.wire = w
+	current.Unlock()
+	if !finished.IsZero() {
+		report["RestUS"] = start.Sub(finished).Microseconds()
+	}
+	if echo {
+		go func() { defer close(joined); pings(u, stopped, s) }()
+	}
+	for i := range 2 {
+		wg.Go(func() { s.Files[i] = download(bulk, a, base+uint16(i), start, hash) })
+	}
+	wg.Wait()
+	s.BulkMS = ms(start)
+	close(stopped)
+	current.Lock()
+	current.wire = nil
+	current.Unlock()
+	// Match the receiver's drain interval even in the quiet control.
+	if echo {
+		<-joined
+	} else {
+		time.Sleep(900 * time.Millisecond)
+	}
+	report["Echo"], report["OffsetMS"], report["Wire"] = echo, offset, w
+	report["Files"], report["BulkMS"], report["Sent"], report["RTT"] = s.Files, s.BulkMS, s.Sent, s.RTT
+	emit("batch", report)
+	p.control(t, "READ")
+}
+func trial(t *testing.T, parent context.Context, c Config, mode, hash string, cut bool, p *pairing) *sample {
+	a := newApplication(t)
+	s := &sample{Mode: mode, Channels: map[string]int64{}, SSH: map[string]int64{}}
+	limit := 13 * time.Second
+	if p != nil {
+		limit = 24 * time.Second
+		if p.warmHash != "" {
+			limit = 30 * time.Second
+		}
+	}
+	ctx, cancel := context.WithTimeout(parent, limit)
+	defer cancel()
+	start := time.Now()
+	current.Lock()
+	current.start = start
+	current.s = s
+	current.socket = nil
+	current.Unlock()
+	obs := core.Observer{
+		TCPConnected: func(role string, _ time.Time, _ time.Duration, _ int) {
+			current.Lock()
+			defer current.Unlock()
+			s.TCP = append(s.TCP, role)
+		},
+		ChannelOpened: func(role string, _ time.Time, _ time.Duration) {
+			current.Lock()
+			defer current.Unlock()
+			s.Channels[role] = ms(start)
+		},
+		UDPReady: func(time.Duration) { s.UDPReadyMS = ms(start) },
+	}
+	c.SeparateUDP = mode == "split"
+	ready := make(chan struct{})
+	activate := func() error { close(ready); return nil }
+	done := make(chan error, 1)
+	go func() {
+		if mode == "direct" {
+			done <- core.RelayWithObserver(ctx, a, c.Gateway.String(), c.TLS, activate, obs)
+		} else {
+			done <- c.Relay(ctx, a, activate, obs)
+		}
+	}()
+	select {
+	case <-ready:
+		s.ReadyMS = ms(start)
+	case e := <-done:
+		s.Fault = reason(e)
+		return s
+	}
+	if cut {
+		current.Lock()
+		socket := current.socket
+		current.Unlock()
+		if socket != nil {
+			socket.Close()
+		}
+		s.Fault = reason(<-done)
+		s.BulkMS = ms(start)
+		return s
+	}
+	var wg sync.WaitGroup
+	check, finish := context.WithTimeout(ctx, 2700*time.Millisecond)
+	d, _ := check.Deadline()
+	begin := time.Now()
+	wg.Go(func() { s.Exit = checkExit(check, a, c.Server.Addr().String()); s.ExitMS = ms(begin) })
+	u, e := packetConn(a, 7001)
+	if e == nil {
+		defer u.Close()
+		u.SetDeadline(d)
+		if _, e = u.Write([]byte("initial")); e == nil {
+			var b [32]byte
+			if n, e := u.Read(b[:]); e == nil && string(b[:n]) == "initial" {
+				s.UDPEchoMS = ms(begin)
+			}
+		}
+	}
+	s.DNS = checkDNS(a, d)
+	s.DNSMS = ms(begin)
+	wg.Wait()
+	finish()
+	if p != nil {
+		for _, treatment := range []bool{p.first, !p.first} {
+			if deadline, _ := ctx.Deadline(); time.Until(deadline) < 2*time.Second {
+				s.Fault = "time_limit"
+				break
+			}
+			p.batch(t, ctx, a, u, hash, treatment)
+			select {
+			case err := <-done:
+				s.Fault = reason(err)
+				return s
+			default:
+			}
+		}
+		cancel()
+		<-done
+		return s
+	}
+	bulk, stop := context.WithTimeout(ctx, 8200*time.Millisecond)
+	defer stop()
+	end, _ := bulk.Deadline()
+	if u != nil {
+		u.SetDeadline(end.Add(time.Second))
+	}
+	stopped := make(chan struct{})
+	pingDone := make(chan struct{})
+	go func() { defer close(pingDone); pings(u, stopped, s) }()
+	startBulk := time.Now()
+	for i := range 2 {
+		wg.Go(func() { s.Files[i] = download(bulk, a, uint16(8001+i), startBulk, hash) })
+	}
+	wg.Wait()
+	s.BulkMS = ms(startBulk)
+	close(stopped)
+	<-pingDone
+	select {
+	case e := <-done:
+		s.Fault = reason(e)
+	default:
+		cancel()
+		<-done
+	}
+	return s
+}
+func TestTransportTrial(t *testing.T) {
+	if os.Getenv("COMPUTERNAME") != "NEON-LAB" {
+		t.Fatal("requires NeonLink-Lab")
+	}
+	ip := netip.MustParseAddr(os.Getenv("BETTY_SERVER"))
+	raw := base64.StdEncoding
+	pub, e := raw.DecodeString(os.Getenv("BETTY_HOST"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	host, e := ssh.ParsePublicKey(pub)
+	if e != nil {
+		t.Fatal(e)
+	}
+	device := signer(t)
+	peer, pemCert, key := testutil.Identity(t, "device.test")
+	fmt.Println("PEER", raw.EncodeToString(device.PublicKey().Marshal()), raw.EncodeToString(peer.Certificate[0]))
+	in := bufio.NewScanner(os.Stdin)
+	if !in.Scan() {
+		t.Fatal("missing response")
+	}
+	fields := strings.Fields(in.Text())
+	paced := os.Getenv("BETTY_PLAN") == "paced"
+	want := 4
+	if paced {
+		want = 5
+	}
+	if len(fields) != want || fields[0] != "READY" {
+		t.Fatal("bad response")
+	}
+	der, e := raw.DecodeString(fields[1])
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = x509.ParseCertificate(der); e != nil {
+		t.Fatal(e)
+	}
+	cfg, e := core.ClientTLS("gateway.test", pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), pemCert, key)
+	clear(key)
+	if e != nil {
+		t.Fatal(e)
+	}
+	c := Config{Server: netip.AddrPortFrom(ip, 22), Gateway: netip.AddrPortFrom(ip, 4433),
+		Target: netip.MustParseAddrPort("127.0.0.1:4433"), User: fields[len(fields)-1], HostKey: host, DeviceKey: device, TLS: cfg}
+	start := time.Now()
+	ctx, cancel := context.WithTimeout(t.Context(), 99*time.Second)
+	defer cancel()
+	paired := os.Getenv("BETTY_PLAN") == "paired" || paced
+	order := []string{"direct", "shared", "split", "split", "shared", "direct"}
+	if paired {
+		order = []string{"shared", "split", "split", "shared", "split", "shared", "shared", "split", "shared", "split", "split", "shared"}
+	}
+	for i, mode := range order {
+		if ctx.Err() != nil {
+			break
+		}
+		var plan *pairing
+		if paired {
+			if deadline, _ := ctx.Deadline(); time.Until(deadline) < 8*time.Second {
+				break
+			}
+			plan = &pairing{id: i + 1, first: (i/2)%2 == 0, in: in}
+			if paced {
+				plan.warmHash = fields[3]
+			}
+		}
+		s := trial(t, ctx, c, mode, fields[2], false, plan)
+		emit("trial", s)
+		time.Sleep(400 * time.Millisecond)
+		fmt.Println("NEXT")
+		if !in.Scan() || (in.Text() != "IDLE" && in.Text() != "RESET") {
+			t.Fatal("gateway not ready for next trial")
+		}
+		emit("previous-slot", in.Text())
+	}
+	if paired {
+		fmt.Println("REVOKE")
+		if !in.Scan() || in.Text() != "REVOKED" {
+			t.Fatal("revocation not confirmed")
+		}
+		emit("duration_ms", ms(start))
+		return
+	}
+	crash, abort := context.WithTimeout(ctx, 4*time.Second)
+	emit("drop", trial(t, crash, c, "shared", fields[2], true, nil))
+	abort()
+	time.Sleep(600 * time.Millisecond)
+	recovery, release := context.WithTimeout(ctx, 4*time.Second)
+	before := time.Now()
+	e = c.CheckAdmission(recovery)
+	release()
+	emit("reconnect", []any{reason(e), ms(before)})
+	fmt.Println("REVOKE")
+	if !in.Scan() || in.Text() != "REVOKED" {
+		t.Fatal("revocation not confirmed")
+	}
+	for _, method := range []string{"ssh", "direct"} {
+		probe, closeProbe := context.WithTimeout(ctx, 3300*time.Millisecond)
+		if method == "ssh" {
+			e = c.CheckAdmission(probe)
+		} else {
+			e = core.CheckAdmission(probe, c.Gateway.String(), c.TLS)
+		}
+		closeProbe()
+		emit("revoked-"+method, reason(e))
+	}
+	fmt.Println("VERIFY")
+	if !in.Scan() {
+		t.Fatal("no server verdict")
+	}
+	emit("revoked-mtls", in.Text())
+	emit("duration_ms", ms(start))
+}

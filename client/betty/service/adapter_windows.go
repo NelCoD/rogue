@@ -4,12 +4,10 @@ import (
 	"context"
 	"errors"
 	"net/netip"
-	"time"
 
 	"golang.org/x/sys/windows"
 	"golang.zx2c4.com/wintun"
 	"golang.zx2c4.com/wireguard/windows/tunnel/winipcfg"
-	"rogue.local/journal"
 
 	"rogue.local/core"
 )
@@ -98,55 +96,4 @@ func (r ring) WritePacket(packet []byte) error {
 	copy(dst, packet)
 	r.SendPacket(dst)
 	return nil
-}
-
-// The TCP keepalive also detects a black hole without a route notification.
-// Wall time (without monotonic component) detects suspend across clock sources.
-func watchPath(ctx context.Context, cancel context.CancelCauseFunc, direct *directSession, log *journal.Logger) func() {
-	last := time.Now().UnixMilli()
-	ticker := time.NewTicker(2 * time.Second)
-	go func() {
-		defer ticker.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-ticker.C:
-				now := time.Now().UnixMilli()
-				if now-last > 8000 {
-					cancel(&pathChange{reason: "suspend_gap", gapMS: now - last})
-					return
-				}
-				last = now
-			}
-		}
-	}()
-	cb, err := winipcfg.RegisterRouteChangeCallback(func(_ winipcfg.MibNotificationType, r *winipcfg.MibIPforwardRow2) {
-		if r.DestinationPrefix.Prefix().Bits() == 0 {
-			cancel(&pathChange{reason: "route_changed"})
-		}
-	})
-	if err != nil {
-		logWindowsError(log, "adapter_error", "", "watch", err)
-	}
-	var iface *winipcfg.InterfaceChangeCallback
-	if direct != nil {
-		var ifaceErr error
-		iface, ifaceErr = winipcfg.RegisterInterfaceChangeCallback(func(_ winipcfg.MibNotificationType, r *winipcfg.MibIPInterfaceRow) {
-			if r.Family == windows.AF_INET && r.InterfaceLUID != direct.tun {
-				cancel(&pathChange{reason: "interface_changed"})
-			}
-		})
-		if ifaceErr != nil {
-			logWindowsError(log, "adapter_error", "", "watch", ifaceErr)
-		}
-	}
-	return func() {
-		if iface != nil {
-			iface.Unregister()
-		}
-		if err == nil {
-			cb.Unregister()
-		}
-	}
 }

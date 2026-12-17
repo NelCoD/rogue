@@ -1,5 +1,7 @@
 """Build Betty and a Windows x64 MSI from the shared Go client and Flutter SDK."""
+import argparse
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -29,7 +31,7 @@ def go_output(*args):
     return subprocess.check_output(['go', *args], cwd=WIN, text=True).strip()
 
 
-def build_service(stage, licenses):
+def build_service(stage, licenses, ssh_hosts=None):
     archive = TOOLS / 'wintun-0.14.1.zip'
     if hashlib.sha256(archive.read_bytes()).hexdigest() != WINTUN_SHA:
         raise ValueError('Wintun 0.14.1 checksum mismatch')
@@ -39,15 +41,19 @@ def build_service(stage, licenses):
     for package, output, folder in [('.', 'betty-service.exe', WIN),
                                     ('./cmd/betty-profile', 'betty-profile.exe', HERE.parent/'core')]:
         run('go', 'mod', 'verify', cwd=folder)
-        run('go', 'build', '-trimpath', '-mod=readonly', '-buildvcs=false', '-ldflags=-s -w',
+        flags = '-ldflags=-s -w'
+        if ssh_hosts and folder == WIN:
+            flags += ' -X main.sshIPv4Pair=' + ','.join(map(str, ssh_hosts))
+        run('go', 'build', '-trimpath', '-mod=readonly', '-buildvcs=false', flags,
             '-o', stage/output, package, cwd=folder)
     run(ZIG, 'cc', '-target', 'x86_64-windows-gnu', '-O2', '-g0', '-s', '-Wall', '-Werror',
+        *(['-DBETTY_SSH=1'] if ssh_hosts else []),
         '-shared', WIN/'guard/guard.c', '-lfwpuclnt', '-o', stage/'betty-guard.dll')
     shutil.copyfile(WIN/'geo/DB-IP.txt', licenses/'DB-IP.txt')
     shutil.copyfile(ZIG.parent/'LICENSE', licenses/'Zig.txt')
     shutil.copyfile(ZIG.parent/'lib/libc/mingw/COPYING', licenses/'MinGW.txt')
     shutil.copyfile(Path(go_output('env','GOROOT'))/'LICENSE',licenses/'Go.txt')
-    for module in ('github.com/Microsoft/go-winio','golang.org/x/sys','golang.zx2c4.com/wintun',
+    for module in ('github.com/Microsoft/go-winio','golang.org/x/sys','golang.org/x/crypto','golang.zx2c4.com/wintun',
                    'golang.zx2c4.com/wireguard/windows','gvisor.dev/gvisor','github.com/google/btree',
                    'golang.org/x/exp','golang.org/x/time'):
         directory = Path(json.loads(go_output('list','-m','-json',module))['Dir'])
@@ -82,7 +88,7 @@ def build_ui(stage, licenses):
         '-ldwmapi','-lole32','-lcomdlg32','-o',stage/'betty.exe')
 
 
-def installer(stage, *, wxs='windows/betty.wxs'):
+def installer(stage, *, wxs='windows/betty.wxs', output='betty-x64.msi'):
     include = ET.Element('Include', xmlns='http://wixtoolset.org/schemas/v4/wxs')
     for file in sorted(stage.rglob('*')):
         if not file.is_file():
@@ -98,11 +104,25 @@ def installer(stage, *, wxs='windows/betty.wxs'):
     ET.ElementTree(include).write(BUILD/'payload.wxi',encoding='utf-8')
     run(WIX, 'build','-arch','x64','-d','Stage='+str(stage),'-I',BUILD,
         '-intermediateFolder',BUILD/'wix',wxs,'-o',BUILD/'betty-x64.msi')
-    os.replace(BUILD/'betty-x64.msi',DIST/'betty-x64.msi')
-    shutil.copyfile(stage/'betty-profile.exe',DIST/'betty-profile.exe')
+    os.replace(BUILD/'betty-x64.msi', DIST/output)
+    if output == 'betty-x64.msi':
+        shutil.copyfile(stage/'betty-profile.exe', DIST/'betty-profile.exe')
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--pilot',action='store_true',help='Test MSI for NeonLink-Lab only')
+    parser.add_argument('--ssh-hosts', nargs=2, type=ipaddress.IPv4Address,
+                        help='Private build with two existing direct SSH destinations')
+    args = parser.parse_args()
+    hosts = args.ssh_hosts
+    if args.pilot and hosts:
+        parser.error('pilot does not need system SSH exceptions')
+    if hosts and (len(set(hosts)) != 2 or not all(h.is_global and not h.is_multicast for h in hosts)):
+        parser.error('expected two distinct public IPv4 addresses')
+    output = 'betty-ssh-x64.msi' if hosts else 'betty-x64.msi'
+    if args.pilot:
+        output = 'Betty-SSH-Pilot-x64.msi'
     os.environ.update(GOOS='windows',GOARCH='amd64',CGO_ENABLED='0',GOWORK='off',
                       ZIG_GLOBAL_CACHE_DIR=str(TOOLS/'zig-cache'))
     BUILD.mkdir(exist_ok=True)
@@ -112,6 +132,17 @@ if __name__ == '__main__':
         licenses = stage/'licenses'
         licenses.mkdir()
         build_ui(stage, licenses)
-        build_service(stage, licenses)
-        installer(stage)
-    print(DIST/'betty-x64.msi')
+        build_service(stage, licenses, hosts)
+        wxs = HERE/'windows/betty.wxs'
+        if args.pilot:
+            pilot = BUILD/'betty-pilot.wxs'
+            pilot.write_text(wxs.read_text('utf8').replace('<Package Name="betty"','<Package Name="Betty SSH Pilot"')
+                .replace('<MajorUpgrade', '<Launch Condition="Installed OR ComputerName = &quot;NEON-LAB&quot;" Message="This test MSI requires NeonLink-Lab."/><MajorUpgrade'),encoding='utf-8')
+            wxs = pilot
+        if hosts:
+            private = BUILD/'betty-ssh.wxs'
+            private.write_text(wxs.read_text('utf8').replace('<Package Name="betty"',
+                               '<Package Name="betty (SSH)"'), encoding='utf8')
+            wxs = private
+        installer(stage, wxs=wxs, output=output)
+    print(DIST/output)

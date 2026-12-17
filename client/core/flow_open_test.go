@@ -149,8 +149,9 @@ func flowTestStacks(t *testing.T, ctx context.Context, handler http.HandlerFunc)
 	t.Cleanup(server.Close)
 	address := strings.TrimPrefix(server.URL, "https://")
 	cfg := server.Client().Transport.(*http.Transport).TLSClientConfig
-	primary := newWebTunnel(address, cfg)
-	primary.parallel = newWebTunnel(address, cfg)
+	g := Gateway{Address: address, TLS: cfg}
+	primary := g.tunnel("main", Observer{})
+	primary.parallel = g.tunnel("parallel", Observer{})
 	t.Cleanup(primary.transport.CloseIdleConnections)
 	t.Cleanup(primary.parallel.transport.CloseIdleConnections)
 	d, err := newFlowDevice(ctx, nil, primary, new(Metrics))
