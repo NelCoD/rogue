@@ -31,23 +31,7 @@ def go_output(*args):
     return subprocess.check_output(['go', *args], cwd=WIN, text=True).strip()
 
 
-def slow_overlay(folder):
-    """Reproduce the 1.1.5 experiment without editing the shared client or a second checkout."""
-    source = HERE.parent / 'core/flow.go'
-    body = source.read_text(encoding='utf-8')
-    for symbol, old, new in (('sharedStreamWindow = ', 512, 128), ('sharedConnWindow   = ', 768, 192)):
-        expected = f'{symbol}{old} << 10'
-        if body.count(expected) != 1:
-            raise ValueError('SSH window definitions changed, review the Slow experiment')
-        body = body.replace(expected, f'{symbol}{new} << 10')
-    variant = folder / 'slow-flow.go'
-    variant.write_bytes(body.encode('utf-8'))
-    overlay = folder / 'slow.json'
-    overlay.write_text(json.dumps({'Replace': {str(source): str(variant)}}), encoding='utf-8')
-    return overlay
-
-
-def build_service(stage, licenses, ssh_hosts=None, *, ssh_slow=False):
+def build_service(stage, licenses, ssh_hosts=None):
     archive = TOOLS / 'wintun-0.14.1.zip'
     if hashlib.sha256(archive.read_bytes()).hexdigest() != WINTUN_SHA:
         raise ValueError('Wintun 0.14.1 checksum mismatch')
@@ -60,9 +44,8 @@ def build_service(stage, licenses, ssh_hosts=None, *, ssh_slow=False):
         flags = '-ldflags=-s -w'
         if ssh_hosts and folder == WIN:
             flags += ' -X main.sshIPv4Pair=' + ','.join(map(str, ssh_hosts))
-        options = ['-overlay', slow_overlay(stage)] if ssh_slow and folder == WIN else []
         run('go', 'build', '-trimpath', '-mod=readonly', '-buildvcs=false', flags,
-            *options, '-o', stage/output, package, cwd=folder)
+            '-o', stage/output, package, cwd=folder)
     run(ZIG, 'cc', '-target', 'x86_64-windows-gnu', '-O2', '-g0', '-s', '-Wall', '-Werror',
         *(['-DBETTY_SSH=1'] if ssh_hosts else []),
         '-shared', WIN/'guard/guard.c', '-lfwpuclnt', '-o', stage/'betty-guard.dll')
@@ -88,7 +71,11 @@ def build_ui(stage, licenses):
     release = engine/'windows-x64-release'
     # Keep stale development assets out of the release payload.
     for asset in ('AssetManifest.bin', 'FontManifest.json', 'NativeAssetsManifest.json', 'NOTICES.Z',
-                  'assets/betty.png', 'fonts/MaterialIcons-Regular.otf',
+                  'assets/betty.png', 'assets/continents.png', 'shaders/scene.frag',
+                  'assets/motion/yawn.webp', 'assets/motion/listen.webp',
+                  'assets/motion/wag.webp', 'assets/motion/settle.webp',
+                  'assets/motion/alert.webp',
+                  'fonts/MaterialIcons-Regular.otf',
                   'packages/material_ui/shaders/ink_sparkle.frag',
                   'shaders/ink_sparkle.frag', 'shaders/stretch_effect.frag'):
         dst = stage/'data/flutter_assets'/asset
@@ -98,7 +85,31 @@ def build_ui(stage, licenses):
     shutil.copyfile(engine/'windows-x64/icudtl.dat', stage/'data/icudtl.dat')
     shutil.copyfile(release/'flutter_windows.dll',stage/'flutter_windows.dll')
     shutil.copyfile(release/'license.windows_flutter.md',licenses/'Flutter.md')
-    (BUILD/'icon.rc').write_text('1 ICON "windows/betty.ico"\n')
+    version = ET.parse(HERE/'windows/betty.wxs').find('{*}Package').attrib['Version']
+    numbers = version.replace('.', ',') + ',0'
+    (BUILD/'icon.rc').write_text(f'''1 ICON "windows/betty.ico"
+1 VERSIONINFO
+FILEVERSION {numbers}
+PRODUCTVERSION {numbers}
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Betty"
+      VALUE "FileVersion", "{version}"
+      VALUE "ProductName", "Betty"
+      VALUE "ProductVersion", "{version}"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
+''', encoding='ascii')
     run('windres',BUILD/'icon.rc','-O','coff','-o',BUILD/'icon.o')
     run('g++','-std=c++17','-Wall','-O2','-static','-s','-municode','-mwindows',
         '-I',release,'windows/betty.cpp',BUILD/'icon.o',release/'flutter_windows.dll',
@@ -132,8 +143,6 @@ if __name__ == '__main__':
     variants.add_argument('--pilot',action='store_true',help='Test MSI for NeonLink-Lab only')
     variants.add_argument('--ssh-hosts', nargs=2, type=ipaddress.IPv4Address,
                           help='Private build with two existing direct SSH destinations')
-    variants.add_argument('--ssh-slow', action='store_true',
-                          help='Separate experimental MSI with 128/192 KiB SSH windows')
     args = parser.parse_args()
     hosts = args.ssh_hosts
     if hosts and (len(set(hosts)) != 2 or not all(h.is_global and not h.is_multicast for h in hosts)):
@@ -150,17 +159,8 @@ if __name__ == '__main__':
         licenses = stage/'licenses'
         licenses.mkdir()
         build_ui(stage, licenses)
-        build_service(stage, licenses, hosts, ssh_slow=args.ssh_slow)
+        build_service(stage, licenses, hosts)
         wxs = HERE/'windows/betty.wxs'
-        if args.ssh_slow:
-            template = wxs.read_text('utf-8')
-            package = ET.fromstring(template).find('{*}Package')
-            if package.get('Version') != '1.1.5' or template.count('<Package Name="betty"') != 1:
-                raise ValueError('SSH Slow requires the Betty 1.1.5 installer')
-            output = 'Betty-1.1.5-SSH-Slow-x64.msi'
-            wxs = stage/'slow.wxs'
-            wxs.write_text(template.replace('<Package Name="betty"', '<Package Name="Betty SSH Slow"'),
-                           encoding='utf-8')
         if args.pilot:
             pilot = BUILD/'betty-pilot.wxs'
             pilot.write_text(wxs.read_text('utf8').replace('<Package Name="betty"','<Package Name="Betty SSH Pilot"')

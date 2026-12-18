@@ -16,21 +16,14 @@ import package_vps
 
 
 class DistributionTests(unittest.TestCase):
-    def test_slow_service_overlay_only_changes_ssh_windows(self):
-        build = runpy.run_path(str(ROOT / 'client/betty/build_windows.py'))
-        source = ROOT / 'client/core/flow.go'
-        original = source.read_bytes()
-        with tempfile.TemporaryDirectory() as folder:
-            overlay = build['slow_overlay'](Path(folder))
-            changes = json.loads(overlay.read_text('utf-8'))['Replace']
-            self.assertEqual(list(changes), [str(source)])
-            variant = Path(changes[str(source)]).read_text('utf-8')
-            self.assertIn('sharedStreamWindow = 128 << 10', variant)
-            self.assertIn('sharedConnWindow   = 192 << 10', variant)
-            restored = variant.replace('sharedStreamWindow = 128', 'sharedStreamWindow = 512')
-            restored = restored.replace('sharedConnWindow   = 192', 'sharedConnWindow   = 768')
-            self.assertEqual(restored, source.read_text('utf-8'))
-        self.assertEqual(original, source.read_bytes())
+    def test_betty_installer_packages_every_reaction(self):
+        client = ROOT / 'client/betty'
+        builder = (client / 'build_windows.py').read_text('utf-8')
+        packaged = set(re.findall(r"'(assets/motion/\w+\.webp)'", builder))
+        assets = {p.relative_to(client).as_posix() for p in (client / 'assets/motion').glob('*.webp')}
+        self.assertTrue(assets)
+        self.assertEqual(packaged, assets)
+        self.assertIn('- assets/motion/', (client / 'pubspec.yaml').read_text('utf-8'))
 
     def test_source_manifest_tracks_runtime_go_files(self):
         names = package_vps.FILES

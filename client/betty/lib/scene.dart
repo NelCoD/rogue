@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'puppy.dart';
+import 'scene_motion.dart';
 import 'settings.dart';
 
 enum Phase {
@@ -18,9 +20,11 @@ class Scene extends StatefulWidget {
     super.key,
     required this.phase,
     required this.onTap,
+    this.puppy = PuppyState.quiet,
     this.warning,
   });
   final Phase phase;
+  final PuppyState puppy;
   final VoidCallback onTap;
   final String? warning;
 
@@ -31,7 +35,6 @@ class Scene extends StatefulWidget {
 class _SceneState extends State<Scene> {
   bool hover = false;
   bool pressed = false;
-  static const artwork = AssetImage('assets/betty.png');
 
   @override
   Widget build(BuildContext context) {
@@ -47,10 +50,12 @@ class _SceneState extends State<Scene> {
           fit: StackFit.expand,
           children: [
             const Image(
-              image: artwork,
+              image: sceneArtwork,
               fit: BoxFit.fill,
               excludeFromSemantics: true,
             ),
+            if (!MediaQuery.disableAnimationsOf(context))
+              SceneMotion(artwork: sceneArtwork, puppy: widget.puppy),
             Positioned(
               left: 118 * unit,
               top: 210 * unit,
@@ -157,7 +162,7 @@ class _SceneState extends State<Scene> {
                                             ],
                                     ),
                                     child: const Image(
-                                      image: artwork,
+                                      image: sceneArtwork,
                                       fit: BoxFit.fill,
                                       excludeFromSemantics: true,
                                     ),
@@ -190,7 +195,7 @@ class _SceneState extends State<Scene> {
               ),
             ),
             Positioned(
-              top: 472 * unit,
+              top: 462 * unit,
               left: 0,
               right: 0,
               child: Center(

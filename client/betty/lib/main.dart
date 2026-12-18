@@ -4,10 +4,29 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'platform.dart';
+import 'puppy.dart';
 import 'scene.dart';
+import 'scene_motion.dart';
 import 'settings.dart';
 
-void main() => runApp(Betty(platform: WindowsVpn()));
+void main() => startBetty(WindowsVpn());
+
+Future<void> startBetty(VpnPlatform platform) async {
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  binding.deferFirstFrame();
+  runApp(Betty(platform: platform));
+  // Build the controls and query the service while the shared image decodes.
+  // A slow or damaged asset must never block access to the window.
+  try {
+    await loadSceneImage(sceneArtwork)
+        .then((info) => info.dispose())
+        .timeout(const Duration(milliseconds: 500), onTimeout: () {});
+  } catch (error) {
+    debugPrint('Scene background unavailable: $error');
+  } finally {
+    binding.allowFirstFrame();
+  }
+}
 
 class Betty extends StatelessWidget {
   const Betty({super.key, required this.platform});
@@ -54,6 +73,7 @@ class _ClientState extends State<Client> {
   Timer? timer;
   bool menu = false,
       busy = false,
+      disconnecting = false,
       refreshing = false,
       loaded = false,
       running = false,
@@ -63,6 +83,15 @@ class _ClientState extends State<Client> {
   Map<String, dynamic>? wifi;
   Phase phase = Phase.loading;
   List<Map<String, dynamic>> profiles = [];
+
+  // Menu command failures can change the label but are not tunnel losses.
+  PuppyState get puppy => switch (phase) {
+    Phase.off => PuppyState.off,
+    Phase.loading when !loaded || disconnecting => PuppyState.quiet,
+    Phase.loading => PuppyState.connecting,
+    Phase.on => PuppyState.online,
+    Phase.disconnected || Phase.error => PuppyState.lost,
+  };
 
   @override
   void initState() {
@@ -123,6 +152,7 @@ class _ClientState extends State<Client> {
     setState(() {
       actionError = null;
       busy = true;
+      disconnecting = name == 'disconnect';
       if (name == 'connect' || name == 'disconnect') phase = Phase.loading;
     });
     try {
@@ -143,7 +173,12 @@ class _ClientState extends State<Client> {
       }
       return vpnError;
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() {
+          busy = false;
+          disconnecting = false;
+        });
+      }
     }
   }
 
@@ -241,6 +276,7 @@ class _ClientState extends State<Client> {
                             )
                           : Scene(
                               phase: actionError != null ? Phase.error : phase,
+                              puppy: puppy,
                               warning: !running && wifi?['problem'] != null
                                   ? wifi!['problem'] as String
                                   : routeWarning,

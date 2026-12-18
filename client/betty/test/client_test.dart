@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:betty/qr.dart';
 import 'package:betty/main.dart';
 import 'package:betty/platform.dart';
+import 'package:betty/puppy.dart';
+import 'package:betty/scene_motion.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -69,6 +72,60 @@ class FakeVpn implements VpnPlatform {
 }
 
 void main() {
+  testWidgets('A stalled background cannot block startup or the controls', (
+    tester,
+  ) async {
+    // Keep the first decode pending without depending on file I/O speed.
+    final key = await sceneArtwork.obtainKey(ImageConfiguration.empty);
+    final images = tester.binding.imageCache;
+    images.putIfAbsent(
+      key,
+      () => OneFrameImageStreamCompleter(Completer<ImageInfo>().future),
+    );
+    addTearDown(() => images.evict(key));
+
+    final vpn = FakeVpn()..profiles.add({'name': 'Test', 'id': 'test'});
+    var started = false;
+    final startup = startBetty(vpn).then((_) => started = true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(started, isFalse);
+    expect(find.text('Выключено'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(started, isTrue);
+    await startup;
+    await tester.tapAt(tester.getCenter(find.byType(SceneMotion)));
+    await tester.pump();
+    expect(vpn.state, 'loading');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'Real command and status paths drive reactions independently of the label',
+    (tester) async {
+      final vpn = FakeVpn();
+      vpn.profiles.add({'name': 'Test', 'id': 'test'});
+      await tester.pumpWidget(Betty(platform: vpn));
+      await tester.pumpAndSettle();
+      PuppyState dog() =>
+          tester.widget<SceneMotion>(find.byType(SceneMotion)).puppy;
+      expect(dog(), PuppyState.off);
+      await tester.tapAt(tester.getCenter(find.byType(SceneMotion)));
+      await tester.pump();
+      expect(dog(), PuppyState.connecting);
+      for (final status in ['on', 'error', 'on']) {
+        vpn.state = status;
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pump();
+        expect(dog(), status == 'on' ? PuppyState.online : PuppyState.lost);
+      }
+      await tester.tapAt(tester.getCenter(find.byType(SceneMotion)));
+      await tester.pumpAndSettle();
+      expect(dog(), PuppyState.off);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets('A routing warning keeps the effective mode visible', (
     tester,
   ) async {

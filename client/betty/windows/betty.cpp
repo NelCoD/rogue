@@ -85,7 +85,8 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM w, LPARAM l) {
       controller, hwnd, msg, w, l, &result)) return result;
   switch (msg) {
     case WM_SIZE:
-      if (view && w != SIZE_MINIMIZED) MoveWindow(view, 0, 0, LOWORD(l), HIWORD(l), TRUE);
+      // Flutter uses the zero-sized view to pause frames while minimized.
+      if (view) MoveWindow(view, 0, 0, LOWORD(l), HIWORD(l), TRUE);
       return 0;
     case WM_SETFOCUS:
       if (view) SetFocus(view);
@@ -169,6 +170,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
   int corner = 2;
   DwmSetWindowAttribute(window, 33, &corner, sizeof(corner));
   FlutterDesktopEngineProperties props{};
+  // On Windows the Impeller GL path stalls for seconds on the first scene
+  // shader draw. Use Skia for this window, including the animated overlay.
+  props.impeller_switch = DisabledImpeller;
   props.assets_path = L"data\\flutter_assets";
   props.icu_data_path = L"data\\icudtl.dat";
   props.aot_library_path = L"data\\app.so";
@@ -179,8 +183,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
   view = FlutterDesktopViewGetHWND(FlutterDesktopViewControllerGetView(controller));
   SetParent(view, window);
   MoveWindow(view, 0, 0, width, height, TRUE);
-  ShowWindow(window, SW_SHOW);
-  SetFocus(view);
+  FlutterDesktopEngineSetNextFrameCallback(engine, [](void*) {
+    ShowWindow(window, SW_SHOW);
+    SetFocus(view);
+  }, nullptr);
   FlutterDesktopViewControllerForceRedraw(controller);
   MSG msg;
   while (GetMessage(&msg, nullptr, 0, 0) > 0) {

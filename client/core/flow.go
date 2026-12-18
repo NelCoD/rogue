@@ -26,10 +26,10 @@ const (
 	legacyFlowLimit = 128
 	MaxFlows        = 256
 
-	// About one bandwidth-delay product at 50 Mbit/s and 85 ms. Give
-	// other streams room to make progress while one uses its full window.
-	sharedStreamWindow = 512 << 10
-	sharedConnWindow   = 768 << 10
+	// Bound queuing on the shared SSH stream. Leave room for smaller
+	// requests even when a download consumes its full stream window.
+	sharedStreamWindow = 128 << 10
+	sharedConnWindow   = 192 << 10
 	h2InitialWindow    = 65535
 )
 

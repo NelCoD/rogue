@@ -22,7 +22,7 @@ func TestSharedCarrierWindows(t *testing.T) {
 	}{
 		{false, "main", original, original},
 		{false, "udp", original, original},
-		{true, "main", 512 << 10, (768 << 10) - 65535},
+		{true, "main", 128 << 10, (192 << 10) - 65535},
 		{true, "udp", original, original},
 	} {
 		g := Gateway{TLS: new(tls.Config), SharedCarrier: test.shared}
