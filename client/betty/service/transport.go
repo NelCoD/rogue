@@ -1,10 +1,13 @@
+//go:build darwin || windows
+
 package main
 
 import (
 	"context"
 	"crypto/ed25519"
-	"golang.org/x/crypto/ssh"
 	"net/netip"
+
+	"golang.org/x/crypto/ssh"
 	"rogue.local/core"
 	"rogue.local/sshtransport"
 )

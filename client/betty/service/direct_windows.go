@@ -59,8 +59,6 @@ func pickUplink(rows []winipcfg.MibIPforwardRow2, tun winipcfg.LUID) (uplink, er
 	return best, nil
 }
 
-var errNoUplink = errors.New("no active IPv4 uplink for RU routes")
-
 type directSession struct {
 	owner    *installation
 	plan     *directPlan

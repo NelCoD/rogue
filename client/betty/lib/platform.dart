@@ -11,11 +11,13 @@ abstract interface class VpnPlatform {
   bool get supportsDirect;
   bool get windowControls;
   void window(WindowAction action);
+  Future<String?> chooseQR();
   Future<Map<String, dynamic>> call(String action, [String value = '']);
 }
 
 class WindowsVpn implements VpnPlatform {
-  static Future<String?> chooseQR() => Isolate.run(() {
+  @override
+  Future<String?> chooseQR() => Isolate.run(() {
     final choose = DynamicLibrary.executable()
         .lookupFunction<Pointer<Utf16> Function(), Pointer<Utf16> Function()>(
           'BettyChooseQR',

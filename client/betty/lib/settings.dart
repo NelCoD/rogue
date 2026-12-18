@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'dart:io';
-import 'platform.dart';
 import 'qr.dart';
 
 const cream = Color(0xffffdfbc);
@@ -519,7 +518,8 @@ class _HotspotPasswordState extends State<HotspotPassword> {
 }
 
 class AddProfile extends StatefulWidget {
-  const AddProfile({super.key, required this.submit});
+  const AddProfile({super.key, required this.submit, required this.chooseQR});
+  final Future<String?> Function() chooseQR;
   final Future<String?> Function(String) submit;
 
   @override
@@ -537,7 +537,7 @@ class _AddProfileState extends State<AddProfile> {
       error = null;
     });
     try {
-      final path = await WindowsVpn.chooseQR();
+      final path = await widget.chooseQR();
       if (path == null) return;
       final file = File(path);
       if (await file.length() > 8 * 1024 * 1024) throw const FormatException();
@@ -614,7 +614,7 @@ class _AddProfileState extends State<AddProfile> {
                       if (mounted) input.text = text?.text?.trim() ?? '';
                     },
             ),
-            if (Platform.isWindows)
+            if (Platform.isWindows || Platform.isMacOS)
               TextButton.icon(
                 icon: const Icon(Icons.qr_code_rounded, size: 19),
                 label: const Text('Открыть QR-код'),

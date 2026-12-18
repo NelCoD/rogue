@@ -1,15 +1,24 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'macos.dart';
 import 'platform.dart';
 import 'puppy.dart';
 import 'scene.dart';
 import 'scene_motion.dart';
 import 'settings.dart';
 
-void main() => startBetty(WindowsVpn());
+Future<void> main() async {
+  final platform = Platform.isMacOS ? MacOSVpn() : WindowsVpn();
+  await startBetty(platform);
+  if (platform is MacOSVpn) {
+    await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
+    await platform.showWindow();
+  }
+}
 
 Future<void> startBetty(VpnPlatform platform) async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
@@ -185,7 +194,10 @@ class _ClientState extends State<Client> {
   void add() {
     showDialog<void>(
       context: context,
-      builder: (_) => AddProfile(submit: (value) => command('add', value)),
+      builder: (_) => AddProfile(
+        chooseQR: widget.platform.chooseQR,
+        submit: (value) => command('add', value),
+      ),
     );
   }
 

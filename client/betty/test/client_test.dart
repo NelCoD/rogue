@@ -16,6 +16,8 @@ class FakeVpn implements VpnPlatform {
   bool get windowControls => supportsDirect;
   @override
   void window(WindowAction action) {}
+  @override
+  Future<String?> chooseQR() async => null;
   final profiles = <Map<String, dynamic>>[];
   bool direct = true;
   String? warning;
@@ -351,11 +353,27 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Other platforms keep direct routing disabled', (tester) async {
-    await tester.pumpWidget(Betty(platform: FakeVpn(supportsDirect: false)));
+  testWidgets('Mac can select SSH without Windows features', (tester) async {
+    tester.view.physicalSize = const Size(440, 660);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final vpn = FakeVpn(supportsDirect: false);
+    vpn.profiles.addAll([
+      {'id': 'plain', 'name': 'Poland', 'managed': true},
+      {'id': 'ssh', 'name': 'Poland', 'routeHint': 'SSH'},
+    ]);
+    await tester.pumpWidget(Betty(platform: vpn));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Меню'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Обновить маршруты'));
+    await tester.pumpAndSettle();
+    expect(vpn.refreshed, 'plain');
+    await tester.tap(find.text('SSH'));
+    await tester.pumpAndSettle();
+    expect(vpn.profiles.first['id'], 'ssh');
+    expect(find.byType(Switch), findsNothing);
+    expect(find.text('Точка доступа Wi-Fi'), findsNothing);
     expect(
       tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).onChanged,
       isNull,

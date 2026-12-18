@@ -235,8 +235,6 @@ func (s *installation) maintainTunnel(ctx context.Context, recovery *bettyRecove
 	return "connect", nil
 }
 
-var errLocalSetup = errors.New("cannot activate tunnel")
-
 func (s *installation) attempt(ctx context.Context, dev core.PacketDevice, relay relayAttempt, mode string, diag *clientLog, connected func()) error {
 	// Direct traffic keeps its reader during authentication, including
 	// retries. Hand off the ring only once the flows stack can take over.
