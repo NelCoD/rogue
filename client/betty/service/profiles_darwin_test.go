@@ -31,6 +31,21 @@ func (m testSecrets) deleteSecret(account string) error {
 	return nil
 }
 
+func TestMacUnavailableProfiles(t *testing.T) {
+	store := testSecrets{"profiles.v1": []byte("invalid")}
+	h := macHost{installation: installation{store}}
+	for _, action := range []string{"profiles", "select", "disconnect"} {
+		reply := h.handle(action, "")
+		if !reply.ProfilesUnavailable || (reply.Error == "" && reply.CommandError == "") {
+			t.Fatalf("%s treated an unreadable profile book as empty", action)
+		}
+	}
+	delete(store, "profiles.v1")
+	if reply := h.handle("profiles", ""); reply.ProfilesUnavailable || reply.Error != "" || len(reply.Profiles) != 0 {
+		t.Fatal("expected an empty profile list after storage recovery")
+	}
+}
+
 func TestMacUpgradeProfiles(t *testing.T) {
 	store := testSecrets{}
 	h := macHost{installation: installation{store}}

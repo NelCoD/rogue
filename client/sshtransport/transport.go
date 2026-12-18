@@ -36,6 +36,8 @@ type Config struct {
 	HostKey     ssh.PublicKey
 	DeviceKey   ssh.Signer
 	SeparateUDP bool
+	// Dialer applies platform socket policy to the outer SSH connection.
+	Dialer *net.Dialer
 }
 
 func validEndpoint(a netip.AddrPort) bool {
@@ -136,7 +138,11 @@ func (c Config) run(parent context.Context, obs core.Observer, use func(core.Gat
 
 func (c Config) connect(ctx, lifetime context.Context, outer string, obs core.Observer) (*ssh.Client, error) {
 	started := time.Now()
-	raw, err := new(net.Dialer).DialContext(ctx, "tcp4", c.Server.String())
+	dialer := c.Dialer
+	if dialer == nil {
+		dialer = new(net.Dialer)
+	}
+	raw, err := dialer.DialContext(ctx, "tcp4", c.Server.String())
 	if err != nil {
 		return nil, fmt.Errorf("SSH TCP: %w", err)
 	}

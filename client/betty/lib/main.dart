@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'android.dart';
 import 'macos.dart';
 import 'platform.dart';
 import 'puppy.dart';
@@ -12,11 +14,90 @@ import 'scene_motion.dart';
 import 'settings.dart';
 
 Future<void> main() async {
+  if (Platform.isAndroid) {
+    WidgetsFlutterBinding.ensureInitialized();
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    await startBetty(AndroidVpn());
+    return;
+  }
   final platform = Platform.isMacOS ? MacOSVpn() : WindowsVpn();
   await startBetty(platform);
   if (platform is MacOSVpn) {
     await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
     await platform.showWindow();
+  }
+}
+
+class _PhoneScene extends StatelessWidget {
+  const _PhoneScene({required this.scene});
+
+  final Scene scene;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Keep the illustration, shader and touch target in one 2:3 viewport.
+        // Limit the side crop so the puppy fits even on very tall phones.
+        final height = math.min(box.maxHeight, box.maxWidth * 1.92);
+        final width = height * 2 / 3;
+        final top = (box.maxHeight - height) * 0.42;
+        final wide = width < box.maxWidth;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xff302e45),
+                    Color(0xff413d55),
+                    Color(0xff935f63),
+                    Color(0xff684753),
+                  ],
+                  stops: [0, 0.42, 0.86, 1],
+                ),
+              ),
+            ),
+            Positioned(
+              left: (box.maxWidth - width) / 2,
+              top: top,
+              width: width,
+              height: height,
+              child: ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (rect) => LinearGradient(
+                  begin: wide ? Alignment.centerLeft : Alignment.topCenter,
+                  end: wide ? Alignment.centerRight : Alignment.bottomCenter,
+                  colors: const [
+                    Colors.transparent,
+                    Colors.white,
+                    Colors.white,
+                    Colors.transparent,
+                  ],
+                  stops: const [0, 0.08, 0.94, 1],
+                ).createShader(rect),
+                child: scene,
+              ),
+            ),
+            const IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Color(0x9c261d32)],
+                    stops: [0.88, 1],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -124,8 +205,10 @@ class _ClientState extends State<Client> {
     if (phase == Phase.error && !running) phase = Phase.disconnected;
     vpnError = data['error'];
     if (withProfiles) {
-      profiles = List<Map<String, dynamic>>.from(data['profiles'] ?? []);
-      loaded = true;
+      loaded = data['profilesUnavailable'] != true;
+      if (loaded) {
+        profiles = List<Map<String, dynamic>>.from(data['profiles'] ?? []);
+      }
     }
   }
 
@@ -203,10 +286,11 @@ class _ClientState extends State<Client> {
 
   void toggle() {
     if (busy) return;
-    if (!loaded || actionError != null) {
-      setState(() => menu = true);
-    } else if (running) {
+    // Stopping a live tunnel must not depend on access to saved profiles.
+    if (running) {
       command('disconnect');
+    } else if (!loaded || actionError != null) {
+      setState(() => menu = true);
     } else if (profiles.isEmpty) {
       setState(() => menu = true);
       add();
@@ -255,8 +339,96 @@ class _ClientState extends State<Client> {
     );
   }
 
+  Widget settings({bool android = false}) => Settings(
+    profiles: profiles,
+    editable: !running && !busy && loaded,
+    direct: direct,
+    supportsDirect: widget.platform.supportsDirect,
+    android: android,
+    wifi: android ? null : wifi,
+    running: running,
+    routeWarning: routeWarning,
+    connected: loaded && running && phase == Phase.on,
+    error: actionError ?? vpnError,
+    command: command,
+    add: add,
+    busy: busy,
+  );
+
+  Widget phone() {
+    final problem = actionError ?? vpnError;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.light,
+        systemNavigationBarContrastEnforced: false,
+      ),
+      child: PopScope(
+        canPop: !menu,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped && menu) {
+            setState(() {
+              menu = false;
+              actionError = null;
+            });
+          }
+        },
+        child: Scaffold(
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (menu)
+                settings(android: true)
+              else
+                _PhoneScene(
+                  scene: Scene(
+                    phase: actionError == null ? phase : Phase.error,
+                    puppy: puppy,
+                    onTap: toggle,
+                  ),
+                ),
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                    child: titleBar(),
+                  ),
+                ),
+              ),
+              if (!menu && problem != null)
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Text(
+                        problem,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: cream,
+                          fontSize: 14,
+                          shadows: [
+                            Shadow(blurRadius: 5, color: Colors.black87),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.platform is AndroidVpn) return phone();
     return Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
@@ -272,20 +444,7 @@ class _ClientState extends State<Client> {
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 220),
                       child: menu
-                          ? Settings(
-                              profiles: profiles,
-                              editable: !running && !busy && loaded,
-                              direct: direct,
-                              supportsDirect: widget.platform.supportsDirect,
-                              wifi: wifi,
-                              running: running,
-                              routeWarning: routeWarning,
-                              connected: loaded && running && phase == Phase.on,
-                              error: actionError ?? vpnError,
-                              command: command,
-                              add: add,
-                              busy: busy,
-                            )
+                          ? settings()
                           : Scene(
                               phase: actionError != null ? Phase.error : phase,
                               puppy: puppy,

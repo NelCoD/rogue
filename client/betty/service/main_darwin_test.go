@@ -73,7 +73,7 @@ func TestMacTunnelDiagnostics(t *testing.T) {
 	h := macHost{logs: t.TempDir(), cancel: cancel, done: make(chan error, 1), dials: new(dialHistory)}
 	go func() {
 		diag := startClientLog(h.logs, "full")
-		err := h.runSession(ctx, dev, addr.Addr(), relay.Relay, diag)
+		err := h.runSession(ctx, func(context.Context) (*macDevice, error) { return dev, nil }, addr.Addr(), relay.Relay, diag)
 		diag.finish(ctx, "connect", err)
 		h.done <- err
 	}()

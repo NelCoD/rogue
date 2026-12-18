@@ -9,6 +9,8 @@
 | Задача | Документация |
 | --- | --- |
 | Установить Betty, импортировать профиль и подключиться | [Клиент Windows](client/betty/README.md) |
+| Собрать и установить Betty на Mac с Apple Silicon | [Клиент macOS и служба utun](client/betty/MACOS.md) |
+| Собрать отладочный APK и проверить подключение | [Клиент Android](client/betty/ANDROID.md) |
 | Настроить отдельный вход SSH и проверить транспорт | [Шлюз SSH](server/control/README.md#отдельный-вход-ssh) и [модуль SSH](client/sshtransport/README.md) |
 | Развернуть шлюз и выгрузить журналы | [Сервер](server/README.md) |
 | Управлять устройствами, приглашениями и маршрутами | [Панель Betty](server/control/README.md) |
@@ -27,7 +29,7 @@
 
 ## Устройство проекта
 
-- [client/betty](client/betty) содержит интерфейс Flutter, службу Windows и сборку MSI.
+- [client/betty](client/betty) содержит общий интерфейс Flutter, службы и сборки для Windows, macOS и Android.
 - [client/core](client/core) содержит сетевое ядро и формат профиля.
 - [client/sshtransport](client/sshtransport) подключает клиент к шлюзу через SSH для профилей `betty://ssh/v1/`.
 - [server/go](server/go/README.md) реализует транспорт, маршрутизацию и контроль доступа.

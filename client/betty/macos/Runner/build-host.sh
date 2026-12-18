@@ -19,4 +19,4 @@ for arch in $ARCHS; do
 done
 host="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers/betty-host"
 /usr/bin/lipo -create "$@" -output "$host"
-/usr/bin/codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" "$host"
+/usr/bin/codesign --force --options runtime --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" "$host"

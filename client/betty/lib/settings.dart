@@ -14,6 +14,7 @@ class Settings extends StatelessWidget {
     required this.editable,
     required this.direct,
     required this.supportsDirect,
+    this.android = false,
     required this.wifi,
     required this.running,
     required this.routeWarning,
@@ -23,7 +24,13 @@ class Settings extends StatelessWidget {
     required this.add,
     required this.busy,
   });
-  final bool editable, direct, supportsDirect, busy, connected, running;
+  final bool android,
+      editable,
+      direct,
+      supportsDirect,
+      busy,
+      connected,
+      running;
   final Map<String, dynamic>? wifi;
   final List<Map<String, dynamic>> profiles;
   final String? error, routeWarning;
@@ -134,8 +141,9 @@ class Settings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final insets = android ? MediaQuery.paddingOf(context) : EdgeInsets.zero;
     return Container(
-      padding: const EdgeInsets.fromLTRB(23, 62, 23, 16),
+      padding: const EdgeInsets.fromLTRB(23, 62, 23, 16) + insets,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -171,18 +179,19 @@ class Settings extends StatelessWidget {
                 const SizedBox(height: 12),
                 for (int i = 0; i < profiles.length; i++)
                   profileCard(context, i),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Россия напрямую'),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                if (!android)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Россия напрямую'),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    value: supportsDirect && direct,
+                    onChanged: editable && supportsDirect
+                        ? (checked) =>
+                              command('direct', checked! ? 'ru-direct' : 'full')
+                        : null,
                   ),
-                  value: supportsDirect && direct,
-                  onChanged: editable && supportsDirect
-                      ? (checked) =>
-                            command('direct', checked! ? 'ru-direct' : 'full')
-                      : null,
-                ),
                 if (routeWarning != null) ...[
                   Text(routeWarning!, style: const TextStyle(color: peach)),
                   if (editable && supportsDirect)
@@ -239,12 +248,14 @@ class Settings extends StatelessWidget {
                 command: command,
               ),
             ),
-          const SizedBox(height: 8),
-          TextButton.icon(
-            onPressed: busy ? null : () => command('export'),
-            icon: const Icon(Icons.file_download_outlined, size: 20),
-            label: const Text('Выгрузить логи'),
-          ),
+          if (!android) ...[
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: busy ? null : () => command('export'),
+              icon: const Icon(Icons.file_download_outlined, size: 20),
+              label: const Text('Выгрузить логи'),
+            ),
+          ],
         ],
       ),
     );
@@ -589,6 +600,7 @@ class _AddProfileState extends State<AddProfile> {
               controller: input,
               autofocus: true,
               obscureText: true,
+              enableIMEPersonalizedLearning: false,
               autocorrect: false,
               enableSuggestions: false,
               onSubmitted: (_) => submit(),

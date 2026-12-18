@@ -99,7 +99,7 @@ func TestMacRecoveryAndSSHRefusal(t *testing.T) {
 			return ctx.Err()
 		}
 	}
-	err := h.runSession(t.Context(), dev, netip.MustParseAddr("127.0.0.1"), attempt, diag)
+	err := h.runSession(t.Context(), func(context.Context) (*macDevice, error) { return dev, nil }, netip.MustParseAddr("127.0.0.1"), attempt, diag)
 	diag.finish(t.Context(), "connect", err)
 	if !errors.Is(err, sshtransport.ErrHostKey) || calls != 2 || h.online.Load() || h.retrying.Load() {
 		t.Fatal("session did not stop on SSH refusal", err)

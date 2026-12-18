@@ -1,4 +1,4 @@
-// betty-utun runs only for the lifetime of one authorized connection.
+// betty-utun is a socket-activated LaunchDaemon.
 // It receives public network settings. Credentials and TLS stay in betty-host.
 package main
 
@@ -17,7 +17,6 @@ import (
 	"io"
 	"net"
 	"net/netip"
-	"os"
 	"os/exec"
 	"slices"
 	"strconv"
@@ -29,28 +28,6 @@ import (
 	"rogue.local/betty/service/internal/macnet"
 	"rogue.local/core"
 )
-
-func main() {
-	if len(os.Args) != 4 || os.Geteuid() != 0 {
-		os.Exit(1)
-	}
-	uid, err := strconv.ParseUint(os.Args[2], 10, 32)
-	pid, e := strconv.Atoi(os.Args[3])
-	if err != nil || e != nil || uid == 0 || pid <= 1 {
-		os.Exit(1)
-	}
-	conn, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: os.Args[1], Net: "unix"})
-	if err != nil {
-		os.Exit(1)
-	}
-	defer conn.Close()
-	if macnet.VerifyPeer(conn, uint32(uid), pid) != nil {
-		return
-	}
-	if run(conn) != nil {
-		conn.Write([]byte{0})
-	}
-}
 
 func command(parent context.Context, path string, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(parent, 3*time.Second)
@@ -93,6 +70,14 @@ func run(conn *net.UnixConn) error {
 	if !config.Endpoint.Is4() || !config.Endpoint.IsGlobalUnicast() || !config.DNS.Is4() || !config.DNS.IsGlobalUnicast() ||
 		config.Endpoint == config.DNS || tunnel.Masked().Contains(config.Endpoint) || tunnel.Masked().Contains(config.DNS) {
 		return errors.New("invalid network settings")
+	}
+	if config.Resume != "" {
+		// The host still owns its duplicate of the original utun descriptor.
+		// Restore only the temporary resolver lost with the old daemon.
+		if !ownsTunnel(config.Resume, local) {
+			return errors.New("tunnel unavailable")
+		}
+		return maintain(conn, lifetime, config.Resume, config.DNS, -1)
 	}
 	const controlProtocol = 2 // SYSPROTO_CONTROL
 	fd, err := unix.Socket(unix.AF_SYSTEM, unix.SOCK_DGRAM, controlProtocol)
@@ -137,8 +122,32 @@ func run(conn *net.UnixConn) error {
 			return err
 		}
 	}
+	return maintain(conn, lifetime, name, config.DNS, fd)
+}
+
+func ownsTunnel(name string, local netip.Addr) bool {
+	if !strings.HasPrefix(name, "utun") {
+		return false
+	}
+	iface, err := net.InterfaceByName(name)
+	if err != nil || iface.Flags&net.FlagUp == 0 {
+		return false
+	}
+	addrs, err := iface.Addrs()
+	if err != nil {
+		return false
+	}
+	for _, addr := range addrs {
+		if ip, ok := addr.(*net.IPNet); ok && ip.IP.Equal(net.IP(local.AsSlice())) {
+			return true
+		}
+	}
+	return false
+}
+
+func maintain(conn *net.UnixConn, lifetime context.Context, name string, dns netip.Addr, fd int) error {
 	device := C.CString(name)
-	address := C.CString(config.DNS.String())
+	address := C.CString(dns.String())
 	store := C.installResolver(device, address)
 	C.free(unsafe.Pointer(device))
 	C.free(unsafe.Pointer(address))
@@ -147,7 +156,11 @@ func run(conn *net.UnixConn) error {
 	}
 	defer C.CFRelease(C.CFTypeRef(store))
 
-	if _, _, err = conn.WriteMsgUnix([]byte{1}, unix.UnixRights(fd), nil); err != nil {
+	if fd < 0 {
+		if _, err := conn.Write([]byte{macnet.Resumed}); err != nil {
+			return err
+		}
+	} else if _, _, err := conn.WriteMsgUnix([]byte{macnet.Ready}, unix.UnixRights(fd), nil); err != nil {
 		return err
 	}
 	<-lifetime.Done()

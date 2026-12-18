@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+# Installing to another startup volume must not alter the running system.
+[ "$3" = / ] || exit 0
+label=local.rogue.betty.utun
+plist="/Library/LaunchDaemons/$label.plist"
+helper="/Library/PrivilegedHelperTools/$label"
+[ -f "$plist" ] && [ ! -L "$plist" ] || exit 1
+[ -f "$helper" ] && [ ! -L "$helper" ] || exit 1
+/usr/bin/plutil -lint "$plist"
+/usr/sbin/chown root:wheel "$helper" "$plist"
+/bin/chmod 755 "$helper"
+/bin/chmod 644 "$plist"
+if /bin/launchctl print "system/$label" >/dev/null 2>&1; then
+    /bin/launchctl bootout "system/$label"
+    for attempt in 1 2 3 4 5; do
+        /bin/launchctl print "system/$label" >/dev/null 2>&1 || break
+        /bin/sleep 1
+    done
+fi
+/bin/launchctl bootstrap system "$plist"
+/bin/launchctl print "system/$label" >/dev/null
+# bootstrap returns before launchd has finished creating the listener.
+sock="/var/run/$label.sock"
+for attempt in 1 2 3 4 5; do
+    if [ -S "$sock" ] && [ ! -L "$sock" ] && [ "$(/usr/bin/stat -f '%u:%g:%Lp' "$sock")" = 0:80:660 ]; then
+        exit 0
+    fi
+    /bin/sleep 1
+done
+echo "Сокет службы Betty недоступен. Проверьте разрешения фоновых служб macOS." >&2
+exit 1

@@ -1,5 +1,5 @@
 // Package macnet defines the private socket contract between Betty and its
-// per-connection macOS network helper.
+// socket-activated macOS network helper.
 package macnet
 
 import (
@@ -10,9 +10,20 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-const Helper = "/Library/PrivilegedHelperTools/local.rogue.betty.utun"
+const SocketPath = "/var/run/local.rogue.betty.utun.sock"
 
-func VerifyPeer(c *net.UnixConn, uid uint32, pid int) error {
+const (
+	Failed byte = iota
+	Ready
+	Denied
+	Busy
+	Resumed
+	Authorized
+)
+
+// launchd owns the listener, so its credentials are independent of the
+// process it activates. The daemon authenticates the host by audit token.
+func VerifyPeerUID(c *net.UnixConn, uid uint32) error {
 	fd, err := c.SyscallConn()
 	if err != nil {
 		return err
@@ -22,13 +33,6 @@ func VerifyPeer(c *net.UnixConn, uid uint32, pid int) error {
 		cred, e := unix.GetsockoptXucred(int(s), unix.SOL_LOCAL, unix.LOCAL_PEERCRED)
 		if e != nil || cred.Uid != uid {
 			check = errors.New("unexpected peer uid")
-			return
-		}
-		if pid != 0 {
-			actual, e := unix.GetsockoptInt(int(s), unix.SOL_LOCAL, unix.LOCAL_PEERPID)
-			if e != nil || actual != pid {
-				check = errors.New("unexpected peer pid")
-			}
 		}
 	})
 	return errors.Join(err, check)
@@ -38,4 +42,5 @@ type Config struct {
 	Endpoint netip.Addr
 	DNS      netip.Addr
 	Slot     uint8
+	Resume   string `json:",omitempty"`
 }

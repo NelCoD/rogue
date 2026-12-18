@@ -73,6 +73,8 @@ var levels = map[string]string{
 	"udp_failed":        "WARN",
 	"wfp_error":         "ERROR",
 	"adapter_error":     "ERROR",
+	"helper_lost":       "WARN",
+	"helper_restored":   "INFO",
 	"mode_fallback":     "WARN",
 	"client_stats":      "INFO",
 	"client_minute":     "INFO",

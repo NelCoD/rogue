@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+# Never replace a live host or take down its network settings mid-session.
+if [ "$3" = / ] && /usr/bin/pgrep -x betty-host >/dev/null; then
+    echo "Отключите VPN и завершите Betty через ⌘Q перед обновлением." >&2
+    exit 1
+fi

@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"syscall"
 	"testing"
 	"time"
 
@@ -19,6 +20,23 @@ func admit(w http.ResponseWriter, r *http.Request) {
 	io.WriteString(w, "ROGUE-FLOWS-1\n")
 	w.(http.Flusher).Flush()
 	<-r.Context().Done()
+}
+
+func TestOuterDialerCannotBeBypassed(t *testing.T) {
+	l := newLab(t, admit)
+	refused := errors.New("platform refused the outer socket")
+	l.cfg.Dialer = &net.Dialer{Control: func(_, addr string, _ syscall.RawConn) error {
+		if addr != l.cfg.Server.String() {
+			return ErrTarget
+		}
+		return refused
+	}}
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	if err := l.cfg.CheckAdmission(ctx); !errors.Is(err, refused) {
+		t.Fatal("lost socket protection error", err)
+	}
+	l.check(t, 0, 0, 0)
 }
 
 func TestAdmission(t *testing.T) {

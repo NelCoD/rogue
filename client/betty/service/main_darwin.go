@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -21,22 +22,24 @@ import (
 
 type macHost struct {
 	installation
-	logs     string
-	cancel   context.CancelCauseFunc
-	done     chan error
-	online   atomic.Bool
-	retrying atomic.Bool
-	dials    *dialHistory
-	problem  string
+	logs      string
+	cancel    context.CancelCauseFunc
+	done      chan error
+	online    atomic.Bool
+	retrying  atomic.Bool
+	repairing atomic.Bool
+	dials     *dialHistory
+	problem   string
 }
 
 type macReply struct {
-	State        string        `json:"state"`
-	Running      bool          `json:"running"`
-	Error        string        `json:"error,omitempty"`
-	CommandError string        `json:"commandError,omitempty"`
-	Profiles     []profileCard `json:"profiles,omitempty"`
-	Dials        *dialSnapshot `json:"observerV1,omitempty"`
+	State               string        `json:"state"`
+	Running             bool          `json:"running"`
+	Error               string        `json:"error,omitempty"`
+	CommandError        string        `json:"commandError,omitempty"`
+	Profiles            []profileCard `json:"profiles,omitempty"`
+	ProfilesUnavailable bool          `json:"profilesUnavailable,omitempty"`
+	Dials               *dialSnapshot `json:"observerV1,omitempty"`
 }
 
 func main() {
@@ -155,7 +158,9 @@ func (h *macHost) handle(action, value string) macReply {
 	reply := macReply{State: "off", Running: h.done != nil, Error: h.problem}
 	if reply.Running {
 		reply.State = "loading"
-		if h.online.Load() {
+		if h.repairing.Load() {
+			reply.Error = "Восстанавливаем сетевую службу Betty…"
+		} else if h.online.Load() {
 			reply.State = "on"
 		} else if h.retrying.Load() {
 			reply.Error = "Повторяем подключение. Если связи не будет, VPN отключится автоматически."
@@ -167,6 +172,7 @@ func (h *macHost) handle(action, value string) macReply {
 	if action != "status" && action != "export" {
 		var listErr error
 		reply.Profiles, listErr = h.cards()
+		reply.ProfilesUnavailable = listErr != nil
 		if err == nil {
 			err = listErr
 		}
@@ -214,27 +220,21 @@ func (h *macHost) tunnel(parent context.Context, id *core.Identity) error {
 	}
 	defer release()
 	diag.startup.ProfileUS = time.Since(phase).Microseconds()
-	phase = time.Now()
-	stage = "adapter"
-	dev, err := openDevice(parent, id)
-	if err != nil {
-		if parent.Err() != nil {
-			return parent.Err()
-		}
-		failure = err
-		diag.Log(journal.Event{Name: "adapter_error", Mode: "full", Stage: stage, Err: err})
-		return err
-	}
-	diag.startup.AdapterUS = time.Since(phase).Microseconds()
 	stage = "connect"
-	failure = h.runSession(parent, dev, id.Endpoint, relay, diag)
+	failure = h.runSession(parent, func(ctx context.Context) (*macDevice, error) {
+		return openDevice(ctx, id)
+	}, id.Endpoint, relay, diag)
 	switch {
 	case failure == nil:
 		return nil
-	case errors.Is(failure, errLocalSetup):
+	case errors.Is(failure, errLocalSetup), errors.Is(failure, errHelperDenied), errors.Is(failure, errHelperBusy),
+		errors.Is(failure, errHelperMissing), errors.Is(failure, errHelperConfig):
 		stage = "adapter"
 		diag.Log(journal.Event{Name: "adapter_error", Mode: "full", Stage: stage, Reason: "setup_failed"})
-		return errors.New("Сетевой помощник остановился. VPN отключён")
+		if errors.Is(failure, errLocalSetup) {
+			return errors.New("Не удалось восстановить сетевую службу Betty. VPN отключён")
+		}
+		return failure
 	case errors.Is(failure, context.DeadlineExceeded):
 		return errors.New("Нет связи со шлюзом. VPN отключён, трафик идёт напрямую")
 	case errors.Is(failure, sshtransport.ErrHostKey):
@@ -246,33 +246,90 @@ func (h *macHost) tunnel(parent context.Context, id *core.Identity) error {
 	}
 }
 
-func (h *macHost) runSession(parent context.Context, dev *macDevice, endpoint netip.Addr, relay relayAttempt, diag *clientLog) error {
-	// A crash of either peer closes the interface and the temporary resolver.
-	live, lostHelper := context.WithCancel(parent)
-	helperDone := make(chan struct{})
-	go func() {
-		var status [1]byte
-		dev.control.Read(status[:])
-		lostHelper()
-		close(helperDone)
-	}()
+// A fresh adapter and the replacement gateway handshake share the same
+// recovery deadline. Reopening the daemon cannot reset an ongoing outage.
+func (h *macHost) runSession(parent context.Context, open func(context.Context) (*macDevice, error), endpoint netip.Addr, relay relayAttempt, diag *clientLog) error {
+	ctx, recovery := startBettyRecovery(parent)
+	defer recovery.stop()
+	defer h.retrying.Store(false)
+	started := time.Now()
+	var adapterErr error
+	for ctx.Err() == nil {
+		dev, err := open(ctx)
+		if err == nil {
+			if diag.startup.AdapterUS == 0 {
+				diag.startup.AdapterUS = time.Since(started).Microseconds()
+			}
+			adapterErr = nil
+			err = h.useDevice(ctx, dev, endpoint, relay, diag, recovery)
+			if !errors.Is(err, errLocalSetup) {
+				if parent.Err() != nil {
+					return nil
+				}
+				return err
+			}
+		} else if errors.Is(err, errHelperDenied) || errors.Is(err, errHelperBusy) && adapterErr == nil {
+			if parent.Err() != nil {
+				return nil
+			}
+			return err
+		}
+		if ctx.Err() != nil {
+			break
+		}
+		h.retrying.Store(true)
+		recovery.retry()
+		if adapterErr == nil {
+			diag.failed(core.RelayFailure("tun", "adapter", errLocalSetup), true)
+		}
+		adapterErr = err
+		select {
+		case <-ctx.Done():
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+	if parent.Err() != nil {
+		return nil
+	}
+	if adapterErr != nil {
+		return adapterErr
+	}
+	return context.Cause(ctx)
+}
+
+func (h *macHost) useDevice(parent context.Context, dev *macDevice, endpoint netip.Addr, relay relayAttempt, diag *clientLog, recovery *bettyRecovery) error {
+	ctx, cancel := context.WithCancelCause(parent)
+	var watchers sync.WaitGroup
+	// A handshake or a blocked write may not consume the closed packet queue.
+	// Interrupt the entire attempt as soon as the utun reader exits.
+	watchers.Go(func() {
+		select {
+		case <-dev.stopped:
+			cancel(errLocalSetup)
+		case <-ctx.Done():
+		}
+	})
+	watchers.Go(func() {
+		h.watchHelper(ctx, dev, diag)
+		cancel(errLocalSetup)
+	})
 	defer func() {
 		h.online.Store(false)
-		h.retrying.Store(false)
+		cancel(nil)
+		watchers.Wait()
 		dev.close()
-		dev.control.SetReadDeadline(time.Now().Add(4 * time.Second))
-		<-helperDone
-		dev.control.Close()
-		lostHelper()
 	}()
-	ctx, recovery := startBettyRecovery(live)
-	defer recovery.stop()
 	for ctx.Err() == nil {
 		diag.attempt()
 		err := h.attempt(ctx, dev, endpoint, relay, diag, recovery)
 		h.online.Store(false)
 		if ctx.Err() != nil {
 			break
+		}
+		// The write side can fail independently of the reader.
+		var failure *core.RelayError
+		if errors.As(err, &failure) && failure.Channel == "tun" {
+			return errLocalSetup
 		}
 		var verify *tls.CertificateVerificationError
 		if errors.As(err, &verify) || errors.Is(err, core.ErrNotAdmitted) || errors.Is(err, core.ErrIncompatibleGateway) ||
@@ -288,12 +345,6 @@ func (h *macHost) runSession(parent context.Context, dev *macDevice, endpoint ne
 		case <-ctx.Done():
 		case <-time.After(time.Second):
 		}
-	}
-	if parent.Err() != nil {
-		return nil
-	}
-	if live.Err() != nil {
-		return errLocalSetup
 	}
 	return context.Cause(ctx)
 }

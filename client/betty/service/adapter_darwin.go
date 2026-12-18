@@ -7,9 +7,7 @@ import (
 	"errors"
 	"net"
 	"os"
-	"os/exec"
-	"path/filepath"
-	"strconv"
+	"strings"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -19,6 +17,7 @@ import (
 
 type macDevice struct {
 	control *net.UnixConn
+	resume  func(context.Context) (*net.UnixConn, error)
 	file    *os.File
 	addr    [4]byte
 	packets chan []byte
@@ -26,66 +25,107 @@ type macDevice struct {
 	stopped chan struct{}
 }
 
-func openDevice(ctx context.Context, id *core.Identity) (*macDevice, error) {
-	if _, err := os.Stat(macnet.Helper); err != nil {
-		return nil, errors.New("Установите локальный пакет Betty с сетевым помощником")
-	}
-	dir, err := os.MkdirTemp("/private/tmp", "betty-")
-	if err != nil {
-		return nil, err
-	}
-	defer os.RemoveAll(dir)
-	path := filepath.Join(dir, "control")
-	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
-	if err != nil {
-		return nil, err
-	}
-	defer listener.Close()
-	stop := context.AfterFunc(ctx, func() { listener.Close() })
-	defer stop()
+var (
+	errHelperDenied  = errors.New("Служба отклонила клиент. Установите приложение и службу Betty из одного пакета под учётной записью администратора")
+	errHelperBusy    = errors.New("На этом Mac уже запущено другое подключение Betty")
+	errHelperMissing = errors.New("Служба Betty недоступна. Проверьте фоновые службы macOS или переустановите пакет Betty")
+	errHelperConfig  = errors.New("Не удалось настроить интерфейс, маршруты или DNS macOS")
+)
 
-	const authorize = `on run args
-        set commandLine to "/Library/PrivilegedHelperTools/local.rogue.betty.utun"
-        repeat with arg in args
-            set commandLine to commandLine & " " & quoted form of (contents of arg)
-        end repeat
-        do shell script commandLine & " </dev/null >/dev/null 2>&1 &" with administrator privileges with prompt "Betty запрашивает доступ для настройки VPN."
-    end run`
-	if err = exec.CommandContext(ctx, "/usr/bin/osascript", "-e", authorize, path, strconv.Itoa(os.Getuid()), strconv.Itoa(os.Getpid())).Run(); err != nil {
-		return nil, errors.New("Не получено разрешение администратора на подключение VPN")
+// launchd creates the system socket before activating the daemon.
+// The helper authenticates betty-host, and the host checks the opposite peer.
+func requestDevice(ctx context.Context, cfg macnet.Config) (*net.UnixConn, *os.File, error) {
+	var stat unix.Stat_t
+	if err := unix.Lstat(macnet.SocketPath, &stat); err != nil {
+		return nil, nil, errHelperMissing
 	}
-	listener.SetDeadline(time.Now().Add(5 * time.Second))
-	conn, err := listener.AcceptUnix()
+	if stat.Mode&unix.S_IFMT != unix.S_IFSOCK || stat.Uid != 0 || stat.Gid != 80 || stat.Mode&0777 != 0660 {
+		return nil, nil, errHelperDenied
+	}
+	var dial net.Dialer
+	socket, err := dial.DialContext(ctx, "unix", macnet.SocketPath)
+	if errors.Is(err, os.ErrPermission) {
+		return nil, nil, errHelperDenied
+	}
 	if err != nil {
-		return nil, errors.New("Сетевой помощник не ответил")
+		return nil, nil, errHelperMissing
 	}
-	ok := false
-	defer func() {
-		if !ok {
-			conn.Close()
+	conn := socket.(*net.UnixConn)
+	if macnet.VerifyPeerUID(conn, 0) != nil {
+		conn.Close()
+		return nil, nil, errHelperDenied
+	}
+	stop := context.AfterFunc(ctx, func() { conn.Close() })
+	defer stop()
+	conn.SetDeadline(time.Now().Add(10 * time.Second))
+	file, err := exchangeDevice(conn, cfg)
+	if err != nil {
+		conn.Close()
+		return nil, nil, err
+	}
+	conn.SetDeadline(time.Time{})
+	return conn, file, nil
+}
+
+// Send only network settings after the daemon has authorized this host.
+func exchangeDevice(conn *net.UnixConn, cfg macnet.Config) (*os.File, error) {
+	var status [1]byte
+	if _, err := conn.Read(status[:]); err != nil {
+		return nil, errHelperMissing
+	}
+	if status[0] != macnet.Authorized {
+		return nil, helperError(status[0])
+	}
+	if err := json.NewEncoder(conn).Encode(cfg); err != nil {
+		return nil, errHelperMissing
+	}
+	if cfg.Resume != "" {
+		if _, err := conn.Read(status[:]); err != nil || status[0] != macnet.Resumed {
+			return nil, errHelperConfig
 		}
-	}()
-	if err = macnet.VerifyPeer(conn, 0, 0); err != nil {
-		return nil, err
+		return nil, nil
 	}
-	stopSetup := context.AfterFunc(ctx, func() { conn.Close() })
-	defer stopSetup()
-	conn.SetDeadline(time.Now().Add(20 * time.Second))
+	file, err := receiveInterface(conn)
+	if err != nil {
+		return nil, errHelperConfig
+	}
+	return file, nil
+}
+
+func helperError(status byte) error {
+	switch status {
+	case macnet.Denied:
+		return errHelperDenied
+	case macnet.Busy:
+		return errHelperBusy
+	default:
+		return errHelperConfig
+	}
+}
+
+func openDevice(ctx context.Context, id *core.Identity) (*macDevice, error) {
 	cfg := macnet.Config{Endpoint: id.Endpoint, DNS: id.DNS}
 	if id.Registration != nil {
 		cfg.Slot = id.Registration.Slot
 	}
-	if err = json.NewEncoder(conn).Encode(cfg); err != nil {
+	conn, file, err := requestDevice(ctx, cfg)
+	if err != nil {
 		return nil, err
 	}
-	file, err := receiveInterface(conn)
-	if err != nil {
-		return nil, errors.New("Не удалось настроить интерфейс, маршруты или DNS macOS")
-	}
-	conn.SetDeadline(time.Time{})
 	dev := &macDevice{control: conn, file: file, addr: id.Tunnel().Addr().As4(), packets: make(chan []byte, 64), closed: make(chan struct{}), stopped: make(chan struct{})}
+	// Read the name from the actual descriptor, never from a saved profile.
+	if raw, err := file.SyscallConn(); err == nil {
+		raw.Control(func(fd uintptr) {
+			cfg.Resume, _ = unix.GetsockoptString(int(fd), 2, 2) // SYSPROTO_CONTROL, UTUN_OPT_IFNAME
+		})
+	}
+	if strings.HasPrefix(cfg.Resume, "utun") {
+		dev.resume = func(ctx context.Context) (*net.UnixConn, error) {
+			c, _, err := requestDevice(ctx, cfg)
+			return c, err
+		}
+	}
 	go dev.read()
-	ok = true
 	return dev, nil
 }
 
@@ -96,16 +136,18 @@ func receiveInterface(conn *net.UnixConn) (*os.File, error) {
 	if err != nil {
 		return nil, err
 	}
-	if n != 1 || status[0] != 1 || flags&unix.MSG_CTRUNC != 0 {
-		return nil, errors.New("helper setup failed")
-	}
 	messages, err := unix.ParseSocketControlMessage(rights[:oob])
 	if err != nil || len(messages) != 1 {
 		return nil, errors.New("missing utun descriptor")
 	}
 	fds, err := unix.ParseUnixRights(&messages[0])
-	if err != nil || len(fds) != 1 {
-		return nil, errors.New("invalid utun descriptor")
+	if err != nil || len(fds) != 1 || n != 1 || status[0] != macnet.Ready || flags&unix.MSG_CTRUNC != 0 {
+		// recvmsg already installed any received rights. An abandoned utun
+		// descriptor would keep its interface and routes alive after failure.
+		for _, fd := range fds {
+			unix.Close(fd)
+		}
+		return nil, errHelperConfig
 	}
 	fd := fds[0]
 	unix.CloseOnExec(fd)
@@ -177,5 +219,5 @@ func (d *macDevice) close() {
 	close(d.closed)
 	d.file.Close()
 	<-d.stopped
-	d.control.CloseWrite()
+	d.control.Close()
 }

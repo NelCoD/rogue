@@ -32,10 +32,10 @@ func TestPeerIdentityInBothDirections(t *testing.T) {
 	defer server.Close()
 	uid := uint32(os.Getuid())
 	for _, conn := range []*net.UnixConn{client, server} {
-		if err := VerifyPeer(conn, uid, os.Getpid()); err != nil {
+		if err := VerifyPeerUID(conn, uid); err != nil {
 			t.Fatal(err)
 		}
-		if VerifyPeer(conn, uid, os.Getpid()+1) == nil || VerifyPeer(conn, uid+1, 0) == nil {
+		if VerifyPeerUID(conn, uid+1) == nil {
 			t.Fatal("accepted wrong peer")
 		}
 	}
